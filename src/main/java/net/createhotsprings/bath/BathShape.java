@@ -2,6 +2,7 @@ package net.createhotsprings.bath;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -17,6 +18,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.LongArrayTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.tags.BlockTags;
@@ -62,6 +64,29 @@ public final class BathShape {
         }
     }
 
+    /** A place beside or under a natural pool that was opened, and the way the water leaves for it. */
+    public record Outlet(BlockPos pos, Direction side) {
+        static ListTag save(List<Outlet> outlets) {
+            var list = new ListTag();
+            for (var outlet : outlets) {
+                var tag = new CompoundTag();
+                tag.putLong("pos", outlet.pos().asLong());
+                tag.putByte("side", (byte) outlet.side().get3DDataValue());
+                list.add(tag);
+            }
+            return list;
+        }
+
+        static List<Outlet> load(ListTag list) {
+            var outlets = new ArrayList<Outlet>();
+            for (int i = 0; i < list.size(); i++) {
+                var tag = list.getCompound(i);
+                outlets.add(new Outlet(BlockPos.of(tag.getLong("pos")), Direction.from3DDataValue(tag.getByte("side"))));
+            }
+            return List.copyOf(outlets);
+        }
+    }
+
     public static final BathShape NONE = new BathShape(Problem.NO_ROOM, BlockPos.ZERO, List.of(), 0, List.of());
     /** Up to this many cells round the bath are kept as a table; anything wider (only damaged data) in a map. */
     private static final int MAX_TABLE = 1 << 16;
@@ -72,6 +97,7 @@ public final class BathShape {
     private final int depth;
     private final List<BlockPos> drains;
     private final List<BlockPos> mouths;
+    private final List<Outlet> outlets;
     private final boolean uniform;
     private final boolean hinoki;
     private final boolean muddy;
@@ -103,12 +129,18 @@ public final class BathShape {
 
     public BathShape(Problem problem, BlockPos at, List<BlockPos> columns, int depth, List<BlockPos> drains, Map<Long, Integer> columnDepths,
             boolean hinoki, boolean muddy, List<BlockPos> mouths) {
+        this(problem, at, columns, depth, drains, columnDepths, hinoki, muddy, mouths, List.of());
+    }
+
+    public BathShape(Problem problem, BlockPos at, List<BlockPos> columns, int depth, List<BlockPos> drains, Map<Long, Integer> columnDepths,
+            boolean hinoki, boolean muddy, List<BlockPos> mouths, List<Outlet> outlets) {
         this.problem = problem;
         this.at = at;
         this.columns = List.copyOf(columns);
         this.depth = depth;
         this.drains = List.copyOf(drains);
         this.mouths = List.copyOf(mouths);
+        this.outlets = List.copyOf(outlets);
         this.uniform = columnDepths.isEmpty();
         this.hinoki = hinoki;
         this.muddy = muddy;
@@ -210,6 +242,11 @@ public final class BathShape {
         return mouths;
     }
 
+    /** Where a natural pool runs out, because its shore or its bed was opened there. Empty for every other bath. */
+    public List<Outlet> outlets() {
+        return outlets;
+    }
+
     /** Whether every column is as deep as the others. */
     public boolean uniform() {
         return uniform;
@@ -236,12 +273,12 @@ public final class BathShape {
         return this == other || other instanceof BathShape shape && problem == shape.problem && depth == shape.depth && uniform == shape.uniform
             && hinoki == shape.hinoki && muddy == shape.muddy && at.equals(shape.at) && Arrays.equals(table, shape.table)
             && Objects.equals(sparse, shape.sparse) && columns.equals(shape.columns) && drains.equals(shape.drains)
-            && mouths.equals(shape.mouths);
+            && mouths.equals(shape.mouths) && outlets.equals(shape.outlets);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(problem, at, columns, depth, drains, hinoki, muddy, mouths);
+        return Objects.hash(problem, at, columns, depth, drains, hinoki, muddy, mouths, outlets);
     }
 
     @Override
@@ -375,6 +412,93 @@ public final class BathShape {
             return net.createhotsprings.river.RiverPool.survey(level, spout, net.createhotsprings.river.RiverPool.UNKNOWN_LEVEL).shape();
         }
         return survey(level, spout, spout.relative(facing), false, known);
+    }
+
+    /**
+     * The inside of a natural pool that no longer holds: what is left of {@code ground}, its basin when it was last whole. The water stays there and
+     * leaves through the outlets, instead of being looked for all over the land beyond them.
+     */
+    public static BathShape within(BlockGetter level, BlockPos spout, Direction facing, BathShape ground) {
+        var start = spout.relative(facing);
+        if (!loaded(level, spout) || !ground.loaded(level)) {
+            return NONE;
+        }
+        var reader = new Reader(level, true, false);
+        int top = start.getY();
+        if (!ground.contains(start.getX(), start.getZ()) || ground.columns.getFirst().getY() != top
+                || (reader.at(start.getX(), top, start.getZ()) & OPEN) == 0) {
+            return failed(Problem.NO_ROOM, start);
+        }
+        var columns = new ArrayList<BlockPos>(ground.columns.size());
+        var depths = new Long2IntOpenHashMap(ground.columns.size());
+        columns.add(start);
+        depths.put(columnKey(start.getX(), start.getZ()), 0);
+        int deepest = 0;
+        for (int index = 0; index < columns.size(); index++) {
+            var column = columns.get(index);
+            int x = column.getX();
+            int z = column.getZ();
+            int depth = 1;
+            while (depth < ground.depthAt(x, z) && (reader.at(x, top - depth, z) & OPEN) != 0) {
+                depth++;
+            }
+            depths.put(columnKey(x, z), depth);
+            deepest = Math.max(deepest, depth);
+            for (var side : SIDES) {
+                int nx = x + side.getStepX();
+                int nz = z + side.getStepZ();
+                if (ground.contains(nx, nz) && !depths.containsKey(columnKey(nx, nz)) && (reader.at(nx, top, nz) & OPEN) != 0) {
+                    depths.put(columnKey(nx, nz), 0);
+                    columns.add(new BlockPos(nx, top, nz));
+                }
+            }
+        }
+        var drains = new ArrayList<BlockPos>();
+        var mouths = new ArrayList<BlockPos>(0);
+        var outlets = new LinkedHashMap<BlockPos, Direction>();
+        for (var column : columns) {
+            int x = column.getX();
+            int z = column.getZ();
+            int depth = depths.get(columnKey(x, z));
+            for (var side : SIDES) {
+                int nx = x + side.getStepX();
+                int nz = z + side.getStepZ();
+                for (int down = depths.get(columnKey(nx, nz)); down < depth; down++) {
+                    int found = reader.at(nx, top - down, nz);
+                    if ((found & OPEN) != 0) {
+                        outlets.putIfAbsent(new BlockPos(nx, top - down, nz), side);
+                    } else {
+                        reader.mouth(found, nx, top - down, nz, side.getOpposite(), mouths);
+                    }
+                }
+            }
+            int found = reader.at(x, top - depth, z);
+            if ((found & OPEN) != 0) {
+                // What lies under water falls, whatever is beside it.
+                outlets.put(new BlockPos(x, top - depth, z), Direction.DOWN);
+            } else {
+                reader.mouth(found, x, top - depth, z, Direction.UP, mouths);
+                if ((found & DRAIN) != 0) {
+                    drains.add(new BlockPos(x, top - depth, z));
+                }
+            }
+        }
+        int first = depths.get(columnKey(start.getX(), start.getZ()));
+        boolean uniform = depths.values().intStream().allMatch(depth -> depth == first);
+        return new BathShape(Problem.WHOLE, spout, columns, deepest, drains, uniform ? Map.of() : depths, false, false, mouths,
+            outlets.entrySet().stream().map(outlet -> new Outlet(outlet.getKey(), outlet.getValue())).toList());
+    }
+
+    /** The pool that {@code plan} was dug for, as if it were whole. */
+    static BathShape planned(BlockPos spout, BasinPlan plan) {
+        var depths = new Long2IntOpenHashMap(plan.columns().size());
+        int deepest = 1;
+        for (int i = 0; i < plan.depths().length; i++) {
+            var column = plan.columns().get(i);
+            depths.put(columnKey(column.getX(), column.getZ()), plan.depths()[i]);
+            deepest = Math.max(deepest, plan.depths()[i]);
+        }
+        return new BathShape(Problem.WHOLE, spout, plan.columns(), deepest, List.of(), depths);
     }
 
     /** A waterfall needs no constructed spout. The impact cell itself is part of the water. */
@@ -680,7 +804,7 @@ public final class BathShape {
             }
         }
         boolean wooden = hinoki && hasWood;
-        if (known != null && known.whole() && known.depth == maxDepth && known.uniform == uniform && known.hinoki == wooden && known.muddy == muddy
+        if (known != null && known.whole() && known.outlets.isEmpty() && known.depth == maxDepth && known.uniform == uniform && known.hinoki == wooden && known.muddy == muddy
                 && known.minX == minX && known.minZ == minZ && known.sizeZ == sizeZ && known.at.equals(spout) && known.columns.size() == count
                 && known.drains.equals(drains) && known.mouths.equals(mouths) && Arrays.equals(known.table, table) && sameOrder(known.columns, xs, top, zs)) {
             return known;
@@ -716,6 +840,10 @@ public final class BathShape {
         }
         if (!natural || state.hasBlockEntity()) {
             return false;
+        }
+        // Water that has run out of a pool into what was dug beside it. Once that is closed all round, it is part of the pool.
+        if (HotStreamBlock.spilled(state)) {
+            return true;
         }
         // Submerged vegetation is part of the water volume, never a substitute for a sealed lake bed.
         var block = state.getBlock();
@@ -776,6 +904,9 @@ public final class BathShape {
             tag.putIntArray("column_depths", columns.stream().mapToInt(this::depthAt).toArray());
         }
         tag.put("drains", new LongArrayTag(drains.stream().mapToLong(BlockPos::asLong).toArray()));
+        if (!outlets.isEmpty()) {
+            tag.put("outlets", Outlet.save(outlets));
+        }
         if (!mouths.isEmpty()) {
             tag.put("mouths", new LongArrayTag(mouths.stream().mapToLong(BlockPos::asLong).toArray()));
         }
@@ -808,6 +939,7 @@ public final class BathShape {
             }
         }
         return new BathShape(problems[Math.floorMod(tag.getInt("problem"), problems.length)], BlockPos.of(tag.getLong("at")), columns,
-            tag.getInt("depth"), drains, depths, tag.getBoolean("hinoki"), tag.getBoolean("muddy"), mouths);
+            tag.getInt("depth"), drains, depths, tag.getBoolean("hinoki"), tag.getBoolean("muddy"), mouths,
+            Outlet.load(tag.getList("outlets", Tag.TAG_COMPOUND)));
     }
 }

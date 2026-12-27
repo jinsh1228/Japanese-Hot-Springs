@@ -1,0 +1,73 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "springs": [
+    {
+      "block": [
+        2,
+        8
+      ],
+      "archetype": "sulfur",
+      "celsius": 62,
+      "yield": 6,
+      "seed": 3
+    }
+  ],
+  "setup": [
+    "gamerule doDaylightCycle false",
+    "time set 3000",
+    "fill -4 -61 0 16 -56 16 minecraft:grass_block",
+    "fill 17 -61 0 25 -59 16 minecraft:grass_block",
+    "fill 17 -58 0 25 -50 16 minecraft:air",
+    "fill 1 -58 5 8 -56 11 minecraft:calcite",
+    "fill 2 -57 6 7 -56 10 minecraft:air",
+    "setblock 1 -56 8 japanese_hot_springs:spring_vent[facing=east]"
+  ],
+  "setupWait": 120,
+  "shots": [
+    {
+      "name": "dug-river",
+      "commands": [
+        "fill 8 -56 8 12 -56 9 minecraft:air",
+        "fill 13 -57 8 16 -56 9 minecraft:air",
+        "fill 17 -59 7 25 -59 10 minecraft:air"
+      ],
+      "camera": [
+        21,
+        -48.5,
+        19,
+        140,
+        42
+      ],
+      "commandWait": 260,
+      "wait": 80,
+      "width": 1080,
+      "output": "docs/images/dug-river.png"
+    },
+    {
+      "name": "dug-river-mouth",
+      "camera": [
+        12.5,
+        -52.5,
+        12.5,
+        130,
+        42
+      ],
+      "commandWait": 40,
+      "wait": 60,
+      "width": 1080,
+      "output": "docs/images/dug-river-mouth.png"
+    },
+    {
+      "name": "ponder-dug-river",
+      "ponder": {
+        "id": "japanese_hot_springs:spring_vent",
+        "time": 915
+      },
+      "openWait": 40,
+      "wait": 30,
+      "width": 900,
+      "output": "docs/images/ponder-dug-river.png"
+    }
+  ]
+}

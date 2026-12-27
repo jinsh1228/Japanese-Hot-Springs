@@ -41,7 +41,7 @@ public final class HotStreamBlock extends Block implements LiquidBlockContainer 
     public static final BooleanProperty FALLING = BooleanProperty.create("falling");
     /** How high spilled water stands, in eighths. The river itself is always full, whatever the rivers of older worlds have here. */
     public static final IntegerProperty AMOUNT = IntegerProperty.create("amount", 1, 8);
-    /** Whether the water has left the river. Only this water spreads and dries up. */
+    /** Whether the water has left the river. Only this water spreads and dries up. With a {@link #DIRECTION} it is an {@link #outlet}. */
     public static final BooleanProperty SPILLED = BooleanProperty.create("spilled");
     /** Whether spilled water was poured here from a bucket. It stays, feeds the water around it and can be taken up again. */
     public static final BooleanProperty POURED = BooleanProperty.create("poured");
@@ -65,6 +65,22 @@ public final class HotStreamBlock extends Block implements LiquidBlockContainer 
     /** Whether this is water that has left the river and falls. */
     public static boolean spilledFall(BlockState state) {
         return state.is(HSBlocks.HOT_STREAM.get()) && state.getValue(SPILLED) && state.getValue(FALLING);
+    }
+
+    /** Whether this is water that has run out, of a river or a natural pool, and no bucketful that was poured. */
+    public static boolean spilled(BlockState state) {
+        return state.is(HSBlocks.HOT_STREAM.get()) && state.getValue(SPILLED) && !state.getValue(POURED);
+    }
+
+    /** Whether this is where a natural pool runs out into what was dug beside or under it. The pool itself keeps this water there and takes it away. */
+    public static boolean outlet(BlockState state) {
+        return spilled(state) && state.getValue(DIRECTION) != STILL;
+    }
+
+    /** The first water outside a natural pool, which leaves it to the {@code side}. */
+    public static BlockState outlet(Direction side) {
+        return HSBlocks.HOT_STREAM.get().defaultBlockState().setValue(SPILLED, true).setValue(FALLING, side == Direction.DOWN)
+            .setValue(DIRECTION, side == Direction.DOWN ? 0 : Math.floorMod(side.get2DDataValue() * 2 + 2, STILL));
     }
 
     /** How much water a block of it has, in eighths. */
@@ -100,7 +116,7 @@ public final class HotStreamBlock extends Block implements LiquidBlockContainer 
     public static Vec3 current(BlockState state) {
         int direction = state.getValue(DIRECTION);
         double down = state.getValue(FALLING) ? -1 : 0;
-        if (direction == STILL) {
+        if (direction == STILL || down != 0 && state.getValue(SPILLED)) {
             return new Vec3(0, down, 0);
         }
         float angle = direction * Mth.PI / 4;

@@ -342,9 +342,9 @@ public class NaturalPoolGameTests {
             h.assertTrue(!BathShape.wall(Blocks.SAND.defaultBlockState()), "Sand is still excluded from artificial bath walls");
             var absoluteFloor = h.absolutePos(floor);
             level.setBlock(absoluteFloor.below(), Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
-            vent.refreshShape();
-            h.assertTrue(vent.shape().problem() == BathShape.Problem.FLOOR && vent.shape().at().equals(absoluteFloor),
-                "A sand floor without support cannot seal a bath: " + vent.shape());
+            var unsupported = BathShape.find(level, vent.getBlockPos(), vent.facing());
+            h.assertTrue(unsupported.problem() == BathShape.Problem.FLOOR && unsupported.at().equals(absoluteFloor),
+                "A sand floor without support cannot seal a bath: " + unsupported);
             h.succeed();
         });
     }

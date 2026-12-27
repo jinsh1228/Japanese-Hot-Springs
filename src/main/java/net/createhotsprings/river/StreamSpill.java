@@ -7,6 +7,7 @@ import java.util.WeakHashMap;
 
 import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import net.createhotsprings.bath.BathShape;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.flow.Landing;
 import net.createhotsprings.registry.HSBlocks;
@@ -25,12 +26,15 @@ import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.LiquidBlockContainer;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.NeoForgeMod;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.fluids.FluidInteractionRegistry;
 
 /**
  * How the water of a hot river runs on where someone has dug into its bed or its banks. It keeps the rules of ordinary water: it falls down holes,
  * spreads seven blocks over level ground, looks for the nearest edge, dries up where nothing feeds it and stands full between two full blocks.
  * The river as it was generated never moves, and it runs only into places that were opened later. Nothing is worked out until a block changes.
+ * A natural pool runs out in the same way where its shore or its bed was opened: it keeps the first block of water outside it, an
+ * {@link HotStreamBlock#outlet outlet}, and all else follows from that.
  * Water poured from a bucket runs on by the same rules, except that it never makes more of itself: when it is taken up, all of it is gone.
  */
 public final class StreamSpill {
@@ -84,6 +88,15 @@ public final class StreamSpill {
     }
 
     private static boolean bath(ServerLevel level, BlockPos pos) {
+        for (var bath : near(level, pos)) {
+            if (Landing.contains(level, bath, pos)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static List<BathSpoutBlockEntity> near(ServerLevel level, BlockPos pos) {
         var known = BATHS.computeIfAbsent(level, ignored -> new Long2ObjectOpenHashMap<>());
         long now = level.getGameTime();
         long key = ChunkPos.asLong(pos);
@@ -93,12 +106,59 @@ public final class StreamSpill {
             baths = new Baths(now + LOOK_AGAIN, Landing.around(level, new ChunkPos(key)));
             known.put(key, baths);
         }
-        for (var bath : baths.near()) {
-            if (Landing.contains(level, bath, pos)) {
-                return true;
+        return baths.near();
+    }
+
+    /** Has the natural pool beside a block that was just broken or placed look at its shore at once. */
+    private static void touched(ServerLevel level, BlockPos pos) {
+        for (var side : Direction.values()) {
+            var beside = pos.relative(side);
+            if (side == Direction.DOWN || !level.isLoaded(beside)) {
+                continue;
+            }
+            for (var bath : near(level, beside)) {
+                if (bath.vent() && Landing.contains(level, bath, beside)) {
+                    bath.requestCheck();
+                }
             }
         }
-        return false;
+    }
+
+    public static void onBreak(BlockEvent.BreakEvent event) {
+        if (!event.isCanceled() && event.getLevel() instanceof ServerLevel level) {
+            touched(level, event.getPos());
+        }
+    }
+
+    public static void onPlace(BlockEvent.EntityPlaceEvent event) {
+        if (!event.isCanceled() && event.getLevel() instanceof ServerLevel level) {
+            touched(level, event.getPos());
+        }
+    }
+
+    /** Lets a natural pool run out at a place that was opened beside or under it. Does nothing where it already does. */
+    public static void release(ServerLevel level, BathShape.Outlet outlet, StreamChunk.Reach reach) {
+        var pos = outlet.pos();
+        if (level.isOutsideBuildHeight(pos) || !level.isLoaded(pos)) {
+            return;
+        }
+        var water = HotStreamBlock.outlet(outlet.side());
+        var state = level.getBlockState(pos);
+        if (HotStreamBlock.spilled(state)) {
+            SpillChunk.mark(level, pos, reach);
+            if (state != water) {
+                level.setBlockAndUpdate(pos, water);
+            }
+        } else if (open(level, pos)) {
+            flow(level, pos, water, reach);
+        }
+    }
+
+    /** The pool no longer runs out there. What has run on from there dries up. */
+    public static void stop(ServerLevel level, BlockPos pos) {
+        if (!level.isOutsideBuildHeight(pos) && HotStreamBlock.outlet(level.getBlockState(pos))) {
+            level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+        }
     }
 
     /**
@@ -214,7 +274,7 @@ public final class StreamSpill {
     /** One step of water that has left the river. */
     static void step(ServerLevel level, BlockPos pos, BlockState state) {
         var reach = HotStreams.reach(level, pos).orElse(null);
-        if (!HotStreamBlock.full(state)) {
+        if (!HotStreamBlock.full(state) && !HotStreamBlock.outlet(state)) {
             var now = next(level, pos, reach);
             if (now == null) {
                 level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());

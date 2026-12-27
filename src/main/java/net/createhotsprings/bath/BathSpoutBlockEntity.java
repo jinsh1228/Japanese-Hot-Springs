@@ -14,9 +14,12 @@ import net.minecraft.world.level.block.CampfireBlock;
 
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.registry.HSBlockEntities;
+import net.createhotsprings.river.HotRiverPlan;
 import net.createhotsprings.river.HotStreamBlock;
 import net.createhotsprings.river.RiverPool;
 import net.createhotsprings.river.RiverSprings;
+import net.createhotsprings.river.StreamChunk;
+import net.createhotsprings.river.StreamSpill;
 import net.createhotsprings.item.YunohanaItem;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.spring.SpringClassification;
@@ -195,6 +198,17 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     private final IFluidHandler inlet = new Inlet();
     private final BathWater water = new BathWater();
     private BathShape shape = BathShape.NONE;
+    /** The basin of a natural pool when it last held all around. The water stays in it when somebody opens it. */
+    private BathShape ground;
+    /** Where the pool runs out now. */
+    private List<BathShape.Outlet> running = List.of();
+    /** The shape in which water that had run out was last looked for. */
+    private BathShape taken;
+    /** Whether a pool of an older world, which has forgotten its basin, has asked for the plan of it. */
+    private boolean recalled;
+    /** Looks at an open pool until the next one that also follows the ground beyond its outlets. */
+    private int looks;
+    private static final int LOOKS_AROUND = 5;
     private Ledger ledger = Ledger.ZERO;
     private Optional<SpringData> posted = Optional.empty();
     private boolean checkRequested = true;
@@ -338,7 +352,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
                     }
                 }
                 rim = found.equals(rimBefore) ? rimBefore : java.util.List.copyOf(found);
-                if (vent() && runsIntoRiver()) {
+                if (vent() && (!shape.outlets().isEmpty() || runsIntoRiver())) {
                     // Nothing is left over to run down the walls.
                     spillEdges = java.util.List.of();
                     return spillEdges;
@@ -1012,6 +1026,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
 
     /** Finds the walls of the bath, after what broke them was mended. */
     private void lookRound(ServerLevel server, long now) {
+        boolean asked = checkRequested;
         checkRequested = false;
         nextCheck = now + CHECK_INTERVAL;
         if (riverbed()) {
@@ -1022,10 +1037,14 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
                 return;
             }
             meltSnow(server);
-            reshape(BathShape.find(server, worldPosition, facing(), shape));
+            looks = asked || shape.outlets().isEmpty() ? 0 : (looks + 1) % LOOKS_AROUND;
+            reshape(survey(looks == 0));
             boolean quenched = quenchLava(server);
             if (mendPlanned(server) || quenched) {
-                reshape(BathShape.find(server, worldPosition, facing(), shape));
+                reshape(survey(true));
+            }
+            if (vent()) {
+                runOut(server);
             }
             // Two separately decorated chunks can open onto the same terrace.
             // Retire only our own newly generated, still empty volcanic vent.
@@ -1042,6 +1061,97 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             }
         }
         lookAtSky();
+    }
+
+    /**
+     * The shape of the bath now. A natural pool whose shore or bed was opened keeps the basin it had, and runs out there.
+     *
+     * @param around whether to follow the ground beyond the outlets, which may have been closed all round further out. That takes longer
+     */
+    private BathShape survey(boolean around) {
+        boolean keeps = vent() && !water.isEmpty();
+        if (keeps && !around && ground != null) {
+            var open = BathShape.within(level, worldPosition, facing(), ground);
+            if (!open.outlets().isEmpty()) {
+                return open;
+            }
+        }
+        var found = BathShape.find(level, worldPosition, facing(), shape);
+        if (vent() && found.whole()) {
+            ground = found;
+        }
+        if (!keeps || found.whole() || found == BathShape.NONE) {
+            return found;
+        }
+        // Lava in the rock of a cave is to set first.
+        if (level instanceof ServerLevel server && found.problem() == BathShape.Problem.OPEN && underground() && lava(server, found.at())) {
+            return found;
+        }
+        if (ground == null && !recalled && level instanceof ServerLevel server) {
+            var basin = PlannedBasins.at(server, worldPosition);
+            recalled = basin.isEmpty() || basin.get().loaded(server);
+            ground = basin.filter(plan -> recalled).map(plan -> BathShape.planned(worldPosition, plan)).orElse(null);
+        }
+        if (ground == null) {
+            return found;
+        }
+        var open = BathShape.within(level, worldPosition, facing(), ground);
+        return open.whole() || open == BathShape.NONE ? open : found;
+    }
+
+    /** Has the water run on from where the pool was opened, and stop where it was closed again. */
+    private void runOut(ServerLevel server) {
+        if (shape == BathShape.NONE) {
+            // Part of it is not loaded. It goes on as it was.
+            return;
+        }
+        var outlets = shape.whole() && !water.isEmpty() ? shape.outlets() : List.<BathShape.Outlet>of();
+        if (!running.isEmpty() || taken != shape) {
+            taken = shape;
+            takeBack(server);
+        }
+        if (!running.equals(outlets)) {
+            var open = outlets.stream().map(BathShape.Outlet::pos).collect(java.util.stream.Collectors.toSet());
+            for (var outlet : running) {
+                if (!open.contains(outlet.pos())) {
+                    StreamSpill.stop(server, outlet.pos());
+                }
+            }
+            running = outlets;
+            setChanged();
+        }
+        if (!outlets.isEmpty()) {
+            var source = ventSource(server);
+            var spring = source.map(SpringSource::data).or(water::mainSpring);
+            if (spring.isPresent()) {
+                int flow = lakeSource != null && lakeSource.isPresent() ? HotRiverPlan.LAKE_FLOW : Math.max(1, source.map(SpringSource::yield).orElse(1));
+                var reach = new StreamChunk.Reach(water.kelvin(), flow, spring.get());
+                for (var outlet : outlets) {
+                    StreamSpill.release(server, outlet, reach);
+                }
+            }
+        }
+    }
+
+    /** Water that had run out and now lies within the pool is water of the pool. */
+    private void takeBack(ServerLevel server) {
+        if (!shape.whole()) {
+            return;
+        }
+        var blocks = new BlockCache(server);
+        var bounds = shape.bounds();
+        int top = shape.columns().getFirst().getY();
+        if (!blocks.mayHold((int) bounds.minX, (int) bounds.minY, (int) bounds.minZ, (int) bounds.maxX - 1, top, (int) bounds.maxZ - 1,
+                HotStreamBlock::spilled)) {
+            return;
+        }
+        for (var column : shape.columns()) {
+            for (int down = 0; down < shape.depthAt(column); down++) {
+                if (HotStreamBlock.spilled(blocks.state(column.getX(), top - down, column.getZ()))) {
+                    server.setBlockAndUpdate(column.below(down), Blocks.AIR.defaultBlockState());
+                }
+            }
+        }
     }
 
     private void wellUp(ServerLevel server) {
@@ -1701,7 +1811,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     /** Looks at the bath's shape now; Ponder scenes, whose world does not tick the spout, call this. */
     public void refreshShape() {
         if (level != null) {
-            reshape(BathShape.find(level, worldPosition, facing(), shape));
+            reshape(survey(true));
             lookAtSky();
         }
     }
@@ -2016,6 +2126,12 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
                 }
             }
         }
+        if (level instanceof ServerLevel server) {
+            for (var outlet : running) {
+                StreamSpill.stop(server, outlet.pos());
+            }
+            running = List.of();
+        }
         // With no inlet to store the fruit, return it in stacks instead of deleting it.
         if (level instanceof ServerLevel server && !fruit.isEmpty()) {
             var item = net.createhotsprings.registry.HSItems.YUZU.get();
@@ -2077,6 +2193,12 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         if (plan != null) {
             tag.put("basin_plan", plan.save());
         }
+        if (ground != null && ground != shape) {
+            tag.put("ground", ground.save());
+        }
+        if (!running.isEmpty()) {
+            tag.put("running", BathShape.Outlet.save(running));
+        }
         posted.flatMap(spring -> SpringData.CODEC.encodeStart(NbtOps.INSTANCE, spring).result()).ifPresent(spring -> tag.put("posted", spring));
     }
 
@@ -2120,6 +2242,8 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             spillEdges = null;
             stainedEdges = null;
         }
+        ground = tag.contains("ground") ? BathShape.load(tag.getCompound("ground")) : vent() && shape.whole() && shape.outlets().isEmpty() ? shape : null;
+        running = BathShape.Outlet.load(tag.getList("running", net.minecraft.nbt.Tag.TAG_COMPOUND));
         bathers = tag.getInt("bathers");
         drainModes = tag.getIntArray("drain_modes");
         ventShownFlow = tag.getDouble("vent_flow");
@@ -2156,6 +2280,8 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             tag.putBoolean("keep_yuzu", true);
         }
         tag.remove("basin_plan");
+        tag.remove("ground");
+        tag.remove("running");
         if (vent() && level != null && steadyRate() > 0) {
             // It goes on until clients hear otherwise.
             tag.putLong("spill_until", Math.max(spillUntil, level.getGameTime() + QUIET + SYNC_INTERVAL));
@@ -2339,7 +2465,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             }
             overflow |= drainMode == DrainMode.OVERFLOW;
         }
-        return overflow ? "overflow" : riverbed() ? seaCave ? "sea" : "river" : "rim";
+        return overflow ? "overflow" : !shape.outlets().isEmpty() ? "outlet" : riverbed() ? seaCave ? "sea" : "river" : "rim";
     }
 
     private static MutableComponent line(Component text) {

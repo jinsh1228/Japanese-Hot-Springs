@@ -7,8 +7,10 @@ import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.flow.ChannelEffects;
 import net.createhotsprings.flow.VentEffects;
+import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.registry.HSFluids;
+import net.createhotsprings.river.HotStreamBlock;
 import net.createhotsprings.spring.Constituent;
 import net.createhotsprings.spring.SpringData;
 import net.createhotsprings.spring.WaterTemperature;
@@ -25,6 +27,8 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 public final class NaturalPoolPonderScenes {
     private static final BlockPos VENT = new BlockPos(1, 1, 3);
     private static final BlockPos CENTRE = new BlockPos(3, 1, 3);
+    /** Where the pool is dug open. */
+    private static final BlockPos SHORE = new BlockPos(3, 1, 1);
     /** A simple sulfur spring at 72 °C, as mountain springs often are. */
     private static final SpringData SULFUR = new SpringData(Level.OVERWORLD, 0, 0, 345.15f, 6.6f, Map.of(Constituent.SODIUM, 80f,
         Constituent.CALCIUM, 30f, Constituent.HYDROGEN_CARBONATE, 150f, Constituent.CHLORIDE, 40f, Constituent.HYDROGEN_SULFIDE, 25f,
@@ -88,6 +92,24 @@ public final class NaturalPoolPonderScenes {
             .text("Its water has run over these stones since ancient times, so natural pools and hot spring lakes are found with the heaviest mineral deposits on their rims: yellow, reddish brown or white, by what the spring carries.")
             .pointAt(util.vector().topOf(new BlockPos(3, 1, 5))).placeNearTarget().attachKeyFrame();
         scene.idle(150);
+        scene.world().showSection(util.select().position(SHORE.north()), Direction.DOWN);
+        for (var dug : new BlockPos[] { SHORE, SHORE.below().north() }) {
+            scene.world().destroyBlock(dug);
+            scene.idle(10);
+        }
+        // The outlet and what runs on from it, as the pool of a level lets them out.
+        scene.world().modifyBlockEntity(VENT, BathSpoutBlockEntity.class, BathSpoutBlockEntity::refreshShape);
+        scene.world().setBlock(SHORE, HotStreamBlock.outlet(Direction.NORTH), false);
+        scene.idle(5);
+        for (var at : new BlockPos[] { SHORE.north(), SHORE.north().below() }) {
+            scene.world().setBlock(at, HSBlocks.HOT_STREAM.get().defaultBlockState().setValue(HotStreamBlock.SPILLED, true)
+                .setValue(HotStreamBlock.AMOUNT, at.getY() == SHORE.getY() ? 7 : 8).setValue(HotStreamBlock.FALLING, at.getY() < SHORE.getY()), false);
+            scene.idle(5);
+        }
+        scene.overlay().showText(150)
+            .text("Dig its shore open and a river of your own begins there. The pool stays full. Step the bed down at least every seven blocks to lead it further, and close the gap to dry it up.")
+            .pointAt(util.vector().topOf(SHORE)).placeNearTarget().attachKeyFrame();
+        scene.idle(160);
         scene.overlay().showText(100)
             .text("A Spring Vent cannot be crafted, and gives nothing back when broken.")
             .pointAt(util.vector().blockSurface(VENT, Direction.UP)).placeNearTarget();

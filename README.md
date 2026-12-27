@@ -8,9 +8,9 @@
 
 日本の鉱泉分析法に基づいた温泉を探し、井戸を掘って湯を引き、好みの温度に整えて入浴するMODです。
 
-Minecraft **1.21.1**、NeoForge、Java **21**。[配布JAR](dist/japanese-hot-springs-0.6.199.jar) ・ [SHA-256](dist/SHA256SUMS)
+Minecraft **1.21.1**、NeoForge、Java **21**。[配布JAR](dist/japanese-hot-springs-0.6.236.jar) ・ [SHA-256](dist/SHA256SUMS)
 
-> **開発中（0.6.199）です。** 源泉を探して井戸を掘り、温泉水を汲み上げて泉質を分析し、湯船に張って入浴し、湯を手入れして保ち、湯畑・循環ろ過（Create導入時）・飲泉・足湯・電気風呂・岩盤浴などで楽しむところ（P4）まで遊べます。実装済みの内容は[文書案内](docs/README.md)、今後の方針は[ロードマップ](ROADMAP.md)にまとめています。
+> **開発中（0.6.236）です。** 源泉を探して井戸を掘り、温泉水を汲み上げて泉質を分析し、湯船に張って入浴し、湯を手入れして保ち、湯畑・循環ろ過（Create導入時）・飲泉・足湯・電気風呂・岩盤浴などで楽しむところ（P4）まで遊べます。実装済みの内容は[文書案内](docs/README.md)、今後の方針は[ロードマップ](ROADMAP.md)にまとめています。
 
 **v1.0をCurseForgeで公開するまで、新機能の追加を休止します。** 既存機能の不具合修正や使い勝手の改善に集中し、公開後に新機能の開発を再開します。
 
@@ -54,7 +54,7 @@ Minecraft **1.21.1**、NeoForge、Java **21**。[配布JAR](dist/japanese-hot-sp
 
 ![高山の温泉湖](docs/images/alpine-overview.png)
 
-温泉湖や山の源泉からは[湯の川](docs/hot-rivers.md)が流れ出し、崖では温泉滝になります。下流ほど冷めるので、適温の場所を探して入れます。
+温泉湖や山の源泉からは[湯の川](docs/hot-rivers.md)が流れ出し、崖では温泉滝になります。下流ほど冷めるので、適温の場所を探して入れます。湖や野湯の縁を掘って、[自分の川](docs/hot-rivers.md#dug-river)を流すこともできます。
 
 ![海へ落ちる温泉滝](docs/images/hot-river-fall.png)
 

@@ -1,0 +1,40 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "normalWorld": true,
+  "seed": 1,
+  "findPool": {
+    "river": [
+      -5,
+      -6
+    ]
+  },
+  "setup": [
+    "time set 1200",
+    "weather clear",
+    "gamemode spectator @p",
+    "tp @p -1660 165 -2002",
+    "effect give @p night_vision infinite 0 true",
+    "gamerule randomTickSpeed 0"
+  ],
+  "setupWait": 600,
+  "shots": [
+    {
+      "name": "lake-dug-end",
+      "camera": [
+        -1610,
+        165,
+        -1970,
+        180,
+        45
+      ],
+      "commandWait": 300,
+      "wait": 80,
+      "output": "docs/images/lake-dug-river.png",
+      "commands": [
+        "fill -1651 135 -2003 -1590 142 -2002 air"
+      ],
+      "width": 1080
+    }
+  ]
+}
