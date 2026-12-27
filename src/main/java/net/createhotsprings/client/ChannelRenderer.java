@@ -405,7 +405,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
     private static float outletDepth(@Nullable BlockEntity next, Direction side, float depth) {
         if (next instanceof NozzleEntity nozzle && nozzle.facing() == side && nozzle.flow() > 0
             && (nozzle.kind() == NozzleBlock.Kind.MASU || nozzle.kind() == NozzleBlock.Kind.LOG || nozzle.kind() == NozzleBlock.Kind.ROCK)) {
-            return nozzle.kind().waterY();
+            return nozzle.kind().inletY();
         }
         return depth;
     }
@@ -593,7 +593,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
             float way = 0;
             boolean left = depth == 0 || lane == 0;
             boolean right = depth == 0 || lane == lanes - 1;
-            var a = depth > 0 ? spoutLane(start, strip, depth)
+            var a = depth > 0 ? spoutLane(start, strip, depth, 1)
                 : laneSection(start, 0, centre, fraction, thin, h, lip == null ? 0 : FallLip.inside(0, arc, h), lip == null ? 1 : 0);
             int film = depth > 0 ? lip.color() : 0;
             int colorA = lip == null ? aerated(color, 0, arc) : FallLip.faded(aerated(color, 0, arc), 0);
@@ -614,7 +614,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
                         float shown = FallLip.shown(after, arc);
                         lip.draw(p, out, outline, strip, t, way, next, after);
                         if (depth > 0) {
-                            b = spoutLane(plain, strip, depth);
+                            b = spoutLane(plain, strip, depth, lip.widthScale(next));
                             if (film >>> 24 >= CLEAR) {
                                 int far = FallLip.faded(lip.color(), 1 - shown);
                                 sides(p, out, lip.sprite(), light, film, far, a, b, left, right, lip.skin().v() + way * .5f, lip.skin().v() + after * .5f);
@@ -638,11 +638,13 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
         }
     }
 
-    /** Water leaving a spout keeps the width of its opening. Turn the underside with the arc, clear of the sill. */
-    private static Section spoutLane(Section s, FallLip.Strip strip, float depth) {
+    /** Turn the underside with the arc, clear of the sill. Adjacent lanes share their edges as the sheet opens. */
+    private static Section spoutLane(Section s, FallLip.Strip strip, float depth, float widthScale) {
         float scale = depth / (2 * Mth.sqrt(Mth.square(s.dy()) + Mth.square(s.dz())));
         float dz = Math.max(s.dz() * scale, (s.z() + .5f) / 4);
-        return new Section((strip.left() + strip.right()) / 2, s.y(), s.z(), (strip.right() - strip.left()) / 2, s.dy() * scale, dz);
+        float left = strip.left() * widthScale;
+        float right = strip.right() * widthScale;
+        return new Section((left + right) / 2, s.y(), s.z(), (right - left) / 2, s.dy() * scale, dz);
     }
 
     private static void sides(PoseStack.Pose p, VertexConsumer out, TextureAtlasSprite sprite, int light, int start, int end,

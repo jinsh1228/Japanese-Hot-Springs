@@ -208,7 +208,7 @@ public final class PipePonderScenes {
             scene.world().modifyBlockEntity(new BlockPos(3, 3, z), ChannelEntity.class, part -> part.preview(328, 60, 0, -1, -1, grade));
         }
         scene.world().modifyBlockEntity(rock, NozzleEntity.class, spout -> spout.preview(326, 80, SURFACE));
-        scene.overlay().showText(100).text("Set the Rock Bath Outlet on the rim of an open-air bath. Water runs over the flat stone and falls in a stream as wide as the cleft.")
+        scene.overlay().showText(100).text("Set the Rock Bath Outlet on the rim of an open-air bath. Water tumbles over the ledge and fans out slightly as it leaves the stone.")
             .pointAt(util.vector().of(rock.getX() + .5, rock.getY() + NozzleBlock.Kind.ROCK.waterY(), rock.getZ())).placeNearTarget().attachKeyFrame();
         scene.idle(110);
         scene.rotateCameraY(180);

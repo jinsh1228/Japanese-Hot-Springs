@@ -221,6 +221,13 @@ public class ShowerSpoutGameTests {
                 : Shapes.box(5 / 16d, 4 / 16d, 0, 11 / 16d, 8 / 16d, 1);
             var shape = state.getCollisionShape(h.getLevel(), h.absolutePos(pos));
             h.assertTrue(!Shapes.joinIsNotEmpty(shape, path, BooleanOp.AND), "The cleft stays open from the flume to the lip facing " + facing);
+            var lip = switch (facing) {
+                case NORTH -> Shapes.box(5 / 16d, 2 / 16d, 0, 11 / 16d, 4 / 16d, 5 / 16d);
+                case SOUTH -> Shapes.box(5 / 16d, 2 / 16d, 11 / 16d, 11 / 16d, 4 / 16d, 1);
+                case EAST -> Shapes.box(11 / 16d, 2 / 16d, 5 / 16d, 1, 4 / 16d, 11 / 16d);
+                default -> Shapes.box(0, 2 / 16d, 5 / 16d, 5 / 16d, 4 / 16d, 11 / 16d);
+            };
+            h.assertTrue(!Shapes.joinIsNotEmpty(shape, lip, BooleanOp.AND), "The stream clears the lower lip facing " + facing);
         }
         h.setBlock(pos, outlet.setValue(NozzleBlock.FACING, Direction.EAST));
         var rock = (NozzleEntity) h.getBlockEntity(pos);

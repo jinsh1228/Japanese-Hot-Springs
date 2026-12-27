@@ -365,8 +365,9 @@ public final class ChannelEffects {
         double cz = pos.getZ() + .5 + az * span;
         // Further off the stream is only heard.
         if (distance <= 34 * 34) {
-            splash(level, now, new Vec3(cx, surface, cz), ax, az, nozzle.kind().streamHalf(),
-                jetForce((float) (pos.getY() + nozzle.kind().waterY() - surface), nozzle.flow(), nozzle.kind().streamHalf()), nozzle.flow(),
+            float half = nozzle.kind().landingHalf((float) reach);
+            splash(level, now, new Vec3(cx, surface, cz), ax, az, half,
+                jetForce((float) (pos.getY() + nozzle.kind().waterY() - surface), nozzle.flow(), half), nozzle.flow(),
                 nozzle.kind() == NozzleBlock.Kind.SPRING ? 0 : nozzle.kelvin());
         }
         if (now % 4 == 0) {

@@ -44,12 +44,45 @@
       "from": [
         5,
         0,
-        9
+        7
       ],
       "to": [
         11,
         4,
         16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        },
+        "up": {
+          "texture": "#top"
+        },
+        "down": {
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "name": "ledge",
+      "from": [
+        8,
+        2,
+        5
+      ],
+      "to": [
+        11,
+        4,
+        7
       ],
       "faces": {
         "north": {
@@ -258,8 +291,8 @@
       ],
       "to": [
         12,
-        4,
-        9
+        2,
+        7
       ],
       "faces": {
         "north": {

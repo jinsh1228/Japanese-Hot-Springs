@@ -28,6 +28,7 @@
     {"name": "town-lobby", "wait": 60, "output": "docs/images/town-lobby.png", "width": 1152, "townCamera": ["INN_GRAND_A", 0, 5, 3.6, 12.5, -105, -2]},
     {"name": "town-foot", "townCamera": ["FOOT_BATH", 0, 12, 6, -5, 45, 24], "wait": 60, "output": "docs/images/town-foot.png", "width": 1152},
     {"name": "rock-inlet", "townCamera": ["FOOT_BATH", 0, 0.14, 1.33, 6.5, -90, 14], "fov": 53, "width": 1152, "wait": 9, "commandWait": 3, "openWait": 1, "output": "docs/images/rock-inlet.png"},
+    {"name": "rock-foot-bath", "townCamera": ["FOOT_BATH", 0, 5.21, 1.18, 6.15, 81, 18], "fov": 40, "width": 1152, "wait": 10, "commandWait": 3, "openWait": 1, "output": "docs/images/rock-foot-bath.png"},
     {"name": "town-flumes", "townCamera": ["SPRING_TOWER", 2, 14, 11, -16, 30, 20], "wait": 200, "output": "docs/images/town-flumes.png", "width": 1152, "inspectTown": true},
     {"name": "palace-front", "wait": 60, "output": "docs/images/palace-front.png", "width": 1152, "townCamera": ["INN_PALACE", 0, 24.5, 16, -26, 0, -4]},
     {"name": "palace-lobby", "wait": 60, "output": "docs/images/palace-lobby.png", "width": 1152, "townCamera": ["INN_PALACE", 0, 30, 2.4, 12.5, 80, -6]},

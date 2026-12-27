@@ -66,8 +66,8 @@ public class NozzleBlock extends HorizontalDirectionalBlock implements EntityBlo
          */
         ROCK(new int[][] {
             {0, 0, 3, 5, 10, 16}, {11, 0, 1, 16, 12, 16}, {5, 10, 11, 11, 14, 16}, {2, 8, 5, 14, 13, 11}, {4, 13, 8, 12, 16, 15},
-            {4, 0, 0, 12, 4, 9}, {5, 0, 9, 11, 4, 16}},
-            500, 16, .32f, .19f, .1875f, false),
+            {4, 0, 0, 12, 2, 7}, {5, 0, 7, 11, 4, 16}, {8, 2, 5, 11, 4, 7}},
+            500, 16, .195f, 3.375f / 16, .1875f, false),
         /**
          * The seat of a sitting bath (座り湯): the water wells out along the top of the back, runs down it and over the seat, and falls off the front
          * edge. {@code FACING} is the way the sitter looks. Keep in step with art/bath_attractions/generate.py.
@@ -122,8 +122,16 @@ public class NozzleBlock extends HorizontalDirectionalBlock implements EntityBlo
             return waterY;
         }
 
+        public float inletY() {
+            return this == ROCK ? waterY + 2 / 16f : waterY;
+        }
+
         public float streamHalf() {
             return streamHalf;
+        }
+
+        public float landingHalf(float reach) {
+            return this == ROCK ? Math.min(4 / 16f, streamHalf + .08f * reach) : streamHalf;
         }
 
         public float channelHalf() {

@@ -365,7 +365,7 @@ final class MineralFilm {
         } else {
             boolean shower = nozzle.kind() == NozzleBlock.Kind.SHOWER;
             boolean rock = nozzle.kind() == NozzleBlock.Kind.ROCK;
-            film.band(pose.last(), shower ? 3 : rock ? 4 : 5, -8, rock ? 4 : 2, rock ? 4 : 2, 6, rock ? 4 : 2);
+            film.band(pose.last(), shower ? 3 : rock ? 4 : 5, -8, 2, 2, rock ? 5 : 6, 2);
             for (int side = -1; side <= 1 && !rock; side += 2) {
                 pose.pushPose();
                 pose.translate(side * (shower ? 4 : 6.5) / 16, 0, 0);

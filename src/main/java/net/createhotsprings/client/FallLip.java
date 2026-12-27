@@ -13,14 +13,14 @@ import net.minecraft.world.phys.Vec2;
  * Where water goes over an edge. The surface of the water above bends over the edge as the same film, with its own texture running on, and
  * gives way to the strands of the fall little by little, so no line shows where the one ends and the other begins.
  */
-record FallLip(TextureAtlasSprite sprite, Skin skin, int color, int light, float depth) {
+record FallLip(TextureAtlasSprite sprite, Skin skin, int color, int light, float depth, float flare) {
     /** How far down the fall the film can still be seen, along the water. */
     private static final float LENGTH = .8f;
     private static final float PIECE = .12f;
     private static final float INSIDE = .04f;
 
     FallLip(TextureAtlasSprite sprite, Skin skin, int color, int light) {
-        this(sprite, skin, color, light, 0);
+        this(sprite, skin, color, light, 0, 0);
     }
 
     /**
@@ -47,7 +47,12 @@ record FallLip(TextureAtlasSprite sprite, Skin skin, int color, int light, float
     }
 
     FallLip lit(int light) {
-        return new FallLip(sprite, skin, color, light, depth);
+        return new FallLip(sprite, skin, color, light, depth, flare);
+    }
+
+    float widthScale(float t) {
+        float progress = Math.min(1, t);
+        return 1 + flare * progress * (2 - progress);
     }
 
     /** The outline of a fall: it leaves the edge at a height and place, falling grade·reach·t + bend·t² over its reach. */
@@ -168,7 +173,7 @@ record FallLip(TextureAtlasSprite sprite, Skin skin, int color, int light, float
         var drifted = drift.at(left ? strip.left : strip.right, fallen);
         float u = skin.u + skin.acrossU * x + skin.beyondU * way;
         float v = skin.v + skin.acrossV * x + skin.beyondV * way;
-        out.addVertex(p, x + drifted.x, y, fall.z - fall.reach * t + drifted.y).setColor(faded(color, 1 - shown(way, arc)))
+        out.addVertex(p, x * widthScale(t) + drifted.x, y, fall.z - fall.reach * t + drifted.y).setColor(faded(color, 1 - shown(way, arc)))
             .setUv(sprite.getU(folded(u)), sprite.getV(folded(v))).setLight(light).setNormal(p, 0, 1, 0);
     }
 }

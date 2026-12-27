@@ -111,12 +111,13 @@ def rock(a, b, name, turn=None, faces=('north', 'east', 'south', 'west', 'up', '
 # Keep in step with NozzleBlock.Kind.ROCK.
 ROCK_ELEMENTS = [
     rock([5, 10, 11], [11, 14, 16], 'back'),
-    rock([5, 0, 9], [11, 4, 16], 'bed'),
+    rock([5, 0, 7], [11, 4, 16], 'bed'),
+    rock([8, 2, 5], [11, 4, 7], 'ledge'),
     rock([0, 0, 3], [5, 10, 16], 'left'),
     rock([11, 0, 1], [16, 12, 16], 'right'),
     rock([2, 8, 5], [14, 13, 11], 'cap'),
     rock([4, 13, 8], [12, 16, 15], 'top', ('y', 22.5)),
-    rock([4, 0, 0], [12, 4, 9], 'lip'),
+    rock([4, 0, 0], [12, 2, 7], 'lip'),
     rock([-.5, 0, .5], [4, 5, 5], 'foot_left', ('y', -22.5)),
     rock([0, 9, 7], [4.5, 12, 14], 'shoulder_left', ('z', 22.5)),
     rock([12, 11, 4], [16, 14, 11], 'shoulder_right', ('y', -22.5)),
