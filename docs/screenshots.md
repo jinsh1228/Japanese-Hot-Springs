@@ -92,7 +92,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/residents.json` | 宿の村人の入浴と就寝、客室の布団（単体） |
 | `docs/shots/zombie-professions.json` | 番頭・売店の店主の村人とゾンビ村人 |
 | `docs/shots/town.json` | 自然生成した温泉街の全景、広場、門、大浴場、宿、足湯、湯どい |
-| `docs/shots/spa-town.json` | 自然生成した大湯御殿のある町。大湯御殿の内外、大浴場の宿、坪庭の湯、貸切風呂、足湯茶屋、5階建ての大旅館 |
+| `docs/shots/spa-town.json` | 自然生成した大湯御殿のある町。大湯御殿の内外、大浴場の宿、憩いの湯、貸切風呂、足湯茶屋、5階建ての大旅館 |
 | `docs/shots/open-air.json` | 自然生成した露天の湯 |
 | `docs/shots/minerals.json`、`docs/shots/mineral-ponder.json` | 付着の3色と吐水口の拡大（単体）、析出の解説と析出こそぎの解説（Createあり） |
 | `docs/shots/mineral-scraper.json` | 析出こそぎで湯どいと浴槽の跡を落とした姿（単体） |

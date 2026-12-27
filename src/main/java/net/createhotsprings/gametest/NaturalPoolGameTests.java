@@ -85,13 +85,14 @@ public class NaturalPoolGameTests {
         var level = h.getLevel();
         var chunk = new ChunkPos(h.absolutePos(CENTRE));
         int ground = h.absolutePos(CENTRE).getY() + 14;
-        // Tests that ran here before may have left tall roofs overhead or machines in the way of the shaft.
+        // Tests that ran here before may have left tall roofs overhead or machines in the way of the shaft, above the ground or in it.
         int baseY = h.absolutePos(BlockPos.ZERO).getY();
+        int bedrock = level.getMinBuildHeight();
         for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) {
             for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
                 int top = Math.max(ground + 12, level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z));
-                for (int y = baseY; y <= top; y++) {
-                    level.setBlock(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState(), 2);
+                for (int y = bedrock; y <= top; y++) {
+                    level.setBlock(new BlockPos(x, y, z), (y == bedrock ? Blocks.BEDROCK : y < baseY ? Blocks.DIRT : Blocks.AIR).defaultBlockState(), 2);
                 }
             }
         }

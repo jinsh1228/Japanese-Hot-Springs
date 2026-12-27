@@ -876,3 +876,8 @@ P3のコミット `4fdce2f` と、計画を直したコミット `b514417` の�
 - 保存済みの町に残る旧名 `town/steam_bath` は、読み込み時に `town/courtyard_bath` へ読み替える（`TownPieces.Building.renamed`）。すでに生成されたブロックは置き換えない。GameTest `savedSteamBathsBecomeCourtyardBaths` で位置と寸法を確認した。
 - 櫓の吹き抜けは天井から屋根裏を通し、板で囲んだ。最初の撮影では外から見える櫓の板まで杉に変わり、地面に沈めた鹿威しも見えなかったので、どちらも直して撮り直した。
 - ビルドとGameTest（Createあり446件、単体427件）が通った。シード `12345` の[大湯御殿のある町](../shots/spa-town.json)で外観・広間・吹き抜けを確認した。Rayは検証していない。
+
+## 坪庭の湯から憩いの湯へ（0.6.236、2026-12-27）
+
+- 室内の木と天井の穴は不自然というユーザーの指摘で、0.6.235の桜の庭と吹き抜けを廃止し、畳の小上がりにした。`courtyard_bath` を `lounge_bath` に改め、旧名は `steam_bath` とともに読み替える（GameTest `savedSteamBathsBecomeLoungeBaths`）。0.6.235の節のテスト名は当時のもの。
+- 屋根の櫓は飾りで、広間の天井はすべてふさがっている。シード `12345` の[大湯御殿のある町](../shots/spa-town.json)で外観・小上がり・天井を確認した。ビルドとGameTest（Createあり446件、単体427件）が通った。Rayは検証していない。
