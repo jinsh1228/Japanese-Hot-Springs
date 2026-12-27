@@ -213,18 +213,11 @@
       "name": "ponder-spout-look",
       "ponder": {
         "id": "japanese_hot_springs:bath_spout",
-        "time": 100
+        "time": 200,
+        "scene": 6
       },
-      "keys": [
-        68,
-        68,
-        68,
-        68,
-        68,
-        68
-      ],
       "openWait": 40,
-      "wait": 160,
+      "wait": 10,
       "output": "docs/images/ponder-spout-look.png",
       "width": 800
     },

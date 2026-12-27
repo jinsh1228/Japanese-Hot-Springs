@@ -113,7 +113,7 @@
         -26,
         27
       ],
-      "wait": 60,
+      "wait": 200,
       "output": "docs/images/bath-heater-water.png",
       "width": 800
     },
