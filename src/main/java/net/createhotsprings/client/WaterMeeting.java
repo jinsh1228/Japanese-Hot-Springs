@@ -2,6 +2,7 @@ package net.createhotsprings.client;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
+import net.createhotsprings.bath.PoolCover;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.registry.HSFluids;
 import net.createhotsprings.river.HotStreamBlock;
@@ -63,7 +64,7 @@ public final class WaterMeeting {
         for (int i = 0; i < kinds.length; i++) {
             at.setWithOffset(pos, i % SIDE - REACH, 0, i / SIDE - REACH);
             int kind = kind(level.getFluidState(at));
-            if (kind != NEITHER && kind(level.getFluidState(at.move(Direction.UP))) == NEITHER) {
+            if (kind != NEITHER && !PoolCover.covers(at) && kind(level.getFluidState(at.move(Direction.UP))) == NEITHER) {
                 kinds[i] = (byte) kind;
                 seen |= kind;
             }
@@ -114,7 +115,14 @@ public final class WaterMeeting {
 
     /** Draws a block of ordinary water near a hot river. Returns false where the game is to draw it as ever. */
     public static boolean ordinary(FluidState fluid, BlockAndTintGetter level, BlockPos pos, VertexConsumer out) {
-        if (level instanceof Level || level instanceof Joined || !HotStreamClient.within(pos.getX(), pos.getZ(), REACH) || kind(fluid) != ORDINARY) {
+        if (level instanceof Level || level instanceof Joined || kind(fluid) != ORDINARY) {
+            return false;
+        }
+        if (PoolCover.covers(pos)) {
+            // It has become water of the pool, which draws that itself.
+            return true;
+        }
+        if (!HotStreamClient.within(pos.getX(), pos.getZ(), REACH)) {
             return false;
         }
         return draw(fluid, level, pos, out, false);

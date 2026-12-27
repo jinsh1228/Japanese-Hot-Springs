@@ -4,6 +4,7 @@ import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.bath.BathShape;
 import net.createhotsprings.bath.BathSpoutBlock;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
+import net.createhotsprings.bath.PoolCover;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.river.HotStreamBlock;
 import net.createhotsprings.river.HotStreams;
@@ -45,9 +46,13 @@ public class PoolOutletGameTests {
     }
 
     private static void full(GameTestHelper h, int columns) {
+        full(h, columns, columns);
+    }
+
+    private static void full(GameTestHelper h, int columns, int blocks) {
         var vent = vent(h);
         h.assertTrue(vent.shape().whole() && vent.shape().columns().size() == columns, columns + " blocks of water: " + vent.shape());
-        h.assertTrue(vent.water().amount() == columns * 1000 && vent.capacity() == columns * 1000, "And full: " + vent.water().amount());
+        h.assertTrue(vent.water().amount() == blocks * 1000 && vent.capacity() == blocks * 1000, "And full: " + vent.water().amount());
         BathGameTests.assertBalanced(h, vent);
     }
 
@@ -182,5 +187,34 @@ public class PoolOutletGameTests {
                 h.assertTrue(vent(h).shape().outlets().isEmpty(), "Nothing runs out");
             })
             .thenSucceed();
+    }
+
+    /** Ordinary water that is poured into a pool, still or running, leaves no hole in it, and the client knows which cells not to draw it in. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void ordinaryWaterIsLostInThePool(GameTestHelper h) {
+        pool(h);
+        var middle = new BlockPos(2, 3, 2);
+        var deep = middle.below();
+        h.setBlock(deep, Blocks.AIR);
+        h.startSequence().thenIdle(SETTLED).thenExecute(() -> {
+            full(h, 9, 10);
+            h.setBlock(middle, Blocks.WATER);
+        }).thenIdle(SETTLED).thenExecute(() -> {
+            h.assertTrue(h.getBlockState(middle).getFluidState().isSource(), "The water stays where it was poured");
+            h.assertTrue(!h.getBlockState(middle.east()).getFluidState().isEmpty(), "And runs over the bed as ever");
+            full(h, 9, 10);
+            h.assertTrue(vent(h).shape().outlets().isEmpty(), "Nothing runs out");
+
+            var level = h.getLevel();
+            var vent = h.absolutePos(VENT);
+            PoolCover.show(level, vent, vent(h).shape(), h.absolutePos(middle).getY());
+            h.assertTrue(PoolCover.covers(h.absolutePos(middle)) && PoolCover.covers(h.absolutePos(deep)) && PoolCover.covers(h.absolutePos(middle.east())),
+                "The water of the pool covers it");
+            h.assertFalse(PoolCover.covers(h.absolutePos(middle.above())) || PoolCover.covers(h.absolutePos(middle.east().below()))
+                || PoolCover.covers(h.absolutePos(SHORE)), "But nothing over, under or beside the pool");
+            PoolCover.hide(level, vent);
+            h.assertFalse(PoolCover.covers(h.absolutePos(middle)), "Nothing is covered when the pool is gone");
+            h.setBlock(middle, Blocks.AIR);
+        }).thenIdle(SETTLED).thenExecute(() -> full(h, 9, 10)).thenSucceed();
     }
 }

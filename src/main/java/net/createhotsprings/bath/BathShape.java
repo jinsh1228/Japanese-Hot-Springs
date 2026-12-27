@@ -426,7 +426,7 @@ public final class BathShape {
         var reader = new Reader(level, true, false);
         int top = start.getY();
         if (!ground.contains(start.getX(), start.getZ()) || ground.columns.getFirst().getY() != top
-                || (reader.at(start.getX(), top, start.getZ()) & OPEN) == 0) {
+                || (reader.at(start.getX(), top, start.getZ()) & FILLED) == 0) {
             return failed(Problem.NO_ROOM, start);
         }
         var columns = new ArrayList<BlockPos>(ground.columns.size());
@@ -439,7 +439,7 @@ public final class BathShape {
             int x = column.getX();
             int z = column.getZ();
             int depth = 1;
-            while (depth < ground.depthAt(x, z) && (reader.at(x, top - depth, z) & OPEN) != 0) {
+            while (depth < ground.depthAt(x, z) && (reader.at(x, top - depth, z) & FILLED) != 0) {
                 depth++;
             }
             depths.put(columnKey(x, z), depth);
@@ -447,7 +447,7 @@ public final class BathShape {
             for (var side : SIDES) {
                 int nx = x + side.getStepX();
                 int nz = z + side.getStepZ();
-                if (ground.contains(nx, nz) && !depths.containsKey(columnKey(nx, nz)) && (reader.at(nx, top, nz) & OPEN) != 0) {
+                if (ground.contains(nx, nz) && !depths.containsKey(columnKey(nx, nz)) && (reader.at(nx, top, nz) & FILLED) != 0) {
                     depths.put(columnKey(nx, nz), 0);
                     columns.add(new BlockPos(nx, top, nz));
                 }
@@ -517,10 +517,17 @@ public final class BathShape {
     private static final int DRAIN = 128;
     /** A side vent, which has to open into the bath to count. */
     private static final int MOUTH = 256;
+    /** Still water of the game. It is another body of water, but what was poured into a pool belongs to that. */
+    private static final int STANDING = 512;
+    /** What the water of a pool that was whole before takes up. */
+    private static final int FILLED = OPEN | STANDING;
 
     /** What the survey asks about a block, whatever stands round it. */
     private static int traits(BlockState state, boolean natural) {
         int traits = open(state, natural) ? OPEN : 0;
+        if (natural && state.is(Blocks.WATER) && state.getFluidState().isSource()) {
+            traits |= STANDING;
+        }
         if (spout(state)) {
             traits |= SPOUT;
         }

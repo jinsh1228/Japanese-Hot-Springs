@@ -1,0 +1,41 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "normalWorld": true,
+  "seed": 1,
+  "findPool": {
+    "river": [
+      -5,
+      -6
+    ]
+  },
+  "setup": [
+    "time set 1200",
+    "weather clear",
+    "gamemode spectator @p",
+    "tp @p -1660 165 -2002",
+    "effect give @p night_vision infinite 0 true",
+    "gamerule randomTickSpeed 0"
+  ],
+  "setupWait": 600,
+  "shots": [
+    {
+      "name": "lake-inflow",
+      "camera": [
+        -1648,
+        143,
+        -1998,
+        130,
+        30
+      ],
+      "commands": [
+        "execute positioned -1664 0 -2012 positioned over world_surface run setblock ~ ~ ~ water",
+        "execute positioned -1672 0 -2016 positioned over world_surface run setblock ~ ~ ~ water"
+      ],
+      "commandWait": 300,
+      "wait": 60,
+      "width": 1080,
+      "output": "docs/images/lake-inflow.png"
+    }
+  ]
+}

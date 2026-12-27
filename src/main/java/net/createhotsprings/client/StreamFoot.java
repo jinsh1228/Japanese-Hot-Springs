@@ -217,6 +217,9 @@ final class StreamFoot {
                 if (water != null) {
                     return water.surface() == pool.getY() && seen.test(cx, cz) ? Cell.whole(heights(columns, pos, StreamFall.LIP + .014f)) : null;
                 }
+                if (net.createhotsprings.bath.PoolCover.covers(pos)) {
+                    return Cell.whole(1.014f, 1.014f, 1.014f, 1.014f);
+                }
                 // Continue the same foam across exposed water of the sea, of a river or on the floor of a cave.
                 if (level == null || !level.hasChunkAt(pos) || !OrdinaryFalls.water(level.getBlockState(pos)) || !level.getBlockState(pos.above()).isAir()) {
                     return null;

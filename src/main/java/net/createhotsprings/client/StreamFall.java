@@ -162,7 +162,7 @@ final class StreamFall {
      */
     static void tear(BlockAndTintGetter level, PoseStack pose, VertexConsumer out, VertexConsumer solid, BlockPos origin, FallFan.Falls falls, int x, int z,
             StreamChunk.Water fall, int color, boolean pool) {
-        if (pool && !OrdinaryFalls.seems(fall)) {
+        if (pool && !OrdinaryFalls.seems(fall) && !net.createhotsprings.bath.PoolCover.covers(new BlockPos(x, fall.surface(), z))) {
             pool(level, pose.last(), out, origin, x, z, fall, color, false);
         }
         for (var side : Direction.Plane.HORIZONTAL) {

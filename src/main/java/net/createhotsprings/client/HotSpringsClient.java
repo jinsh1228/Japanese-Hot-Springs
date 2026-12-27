@@ -93,6 +93,7 @@ public class HotSpringsClient {
         modEventBus.addListener(LateVapour::register);
         modEventBus.addListener(BehindWater::register);
         NeoForge.EVENT_BUS.addListener(SteamLayer::onLoggingOut);
+        CoveredWater.register();
         net.createhotsprings.flow.ChannelEffects.localMist = PoolMist::sample;
         net.createhotsprings.flow.ChannelEffects.audio = WaterAudio::emit;
         net.createhotsprings.flow.ChannelEffects.fixtureAudio = FixtureSound::play;
