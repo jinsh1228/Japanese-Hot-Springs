@@ -48,7 +48,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 - `pours` は、`at` の地面に、`from`（ブロック座標 [x, z]）のチャンクの源泉の湯をバケツ1杯（`celsius` ℃）置きます。
 - `troughs` は、`start` の湯どいから向いている方へ `count` 本の湯どいを、最初の湯どいのチャンクの源泉の湯（`celsius` ℃）で満たします（連続7接続までなので8本以内）。各湯どいには、手前の湯どいを通った湯が入ります。`gather` は、先にその湯どいへ源泉の湯を何バケツ通したことにするかで、湯の花をためた状態にします。
 - `boards` は、`pos` の掲示板に、`spring` の座標のチャンクの源泉の温泉分析書を貼ります。
-- `"normalWorld": true` は平坦ワールドの代わりに通常のワールドを開きます（`seed` でシードを指定。既定1）。ワールド生成の結果（野湯など）を撮るときに使います。
+- `"normalWorld": true` は平坦ワールドの代わりに通常のワールドを開きます（`seed` でシードを指定。既定1）。ワールド生成の結果（野湯など）を撮るときに使います。村などの構造物も生成するときは `"structures": true` を加えます。
 - `findPool` は、`setup` の後で、通常のワールドの指定した中心チャンク（`center` は [X, Z]、省略時は原点）から近い順に `radius` チャンク以内を調べ、`regions`（地域のID）の源泉で、ワールド生成が掘った野湯の湧出口を探します。見つかった座標はログ（`DOC SHOTS: natural pool at`）に出ます。地域ごとの源泉の数も出るので、シードを選ぶ目安になります。湧出口の直下に続く地下の源泉の深さと、その底のブロックもログ（`DOC SHOTS: shaft depth`）に出ます。
 - `poolCamera` は、見つけた野湯の真ん中から、湧出口の向きを基準に `[前, 上, 右, 見る高さ]` だけ離れた位置にカメラを置き、湧出口を見ます（前は湧出口が向いている方。見る高さは湧出口の下端からの高さ、既定0.5）。
 - `caveCamera` は、プレイヤーから8チャンク以内で最も近い洞窟の温泉を探し、水面と天井がよく見える位置にカメラを置きます。`columns`（水面の最小ブロック数、既定1）、`low`・`high`（水面からの高さの範囲、既定2・5）を指定できます。見つけた場所・湯温・カメラの位置はログに出ます。
@@ -134,6 +134,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/stopped-water.json` | 平らなワールドの石の壁で、ヒカリゴケの上で止まる水。普通の水の見た目を無効・有効にして撮り、無効へ戻るかも確かめる |
 | `docs/shots/swim-deep.json` | 深さ2の湯船での浮き沈みと泳ぎ。`probe` は `forward`・`jump`・`sneak`・`sprint` のキーと `pitch` を時間ごとに指定し、位置・姿勢・息をログに出す |
 | `docs/shots/hot-river-dug.json` | 川岸を掘って広げた温泉の川と、川底の穴から地下の空洞へ落ちる湯。`commands` の `fill` で掘る |
+| `docs/shots/river-village.json` | 温泉の川を村の道が渡る橋と、滝を何度も横切る村（シード1） |
 | `docs/shots/hot-river.json` | 温泉の川の流れ出し、析出した岩、合流、滝（下・正面・川と源泉近くの落ち口）、滝つぼ、上空、Ponder（Createあり）。`findPool.river` に24×24チャンク単位の区画番号 [東, 南] を指定すると、川の経路・落差・湯温をログに出す |
 | `docs/shots/alpine.json` | 温泉湖の全景と岸辺、湯気の中、湖底、約165ブロック離れた遠景。`findPool.alpine` は12×12チャンクの区画を探索し、`kind` に `summit`・`crater`・`slope`・`valley` を指定すると種類を絞れます。`poolCamera` は湖の中心からの [東, 上, 南, ヨー, ピッチ] で指定します（`-Pstandalone`） |
 | `docs/shots/lakes.json` | 通常ワールド（シード12345）の谷の湖、地獄谷の谷底の硫黄泉と含鉄泉の湖、三日月形と入り江の多い湖（Createあり） |

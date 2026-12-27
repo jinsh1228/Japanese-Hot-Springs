@@ -25,6 +25,7 @@ import net.createhotsprings.river.HotRiverPlan;
 import net.createhotsprings.river.HotRivers;
 import net.createhotsprings.river.HotStreamBlock;
 import net.createhotsprings.river.HotStreams;
+import net.createhotsprings.river.RiverCrossing;
 import net.createhotsprings.river.StreamChunk;
 import net.createhotsprings.spring.Constituent;
 import net.createhotsprings.spring.SpringClassification;
@@ -49,7 +50,13 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
+import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
+import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -571,6 +578,93 @@ public class HotRiverGameTests {
             HotRivers.place(terrain(chunk, writes), chunk, plan, pos -> pos.getX() >= 260 && pos.getX() < 275);
         }
         h.assertTrue(writes.keySet().stream().noneMatch(pos -> pos.getX() >= 260 && pos.getX() < 275), "Nothing is dug under a structure");
+        h.succeed();
+    }
+
+    /** A street laid over the finished river at the height of the old ground, as the generator lays it, and a tunnel cut through its bed. */
+    @GameTest(template = "empty")
+    public static void theRiverRunsOnUnderAStreetAndThroughATunnel(GameTestHelper h) {
+        var plan = plan(h);
+        Map<BlockPos, BlockState> writes = new HashMap<>();
+        var crossings = new RiverCrossing.Crossings() {
+            @Override
+            public boolean street(int x, int z) {
+                return x >= 260 && x < 264;
+            }
+
+            @Override
+            public boolean tunnel(int x, int z) {
+                return x >= 290 && x < 294;
+            }
+
+            @Override
+            public boolean blocked(BlockPos pos) {
+                return false;
+            }
+        };
+        int decks = 0;
+        int crossed = 0;
+        for (var chunk : chunks()) {
+            var level = terrain(chunk, writes);
+            var stream = HotRivers.place(level, chunk, plan, pos -> false).orElse(null);
+            for (var column : plan.columns(chunk)) {
+                var pos = new BlockPos(column.x(), ground(column.x(), column.z()), column.z());
+                if (crossings.street(column.x(), column.z())) {
+                    writes.put(pos, ((column.x() + column.z()) % 7 == 0 ? Blocks.GRASS_BLOCK : Blocks.DIRT_PATH).defaultBlockState());
+                } else if (crossings.tunnel(column.x(), column.z())) {
+                    for (int y = column.floor() - 1; y <= column.surface() + 1; y++) {
+                        writes.put(pos.atY(y), (y == column.surface() ? Blocks.OAK_PLANKS : Blocks.AIR).defaultBlockState());
+                    }
+                }
+            }
+            RiverCrossing.mend(level, chunk, plan, stream, crossings, HotRiverGameTests::ground, (pos, laid) -> Blocks.OAK_SLAB.defaultBlockState());
+            for (var column : plan.columns(chunk)) {
+                var pos = new BlockPos(column.x(), column.surface(), column.z());
+                boolean street = crossings.street(column.x(), column.z());
+                if (!street && !crossings.tunnel(column.x(), column.z())) {
+                    continue;
+                }
+                if (column.kind() == HotRiverPlan.Kind.WATER) {
+                    crossed++;
+                    h.assertTrue(level.getBlockState(pos.atY(column.floor())).blocksMotion(), "The bed is open at " + pos);
+                    for (int y = column.floor() + 1; y <= column.top(); y++) {
+                        h.assertTrue(level.getBlockState(pos.atY(y)).is(HSBlocks.HOT_STREAM.get()), "The river is cut at " + pos.atY(y));
+                    }
+                    if (street && !column.falls() && ground(column.x(), column.z()) >= column.surface()) {
+                        decks++;
+                        h.assertTrue(level.getBlockState(pos.above()).is(Blocks.OAK_SLAB), "No bridge over " + pos);
+                        h.assertTrue(level.getBlockState(pos.above(2)).isAir(), "The street hangs over its bridge at " + pos);
+                    }
+                } else if (column.lip()) {
+                    h.assertTrue(level.getBlockState(pos).blocksMotion(), "The rim is open at " + pos);
+                }
+            }
+        }
+        h.assertTrue(crossed > 20 && decks > 8, "The street crosses " + crossed + " columns of water on " + decks);
+        h.succeed();
+    }
+
+    private static PoolElementStructurePiece piece(GameTestHelper h, String name, BlockPos at, StructureTemplatePool.Projection projection) {
+        var templates = h.getLevel().getStructureManager();
+        var element = StructurePoolElement.legacy("village/plains/" + name).apply(projection);
+        return new PoolElementStructurePiece(templates, element, at, 1, Rotation.NONE, element.getBoundingBox(templates, at, Rotation.NONE),
+            LiquidSettings.APPLY_WATERLOGGING);
+    }
+
+    /** Only the house in the water is left out; without its middle, or for a building in one piece, there is nothing left to build. */
+    @GameTest(template = "empty")
+    public static void housesAreNotBuiltInTheRiver(GameTestHelper h) {
+        var rigid = StructureTemplatePool.Projection.RIGID;
+        var middle = piece(h, "town_centers/plains_fountain_01", new BlockPos(0, 70, 0), rigid);
+        var street = piece(h, "streets/straight_01", new BlockPos(20, 70, 0), StructureTemplatePool.Projection.TERRAIN_MATCHING);
+        var dry = piece(h, "houses/plains_small_house_1", new BlockPos(0, 70, 40), rigid);
+        var wet = piece(h, "houses/plains_small_house_1", new BlockPos(40, 70, 0), rigid);
+        var villager = piece(h, "villagers/unemployed", new BlockPos(42, 71, 2), rigid);
+        List<StructurePiece> village = List.of(middle, street, dry, wet, villager);
+        h.assertTrue(RiverCrossing.clear(village, box -> false) == village, "A village away from the river stays as it is");
+        h.assertTrue(RiverCrossing.clear(village, box -> box.maxX() > 19).equals(List.of(middle, street, dry)), "The house in the river is left out");
+        h.assertTrue(RiverCrossing.clear(village, box -> box.minX() < 19).isEmpty(), "No village stands without its middle");
+        h.assertTrue(RiverCrossing.clear(List.of(middle), box -> true).isEmpty(), "No single building stands in the river");
         h.succeed();
     }
 
