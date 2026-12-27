@@ -10,7 +10,10 @@ import com.simibubi.create.content.redstone.displayLink.target.DisplayTargetStat
 import com.simibubi.create.foundation.gui.ModularGuiLineBuilder;
 
 import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.bath.BathFilterBlockEntity;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
+import net.createhotsprings.boiler.BathHeaterBlockEntity;
+import net.createhotsprings.spring.WaterTemperature;
 import net.createhotsprings.bath.Bathing;
 import net.createhotsprings.spring.SpringClassification;
 import net.createhotsprings.well.WellheadBlockEntity;
@@ -19,14 +22,16 @@ import net.minecraft.network.chat.MutableComponent;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
-/** One reading of a bath or a wellhead, chosen in the Display Link's settings, on one line. */
+/** One reading of a bath, a wellhead, a filter or a bath heater, chosen in the Display Link's settings, on one line. */
 public class HotSpringsDisplaySource extends SingleLineDisplaySource {
     private static final String KEY = CreateHotSprings.MOD_ID + ".display.";
     private static final String METRIC = "Metric";
 
     public enum Target {
         BATH(List.of("temperature", "type", "amount", "band", "quality", "chlorine", "labels")),
-        WELLHEAD(List.of("temperature", "rate", "water_level"));
+        WELLHEAD(List.of("temperature", "rate", "water_level")),
+        FILTER(List.of("clogging", "held")),
+        HEATER(List.of("temperature", "flow", "steam"));
 
         private final List<String> metrics;
 
@@ -54,6 +59,18 @@ public class HotSpringsDisplaySource extends SingleLineDisplaySource {
         }
         if (context.getSourceBlockEntity() instanceof WellheadBlockEntity wellhead) {
             return wellhead(wellhead, metric);
+        }
+        if (context.getSourceBlockEntity() instanceof BathFilterBlockEntity filter) {
+            return Component.literal(metric.equals("clogging") ? Math.round(filter.clogging() * 100) + "%"
+                : filter.held().getAmount() + " / " + BathFilterBlockEntity.BUFFER + " mB");
+        }
+        if (context.getSourceBlockEntity() instanceof BathHeaterBlockEntity heater) {
+            return switch (metric) {
+                case "temperature" -> heater.hot().isEmpty() ? Component.literal("--")
+                    : Component.literal(format(WaterTemperature.kelvin(heater.hot()) - 273.15) + " °C");
+                case "flow" -> Component.literal(format(heater.flow()) + " mB/t");
+                default -> Component.translatable(KEY + "heater.level", format(heater.power()));
+            };
         }
         return Component.literal("--");
     }

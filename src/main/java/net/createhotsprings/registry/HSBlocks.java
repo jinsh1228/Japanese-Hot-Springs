@@ -14,6 +14,7 @@ import net.createhotsprings.bath.VentilationFanBlock;
 import net.createhotsprings.bath.BathFilterBlock;
 import net.createhotsprings.bath.NoticeBoardBlock;
 import net.createhotsprings.bath.BathSpoutBlock;
+import net.createhotsprings.bath.RimSpoutBlock;
 import net.createhotsprings.bath.CloudyMineral;
 import net.createhotsprings.block.YunohanaBlock;
 import net.createhotsprings.block.YunohanaClusterBlock;
@@ -84,8 +85,11 @@ public final class HSBlocks {
         () -> new net.createhotsprings.well.WellHandleBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.0f, 6.0f)
             .sound(SoundType.METAL).noOcclusion()));
 
-    public static final DeferredBlock<BathSpoutBlock> BATH_SPOUT = BLOCKS.register("bath_spout", () -> new BathSpoutBlock(BlockBehaviour.Properties.of()
-        .mapColor(MapColor.STONE).strength(2.0f, 6.0f).sound(SoundType.STONE).requiresCorrectToolForDrops()));
+    public static final DeferredBlock<BathSpoutBlock> BATH_SPOUT = BLOCKS.register("bath_spout", () -> new RimSpoutBlock(BlockBehaviour.Properties.of()
+        .mapColor(MapColor.STONE).strength(2.0f, 6.0f).sound(SoundType.STONE).requiresCorrectToolForDrops()
+        .isRedstoneConductor((state, level, pos) -> !state.getValue(RimSpoutBlock.CLEAR))
+        .isSuffocating((state, level, pos) -> !state.getValue(RimSpoutBlock.CLEAR))
+        .isViewBlocking((state, level, pos) -> !state.getValue(RimSpoutBlock.CLEAR))));
     /** Placed only by the world generator, at natural pools; drops nothing. */
     public static final DeferredBlock<SpringVentBlock> SPRING_VENT = BLOCKS.register("spring_vent", () -> new SpringVentBlock(BlockBehaviour.Properties.of()
         .mapColor(MapColor.TERRACOTTA_WHITE).strength(3.0f, 6.0f).sound(SoundType.CALCITE).requiresCorrectToolForDrops()));
@@ -217,7 +221,7 @@ public final class HSBlocks {
     public static final DeferredBlock<BathCoverBlock> BATH_COVER = BLOCKS.register("bath_cover", () -> new BathCoverBlock(BlockBehaviour.Properties.of()
         .mapColor(MapColor.WOOD).strength(1.0f).sound(SoundType.WOOD).ignitedByLava()));
     public static final DeferredBlock<BathFilterBlock> BATH_FILTER = BLOCKS.register("bath_filter", () -> new BathFilterBlock(BlockBehaviour.Properties.of()
-        .mapColor(MapColor.COLOR_ORANGE).strength(3.0f, 6.0f).sound(SoundType.COPPER).requiresCorrectToolForDrops()));
+        .mapColor(MapColor.COLOR_ORANGE).strength(3.0f, 6.0f).sound(SoundType.COPPER).requiresCorrectToolForDrops().noOcclusion()));
     public static final DeferredBlock<NoticeBoardBlock> NOTICE_BOARD = BLOCKS.register("notice_board", () -> new NoticeBoardBlock(BlockBehaviour.Properties.of()
         .mapColor(MapColor.WOOD).strength(1.0f).sound(SoundType.WOOD).noCollission().ignitedByLava()));
 

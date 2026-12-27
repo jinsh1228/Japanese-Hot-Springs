@@ -679,30 +679,54 @@ def slopes():
 
 
 
+def tank_tag(x, y, z, corner, size, height, millibuckets=0):
+    """What a tank of a larger Create Fluid Tank saves: where its corner is, or, in the corner, how large the whole is and what it holds."""
+    own = lambda key, at: named(TAG_COMPOUND, key, compound([named(TAG_INT, axis, struct.pack(">i", v)) for axis, v in zip("XYZ", at)]))
+    entries = [own("LastKnownPos", (x, y, z))]
+    if (x, y, z) != corner:
+        entries.append(own("Controller", corner))
+    else:
+        entries += [named(1, "Window", b"\1"), named(TAG_INT, "Size", struct.pack(">i", size)), named(TAG_INT, "Height", struct.pack(">i", height))]
+        entries.append(named(TAG_COMPOUND, "TankContent", compound([named(TAG_COMPOUND, "Fluid", compound([
+            named(TAG_STRING, "id", string("minecraft:water")), named(TAG_INT, "amount", struct.pack(">i", millibuckets))]))])))
+    return compound(entries)
+
+
 def bath_boiler():
-    """The 3x3 bath of the bath storyboard raised two blocks on a stone brick plinth, with the spout in its west rim. In the west face of the
-    plinth, under the spout and one wall block (the floor), stand a fluid tank and, below it, a kindled Blaze Burner: Create's boiler."""
-    s = Structure(7, 6, 7)
-    for x in range(7):
+    """A 3x3 bath whose water a pump draws from the drain, under the floor to the front and up into a Bath Heater; a second pump brings it back
+    to the spout. The heater sits on the near side of four Create tanks with kindled Blaze Burners under them and a feed pipe on top."""
+    s = Structure(9, 5, 7)
+    line = {(x, 0, 2) for x in range(6)}
+    for x in range(9):
         for z in range(7):
-            s.block(x, 0, z, "minecraft:smooth_stone")
-    for x in range(1, 6):
+            if (x, 0, z) not in line:
+                s.block(x, 0, z, "minecraft:smooth_stone")
+    for x in range(4, 9):
         for z in range(1, 6):
-            for y in (1, 2):
-                if (x, y, z) in ((1, 1, 3), (1, 2, 3)):
-                    continue
-                s.block(x, y, z, "minecraft:stone_bricks")
-            if (x, z) == (3, 3):
-                s.block(x, 3, z, "japanese_hot_springs:bath_drain")
-            else:
-                s.block(x, 3, z, "minecraft:smooth_stone")
-            if x in (1, 5) or z in (1, 5):
-                if (x, z) == (1, 3):
-                    s.block(x, 4, z, "japanese_hot_springs:bath_spout", facing="east")
-                else:
-                    s.block(x, 4, z, "minecraft:stone_bricks")
-    s.block(1, 1, 3, "create:blaze_burner", blaze="kindled")
-    s.block(1, 2, 3, "create:fluid_tank", bottom="true", top="true", shape="window")
+            s.block(x, 1, z, *(["japanese_hot_springs:bath_drain"] if (x, z) == (5, 2) else ["minecraft:smooth_stone"]))
+            if (x, z) == (4, 2):
+                s.block(x, 2, z, "japanese_hot_springs:bath_spout", facing="east")
+            elif x in (4, 8) or z in (1, 5):
+                s.block(x, 2, z, "minecraft:stone_bricks")
+    pipe(s, 5, 0, 2, "up", "west")
+    pipe(s, 4, 0, 2, "east", "west")
+    s.block(3, 0, 2, "create:mechanical_pump", facing="west", waterlogged="false")
+    s.block(3, 1, 2, "create:cogwheel", axis="x", waterlogged="false")
+    pipe(s, 2, 0, 2, "east", "west")
+    pipe(s, 1, 0, 2, "east", "west")
+    pipe(s, 0, 0, 2, "east", "up")
+    pipe(s, 0, 1, 2, "down", "up")
+    pipe(s, 0, 2, 2, "down", "east")
+    pipe(s, 1, 2, 2, "west", "east")
+    s.block(2, 2, 2, "japanese_hot_springs:bath_heater", facing="north", turn="0")
+    s.block(3, 2, 2, "create:mechanical_pump", facing="east", waterlogged="false")
+    s.tags = {}
+    for x, z, shape in ((1, 3, "window_nw"), (2, 3, "window_ne"), (1, 4, "window_sw"), (2, 4, "window_se")):
+        s.block(x, 1, z, "create:blaze_burner", blaze="kindled")
+        s.block(x, 2, z, "create:fluid_tank", bottom="true", top="true", shape=shape)
+        s.tags[x, 2, z] = tank_tag(x, 2, z, (1, 2, 3), 2, 1, 24000)
+    pipe(s, 1, 3, 4, "down", "up")
+    pipe(s, 1, 4, 4, "down", "up")
     return s
 
 
@@ -1149,7 +1173,8 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for name, build in STORYBOARDS.items():
         target = OUT / f"{name}.nbt"
-        target.write_bytes(build().encode())
+        structure = build()
+        target.write_bytes(structure.encode(block_tags=getattr(structure, "tags", None)))
         print("wrote", target)
     return 0
 

@@ -1,18 +1,63 @@
 {
   "variants": {
-    "facing=north": {
+    "clog=0,facing=north": {
       "model": "japanese_hot_springs:block/bath_filter"
     },
-    "facing=east": {
+    "clog=1,facing=north": {
+      "model": "japanese_hot_springs:block/bath_filter_1"
+    },
+    "clog=2,facing=north": {
+      "model": "japanese_hot_springs:block/bath_filter_2"
+    },
+    "clog=3,facing=north": {
+      "model": "japanese_hot_springs:block/bath_filter_3"
+    },
+    "clog=0,facing=east": {
       "model": "japanese_hot_springs:block/bath_filter",
       "y": 90
     },
-    "facing=south": {
+    "clog=1,facing=east": {
+      "model": "japanese_hot_springs:block/bath_filter_1",
+      "y": 90
+    },
+    "clog=2,facing=east": {
+      "model": "japanese_hot_springs:block/bath_filter_2",
+      "y": 90
+    },
+    "clog=3,facing=east": {
+      "model": "japanese_hot_springs:block/bath_filter_3",
+      "y": 90
+    },
+    "clog=0,facing=south": {
       "model": "japanese_hot_springs:block/bath_filter",
       "y": 180
     },
-    "facing=west": {
+    "clog=1,facing=south": {
+      "model": "japanese_hot_springs:block/bath_filter_1",
+      "y": 180
+    },
+    "clog=2,facing=south": {
+      "model": "japanese_hot_springs:block/bath_filter_2",
+      "y": 180
+    },
+    "clog=3,facing=south": {
+      "model": "japanese_hot_springs:block/bath_filter_3",
+      "y": 180
+    },
+    "clog=0,facing=west": {
       "model": "japanese_hot_springs:block/bath_filter",
+      "y": 270
+    },
+    "clog=1,facing=west": {
+      "model": "japanese_hot_springs:block/bath_filter_1",
+      "y": 270
+    },
+    "clog=2,facing=west": {
+      "model": "japanese_hot_springs:block/bath_filter_2",
+      "y": 270
+    },
+    "clog=3,facing=west": {
+      "model": "japanese_hot_springs:block/bath_filter_3",
       "y": 270
     }
   }

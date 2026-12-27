@@ -1,0 +1,7 @@
+{
+  "parent": "japanese_hot_springs:block/bath_filter",
+  "textures": {
+    "sheet": "japanese_hot_springs:block/bath_filter_2",
+    "particle": "japanese_hot_springs:block/bath_filter_2"
+  }
+}

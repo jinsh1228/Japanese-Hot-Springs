@@ -309,9 +309,12 @@ final class MineralFilm {
         if (bath.getBlockState().is(net.createhotsprings.registry.HSBlocks.BATH_SPOUT.get())) {
             pose.pushPose();
             align(pose, bath.facing());
-            film.light = net.minecraft.client.renderer.LevelRenderer.getLightColor(bath.getLevel(), origin.above());
+            film.light = net.minecraft.client.renderer.LevelRenderer.getLightColor(bath.getLevel(),
+                bath.raised() ? origin.above() : origin.relative(bath.facing()));
             film.liftFor(bath.getLevel(), origin.getX() + .5, origin.getY() + .5, origin.getZ() + .5);
-            film.band(pose.last(), 3, -12, 13, 13, 4, 3);
+            // On the floor of the channel, and hanging from its end.
+            float floor = bath.raised() ? 18 : 11.5f;
+            film.band(pose.last(), 2, -12, floor, floor, bath.raised() ? 9 : 3, 1);
             pose.popPose();
         }
     }

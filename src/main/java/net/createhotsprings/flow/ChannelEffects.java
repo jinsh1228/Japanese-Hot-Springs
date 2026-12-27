@@ -323,7 +323,7 @@ public final class ChannelEffects {
         var at = stream.strike();
         // Further off the stream is only heard.
         if (distanceSquared.applyAsDouble(pos) <= 34 * 34) {
-            splash(level, now, at, stream.runs().getStepX(), stream.runs().getStepZ(), PipeStream.HALF_WIDTH, stream.force(), stream.flow(), stream.kelvin());
+            splash(level, now, at, stream.runs().getStepX(), stream.runs().getStepZ(), stream.half(), stream.force(), stream.flow(), stream.kelvin());
         }
         if (stream.drowned()) {
             return;

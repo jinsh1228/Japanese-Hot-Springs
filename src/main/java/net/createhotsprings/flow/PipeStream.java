@@ -2,7 +2,6 @@ package net.createhotsprings.flow;
 
 import net.createhotsprings.bath.BathHygiene;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
-import net.createhotsprings.bath.BathWater;
 import net.createhotsprings.bath.BathWaterColor;
 import net.createhotsprings.registry.HSFluids;
 import net.createhotsprings.spring.WaterTemperature;
@@ -50,6 +49,10 @@ public final class PipeStream {
 
     private final BlockPos pipe;
     private final Direction side;
+    /** For the mouth of a bath spout, which is no pipe: its own height and width, and how far it stands out of its block. */
+    private float mouth = Float.NaN;
+    private float half = HALF_WIDTH;
+    private float overhang;
     private final BathWaterColor.Sample sample = new BathWaterColor.Sample();
     private FluidStack held = FluidStack.EMPTY;
     private int flow;
@@ -69,6 +72,22 @@ public final class PipeStream {
         this.pipe = pipe.immutable();
         this.side = side;
         runs = side.getAxis().isHorizontal() ? side : Direction.NORTH;
+    }
+
+    /** Sets the mouth of a spout that is no pipe: the height of the water above the bottom of the block, half its width and how far it stands out. */
+    public PipeStream mouth(float height, float halfWidth, float out) {
+        mouth = height;
+        half = halfWidth;
+        overhang = out;
+        return this;
+    }
+
+    public float half() {
+        return half;
+    }
+
+    public float overhang() {
+        return overhang;
     }
 
     /** Only the waters of this mod fall as a stream. Plain water, lava and the fluids of other mods keep Create's behaviour. */
@@ -117,7 +136,7 @@ public final class PipeStream {
 
     /** The world height the water leaves the pipe at. */
     public float lip() {
-        return pipe.getY() + (side == Direction.UP ? CREST : side == Direction.DOWN ? 0 : LIP);
+        return pipe.getY() + (!Float.isNaN(mouth) ? mouth : side == Direction.UP ? CREST : side == Direction.DOWN ? 0 : LIP);
     }
 
     /** Whether the mouth lies under the surface of the water it runs into, so that nothing falls. */
@@ -128,7 +147,7 @@ public final class PipeStream {
     /** Where the water lands, or where it stirs the surface over a drowned mouth. */
     public Vec3 strike() {
         double span = side == Direction.DOWN || side == Direction.UP && drowned() ? 0
-            : .5 + ChannelEntity.fallReach(Math.max(2, Math.min(BROADEST, flow) / 3), lip() - bottom, 0);
+            : .5 + overhang + ChannelEntity.fallReach(Math.max(2, Math.min(BROADEST, flow) / 3), lip() - bottom, 0);
         return new Vec3(pipe.getX() + .5 + runs.getStepX() * span, bottom, pipe.getZ() + .5 + runs.getStepZ() * span);
     }
 
@@ -137,6 +156,10 @@ public final class PipeStream {
     /** For drawing: the flume the stream comes down on, where it matters to how it falls. */
     @javax.annotation.Nullable
     public FallCatch caught(Level level) {
+        if (!Float.isNaN(mouth)) {
+            // A spout stands over its bath.
+            return null;
+        }
         var flume = pipe.relative(runs);
         return look.look(level, pipe, runs, new BlockPos(flume.getX(), net.minecraft.util.Mth.floor(bottom), flume.getZ()), lip() - pipe.getY());
     }
@@ -148,7 +171,7 @@ public final class PipeStream {
 
     /** How hard the water lands, as for the falls of the flumes. */
     public float force() {
-        return ChannelEffects.jetForce(drowned() ? .1f : lip() - bottom, Math.min(BROADEST, flow), HALF_WIDTH);
+        return ChannelEffects.jetForce(drowned() ? .1f : lip() - bottom, Math.min(BROADEST, flow), half);
     }
 
     /** Whether the water pushed up through the floor of a bath still heaves its surface. */
@@ -170,6 +193,12 @@ public final class PipeStream {
         return this;
     }
 
+    /** Display only: the colour of the falling water. */
+    public PipeStream tint(int waterColor) {
+        color = waterColor;
+        return this;
+    }
+
     /** Whether water can leave here at all: into air, or where only plants stand in the way. Another fluid is left to Create. */
     public boolean open(Level level) {
         var state = level.getBlockState(pipe.relative(side));
@@ -184,24 +213,12 @@ public final class PipeStream {
         if (simulate) {
             return accepted;
         }
-        if (held.isEmpty()) {
-            held = stack.copyWithAmount(accepted);
-            return accepted;
-        }
-        if (FluidStack.isSameFluidSameComponents(held, stack)) {
-            held.grow(accepted);
-            return accepted;
-        }
-        // The water in the pipe has changed: mix it with what waits here, so that neither its heat nor its minerals are lost.
-        var before = BathWater.Incoming.of(held);
-        var incoming = BathWater.Incoming.of(stack);
-        if (before.isEmpty() || incoming.isEmpty()) {
+        // The water in the pipe may have changed: it mixes with what waits here, so that neither its heat nor its minerals are lost.
+        var mixed = PipedWater.blend(held, stack.copyWithAmount(accepted));
+        if (mixed.isEmpty()) {
             return 0;
         }
-        var blend = new BathWater();
-        blend.add(before.get(), held.getAmount(), CAPACITY);
-        blend.add(incoming.get(), accepted, CAPACITY);
-        held = blend.stack(blend.amount());
+        held = mixed;
         return accepted;
     }
 

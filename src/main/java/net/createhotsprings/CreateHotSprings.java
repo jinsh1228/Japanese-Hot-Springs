@@ -71,12 +71,13 @@ public class CreateHotSprings {
         if (hasCreate()) {
             net.createhotsprings.pipe.EmbeddedPipes.register(modEventBus);
             HSDisplaySources.register(modEventBus);
-            net.createhotsprings.compat.CreateHeat.register();
+            net.createhotsprings.boiler.BathHeaters.register(modEventBus);
             // The distributed JAR is built without the tests.
             if (!net.neoforged.fml.loading.FMLEnvironment.production) {
                 modEventBus.addListener((net.neoforged.neoforge.event.RegisterGameTestsEvent event) -> {
                     event.register(net.createhotsprings.gametest.WellheadGameTests.class);
                     event.register(net.createhotsprings.gametest.CreatePumpGameTests.class);
+                    event.register(net.createhotsprings.gametest.BathHeaterGameTests.class);
                     event.register(net.createhotsprings.gametest.PipeGameTests.class);
                 });
             }

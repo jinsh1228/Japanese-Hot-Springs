@@ -82,6 +82,7 @@ public final class HSTabSections {
         out.add(HSItems.BATH_DRAIN);
         if (create) {
             out.add(HSItems.BATH_FILTER);
+            out.add(net.createhotsprings.boiler.BathHeaters.ITEM);
         }
         out.addAll(List.of(HSItems.BATH_COVER, HSItems.SHOWER, HSItems.YUOKE, HSItems.TOWEL, HSItems.WET_TOWEL));
         out.addAll(HSItems.YUKATA.values());

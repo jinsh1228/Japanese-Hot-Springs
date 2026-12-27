@@ -100,7 +100,7 @@ public record Landing(BlockPos pos, int drop, boolean open, boolean resetsGrade)
             return drop == 0 ? taken : channel.struck(taken);
         }
         if (level.getBlockEntity(pos) instanceof BathSpoutBlockEntity bath) {
-            return bath.arrive(stack);
+            return bath.arriveThroughSpout(stack);
         }
         var target = level.getCapability(Capabilities.FluidHandler.BLOCK, pos, drop == 0 ? direction.getOpposite() : Direction.UP);
         return target == null ? 0 : target.fill(stack, FluidAction.EXECUTE);

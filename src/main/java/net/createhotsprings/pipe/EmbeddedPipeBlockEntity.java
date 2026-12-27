@@ -2,22 +2,19 @@ package net.createhotsprings.pipe;
 
 import com.simibubi.create.content.contraptions.StructureTransform;
 import com.simibubi.create.content.fluids.pipes.FluidPipeBlockEntity;
+import net.createhotsprings.block.Cladding;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.model.data.ModelData;
-import net.neoforged.neoforge.client.model.data.ModelProperty;
 import org.jetbrains.annotations.Nullable;
 
 /** The pipe inside an {@link EmbeddedPipeBlock}, and the block that fills its frame with the item it was filled with. */
 public class EmbeddedPipeBlockEntity extends FluidPipeBlockEntity {
-    public static final ModelProperty<BlockState> MATERIAL = new ModelProperty<>();
-
     @Nullable
     private BlockState material;
     private ItemStack item = ItemStack.EMPTY;
@@ -39,8 +36,7 @@ public class EmbeddedPipeBlockEntity extends FluidPipeBlockEntity {
     public void fill(BlockState with, ItemStack from) {
         material = with;
         item = from;
-        refill(with.canOcclude() && net.minecraft.world.level.block.Block.isShapeFullBlock(with.getOcclusionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO))
-            ? EmbeddedPipeBlock.Fill.SOLID : EmbeddedPipeBlock.Fill.CLEAR);
+        refill(Cladding.solid(with) ? EmbeddedPipeBlock.Fill.SOLID : EmbeddedPipeBlock.Fill.CLEAR);
     }
 
     /** Takes the block out of the frame and gives back its item. */
@@ -124,6 +120,6 @@ public class EmbeddedPipeBlockEntity extends FluidPipeBlockEntity {
 
     @Override
     public ModelData getModelData() {
-        return material == null ? ModelData.EMPTY : ModelData.builder().with(MATERIAL, material).build();
+        return material == null ? ModelData.EMPTY : ModelData.builder().with(Cladding.MATERIAL, material).build();
     }
 }

@@ -8,7 +8,7 @@ import com.simibubi.create.content.fluids.FluidTransportBehaviour;
 import com.simibubi.create.content.fluids.pipes.EncasedPipeBlock;
 import com.simibubi.create.content.fluids.pipes.FluidPipeBlockEntity;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement;
-import net.createhotsprings.registry.HSDecor;
+import net.createhotsprings.block.Cladding;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundSource;
@@ -19,16 +19,13 @@ import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -81,22 +78,6 @@ public class EmbeddedPipeBlock extends EncasedPipeBlock {
         return level.getBlockEntity(pos) instanceof EmbeddedPipeBlockEntity pipe ? pipe.material() : null;
     }
 
-    /** The state a block takes in the frame, or null when it cannot fill it: only blocks that fill their whole cube and hold no data can, and the boulder of an open-air bath. */
-    @Nullable
-    public static BlockState accepted(ItemStack stack, UseOnContext context) {
-        if (!(stack.getItem() instanceof BlockItem item) || item.getBlock() instanceof EntityBlock) {
-            return null;
-        }
-        var state = item.getBlock().getStateForPlacement(new BlockPlaceContext(context));
-        return fills(state, context.getLevel(), context.getClickedPos()) ? state : null;
-    }
-
-    static boolean fills(@Nullable BlockState state, BlockGetter level, BlockPos pos) {
-        return state != null && !state.isAir() && !state.hasBlockEntity() && state.getFluidState().isEmpty()
-            && (Block.isShapeFullBlock(state.getShape(level, pos)) && Block.isShapeFullBlock(state.getCollisionShape(level, pos))
-                || state.is(HSDecor.get("bath_boulder")));
-    }
-
     /** Puts a frame over a pipe without stopping the water in it. */
     static void frame(Level level, BlockPos pos, BlockState pipe) {
         swap(level, pos, pipe);
@@ -114,7 +95,7 @@ public class EmbeddedPipeBlock extends EncasedPipeBlock {
         if (state.getValue(FILL) != Fill.FRAME || !(level.getBlockEntity(pos) instanceof EmbeddedPipeBlockEntity pipe)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
-        var material = accepted(stack, new UseOnContext(player, hand, hit));
+        var material = Cladding.accepted(stack, new UseOnContext(player, hand, hit));
         if (material == null) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
@@ -261,7 +242,7 @@ public class EmbeddedPipeBlock extends EncasedPipeBlock {
     /** Connected textures of other mods see the block in the frame. */
     @Override
     public BlockState getAppearance(BlockState state, BlockAndTintGetter level, BlockPos pos, Direction side, @Nullable BlockState query, @Nullable BlockPos queryPos) {
-        var material = level.getModelData(pos).get(EmbeddedPipeBlockEntity.MATERIAL);
+        var material = level.getModelData(pos).get(Cladding.MATERIAL);
         return material == null ? state : material;
     }
 }

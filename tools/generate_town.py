@@ -56,6 +56,7 @@ SIDE_NAMES = {"men": "男湯", "women": "女湯"}
 SIGNS = ("一の湯", "二の湯", "三の湯", "大湯", "大浴場", "檜の湯", "大岩風呂", "泡の湯", "薬草湯", "水風呂", "座り湯", "電気風呂", "足湯", "岩盤浴")
 
 PLACED = {}
+LOOKS = {}
 WALL_TAG = json.loads((ROOT / "src/main/resources/data/japanese_hot_springs/tags/block/bath_walls.json").read_text())["values"]
 
 
@@ -1163,8 +1164,28 @@ class Build:
             count += 1
         print(f"{self.name}: {count} hidden lights")
 
+    def face_spouts(self):
+        """Gives every bath spout the look of the rim beside it."""
+        for (x, y, z), (name, state) in self.cells.items():
+            if name != MOD + "bath_spout":
+                continue
+            dx, dz = SIDES[RIGHT[state["facing"]]]
+            beside = [self.cells.get((x + s * dx, y, z + s * dz), (AIR, {})) for s in (-1, 1)]
+            rim = next((cell for cell in beside if cell[0] in WALL_TAG or cell[0].startswith(("minecraft:", MOD)) and cell[0].endswith(
+                ("planks", "log", "stone", "bricks", "granite", "boulder", "tiles", "wood"))), None)
+            if rim is None:
+                raise AssertionError((self.name, "no rim beside the spout", (x, y, z), beside))
+            entries = [named(TAG_STRING, "Name", string(rim[0]))]
+            if rim[1]:
+                entries.append(named(TAG_COMPOUND, "Properties", compound([named(TAG_STRING, k, string(v)) for k, v in rim[1].items()])))
+            look = named(TAG_COMPOUND, "look", compound(entries)) + named(TAG_COMPOUND, "look_item", compound([
+                named(TAG_STRING, "id", string(rim[0])), named(TAG_INT, "count", struct.pack(">i", 1))]))
+            self.tags[x, y, z] = self.tags.get((x, y, z), compound([]))[:-1] + look + b"\0"
+            LOOKS[rim[0]] = LOOKS.get(rim[0], 0) + 1
+
     def save(self):
         self.assign_residents()
+        self.face_spouts()
         self.join_noren()
         self.part_troughs()
         self.verify()

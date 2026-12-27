@@ -5,14 +5,15 @@
     {
       "name": "ponder-cloudy-bath",
       "ponder": {
-        "id": "japanese_hot_springs:lime_yunohana",
-        "scene": 0,
-        "time": 290
+        "id": "japanese_hot_springs:lime_yunohana"
       },
       "openWait": 40,
-      "wait": 40,
+      "wait": 365,
       "width": 900,
-      "output": "docs/images/ponder-cloudy-bath.png"
+      "output": "docs/images/ponder-cloudy-bath.png",
+      "keys": [
+        68
+      ]
     }
   ]
 }

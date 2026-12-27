@@ -58,6 +58,8 @@ public class HotSpringsClient {
         net.createhotsprings.flow.ChannelEffects.steamRangeSquared = SteamLook::rangeSquared;
         net.createhotsprings.flow.ChannelEffects.sprayShare = SteamLook::sprayShare;
         FlumeFrameModel.register(modEventBus);
+        SpoutLookModel.register(modEventBus);
+        SpoutMouth.register(modEventBus);
         if (CreateHotSprings.hasCreate()) {
             EmbeddedPipeModel.register(modEventBus);
         }

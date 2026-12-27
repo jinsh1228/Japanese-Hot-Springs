@@ -96,6 +96,10 @@
     "japanese_hot_springs:alum_yunohana_block",
     "japanese_hot_springs:alum_yunohana_cluster",
     "japanese_hot_springs:silica_yunohana_block",
-    "japanese_hot_springs:silica_yunohana_cluster"
+    "japanese_hot_springs:silica_yunohana_cluster",
+    {
+      "id": "japanese_hot_springs:bath_heater",
+      "required": false
+    }
   ]
 }

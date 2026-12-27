@@ -1,24 +1,29 @@
 {
-  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "create"}],
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    }
+  ],
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    " G ",
-    "PSP",
-    " C "
+    " V ",
+    "PTP",
+    "SSS"
   ],
   "key": {
-    "G": {
-      "item": "minecraft:glass"
+    "V": {
+      "item": "create:fluid_valve"
     },
     "P": {
-      "item": "minecraft:lightning_rod"
+      "item": "create:fluid_pipe"
+    },
+    "T": {
+      "item": "create:fluid_tank"
     },
     "S": {
-      "item": "minecraft:sand"
-    },
-    "C": {
-      "item": "minecraft:copper_block"
+      "tag": "minecraft:sand"
     }
   },
   "result": {

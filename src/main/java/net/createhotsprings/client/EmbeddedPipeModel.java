@@ -7,8 +7,8 @@ import java.util.Map;
 
 import com.simibubi.create.content.fluids.pipes.EncasedPipeBlock;
 import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.block.Cladding;
 import net.createhotsprings.pipe.EmbeddedPipeBlock;
-import net.createhotsprings.pipe.EmbeddedPipeBlockEntity;
 import net.createhotsprings.pipe.EmbeddedPipes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
@@ -85,13 +85,13 @@ final class EmbeddedPipeModel extends BakedModelWrapper<BakedModel> {
             }
         }
         var built = data.derive().with(RIMS, rims);
-        var material = data.get(EmbeddedPipeBlockEntity.MATERIAL);
+        var material = data.get(Cladding.MATERIAL);
         if (material == null) {
             // Ponder and other worlds that are only drawn hand over no data of the block entity.
             material = EmbeddedPipeBlock.material(level, pos);
         }
         if (material != null) {
-            built.with(EmbeddedPipeBlockEntity.MATERIAL, material);
+            built.with(Cladding.MATERIAL, material);
             built.with(WITHIN, of(material).getModelData(level, pos, material, ModelData.EMPTY));
         }
         return built.build();
@@ -105,7 +105,7 @@ final class EmbeddedPipeModel extends BakedModelWrapper<BakedModel> {
     @Override
     public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource random, ModelData data, @Nullable RenderType type) {
         var quads = new ArrayList<BakedQuad>();
-        var material = data.get(EmbeddedPipeBlockEntity.MATERIAL);
+        var material = data.get(Cladding.MATERIAL);
         if (material != null) {
             var model = of(material);
             var within = within(data);
@@ -132,14 +132,14 @@ final class EmbeddedPipeModel extends BakedModelWrapper<BakedModel> {
 
     @Override
     public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource random, ModelData data) {
-        var material = data.get(EmbeddedPipeBlockEntity.MATERIAL);
+        var material = data.get(Cladding.MATERIAL);
         var pipe = ChunkRenderTypeSet.of(PIPE);
         return material == null ? pipe : ChunkRenderTypeSet.union(pipe, of(material).getRenderTypes(material, random, within(data)));
     }
 
     @Override
     public TextureAtlasSprite getParticleIcon(ModelData data) {
-        var material = data.get(EmbeddedPipeBlockEntity.MATERIAL);
+        var material = data.get(Cladding.MATERIAL);
         return material == null ? super.getParticleIcon(data) : of(material).getParticleIcon(within(data));
     }
 }

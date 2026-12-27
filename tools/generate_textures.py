@@ -88,42 +88,6 @@ def stone(seed=0):
     return image
 
 
-def bath_spout_side():
-    image = stone(1)
-    # A copper band under the rim: the pipe inside the spout.
-    for x in range(16):
-        for y, shade in ((2, "l"), (3, "m"), (4, "d")):
-            image.putpixel((x, y), COPPER[shade] + (255,))
-    return image
-
-
-def bath_spout_front():
-    """The face into the bath: the copper mouth the water falls from, at the height of the lip (uv 5..11, 3..5)."""
-    image = bath_spout_side()
-    for y in range(2, 7):
-        for x in range(4, 12):
-            edge = x in (4, 11) or y in (2, 6)
-            image.putpixel((x, y), (COPPER["h"] if edge and y == 2 else COPPER["d"] if edge else OTHER["x"]) + (255,))
-    return image
-
-
-def bath_spout_top():
-    image = stone(2)
-    for i in range(16):
-        image.putpixel((0, i), STONE["h"] + (255,))
-        image.putpixel((15, i), STONE["d"] + (255,))
-    # An inlet a pipe from above meets.
-    for y in range(5, 11):
-        for x in range(5, 11):
-            edge = x in (5, 10) or y in (5, 10)
-            image.putpixel((x, y), (COPPER["l"] if edge else OTHER["x"]) + (255,))
-    return image
-
-
-def bath_spout_lip():
-    return plate(COPPER, rivets=False, seam=False)
-
-
 def bath_drain_top():
     """A steel grate set in the stone of the floor."""
     image = stone(3)
@@ -706,47 +670,6 @@ def steam_vent(top):
     for x, y in crack:
         image.putpixel((x, y), ((38, 26, 26) if (x + y) % 3 else (112, 48, 26)) + (255,))
     return image
-
-
-def bath_filter_side():
-    """A copper filter tank with a sight glass showing the sand bed."""
-    image = plate(COPPER, rivets=True, seam=False)
-    sand = [(214, 190, 140), (196, 170, 120), (230, 210, 164)]
-    for y in range(4, 12):
-        for x in range(5, 11):
-            edge = x in (5, 10) or y in (4, 11)
-            if edge:
-                image.putpixel((x, y), STEEL["l"] + (255,))
-            elif y < 7:
-                image.putpixel((x, y), (150, 196, 214, 255))
-            else:
-                image.putpixel((x, y), sand[(x + y) % 3] + (255,))
-    return image
-
-
-def bath_filter_top():
-    image = plate(STEEL, rivets=False, seam=False)
-    for y in range(4, 12):
-        for x in range(4, 12):
-            if (x - 7.5) ** 2 + (y - 7.5) ** 2 < 14:
-                image.putpixel((x, y), COPPER["m"] + (255,))
-    for x, y in ((7, 7), (8, 8), (7, 8), (8, 7)):
-        image.putpixel((x, y), OTHER["r"] + (255,))
-    return image
-
-
-def bath_filter_port(outlet):
-    """A pipe port: the inlet at the back and the outlet at the front, told apart by a steel or brass ring."""
-    full = plate(COPPER, rivets=False, seam=False)
-    ring = BRASS if outlet else STEEL
-    for y in range(5, 11):
-        for x in range(5, 11):
-            edge = x in (5, 10) or y in (5, 10)
-            full.putpixel((x, y), (ring["l"] if edge else OTHER["x"]) + (255,))
-    # An arrow above the port, pointing the way the water goes.
-    for x, y in ((7, 2), (8, 2), (6, 3), (9, 3)) if outlet else ((6, 2), (9, 2), (7, 3), (8, 3)):
-        full.putpixel((x, y), ring["h"] + (255,))
-    return full
 
 
 def notice_board():
@@ -1441,10 +1364,6 @@ TEXTURES = {
     "item/geothermal_meter": ("geothermal_meter", geothermal_meter),
     "item/hot_spring_sample": ("hot_spring_sample", hot_spring_sample),
     "item/analysis_sheet": ("analysis_sheet", analysis_sheet),
-    "block/bath_spout_side": ("bath_spout", bath_spout_side),
-    "block/bath_spout_front": ("bath_spout", bath_spout_front),
-    "block/bath_spout_top": ("bath_spout", bath_spout_top),
-    "block/bath_spout_lip": ("bath_spout", bath_spout_lip),
     "block/masu_boards": ("bath_outlet", masu_boards),
     "block/spout_cedar": ("bath_outlet", spout_cedar),
     "block/spout_end": ("bath_outlet", spout_end),
@@ -1457,10 +1376,6 @@ TEXTURES = {
     "mob_effect/lightness": ("bath_effects", effect_lightness),
     "block/bath_cover": ("bath_cover", bath_cover),
     "block/hinoki": ("bath_cover", hinoki),
-    "block/bath_filter_side": ("bath_filter", bath_filter_side),
-    "block/bath_filter_top": ("bath_filter", bath_filter_top),
-    "block/bath_filter_inlet": ("bath_filter", lambda: bath_filter_port(False)),
-    "block/bath_filter_outlet": ("bath_filter", lambda: bath_filter_port(True)),
     "block/notice_board": ("notice_board", notice_board),
     "item/yunohana": ("yunohana", yunohana),
     **{f"item/{kind}_yunohana": ("cloudy_minerals", lambda kind=kind: cloudy_mineral(kind)) for kind in CLOUDY_MINERALS},

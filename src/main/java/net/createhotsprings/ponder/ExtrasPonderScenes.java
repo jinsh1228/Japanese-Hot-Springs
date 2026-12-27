@@ -2,12 +2,10 @@ package net.createhotsprings.ponder;
 
 import java.util.Map;
 
-import com.simibubi.create.AllBlocks;
-import com.simibubi.create.content.processing.burner.BlazeBurnerBlock;
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
 import net.createhotsprings.bath.CloudyMineral;
-import net.createhotsprings.bath.BathFilterBlockEntity;
+import net.createhotsprings.bath.BathFilterBlock;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.bath.NoticeBoardBlock;
 import net.createhotsprings.bath.NoticeBoardBlockEntity;
@@ -168,6 +166,7 @@ public final class ExtrasPonderScenes {
         scene.idle(10);
         scene.world().setKineticSpeed(util.select().position(3, 0, 3).add(util.select().position(3, 0, 2)), 64);
         scene.world().setKineticSpeed(util.select().position(2, 2, 3).add(util.select().position(2, 2, 2)), 64);
+        scene.world().modifyBlockEntity(SPOUT, BathSpoutBlockEntity.class, spout -> spout.previewSpout(314.15, 160));
         scene.overlay().showText(120)
             .text("A Bath Filter takes water drained from a bath at its back and holds it filtered at its front, for a pump to send back to the spout.")
             .pointAt(util.vector().topOf(FILTER)).placeNearTarget().attachKeyFrame();
@@ -177,30 +176,26 @@ public final class ExtrasPonderScenes {
             .pointAt(util.vector().topOf(FILTER)).placeNearTarget().attachKeyFrame();
         scene.idle(130);
         scene.world().modifyBlockEntity(SPOUT, BathSpoutBlockEntity.class, spout -> spout.soil(10, 5));
+        scene.world().modifyBlock(FILTER, state -> state.setValue(BathFilterBlock.CLOG, 3), false);
         scene.overlay().showText(140)
             .text("Sand does not take out bacteria, and from half clogged the dirt in it breeds them. Filter together with chlorine or water returned at 60 °C.")
             .pointAt(util.vector().topOf(FILTER)).placeNearTarget().attachKeyFrame();
         scene.idle(150);
         scene.overlay().showControls(util.vector().topOf(FILTER), Pointing.DOWN, 60).rightClick().whileSneaking();
         scene.idle(10);
-        scene.world().modifyBlockEntity(FILTER, BathFilterBlockEntity.class, BathFilterBlockEntity::backwash);
+        scene.world().modifyBlock(FILTER, state -> state.setValue(BathFilterBlock.CLOG, 0), false);
         scene.overlay().showText(110)
-            .text("Sneak and use an empty hand on the filter to backwash the sand clean. Goggles show how clogged it is.")
+            .text("Sneak and use an empty hand on the filter to backwash the sand clean; a redstone signal does it too. The window and the gauge show how clogged it is, and a Comparator reads it.")
             .pointAt(util.vector().topOf(FILTER)).placeNearTarget().attachKeyFrame();
         scene.idle(120);
         scene.overlay().showText(110)
             .text("Filtered water came out of a bath, so the spout posts it as circulated. Filtering does not bring back what the water lost with time.")
             .pointAt(util.vector().blockSurface(SPOUT, Direction.UP)).placeNearTarget();
         scene.idle(120);
-        // Reuse the two pumps to demonstrate a heating loop instead of the sand filter.
-        scene.world().setBlock(FILTER.below(), AllBlocks.BLAZE_BURNER.getDefaultState()
-            .setValue(BlazeBurnerBlock.HEAT_LEVEL, BlazeBurnerBlock.HeatLevel.KINDLED), false);
-        scene.world().setBlock(FILTER, AllBlocks.FLUID_TANK.getDefaultState(), false);
-        scene.idle(15);
-        scene.overlay().showText(150)
-            .text("For reheating, pump drained water into a Create Fluid Tank over a lit Blaze Burner. Pump the hot water back to the spout.")
-            .pointAt(util.vector().topOf(FILTER)).placeNearTarget().attachKeyFrame();
-        scene.idle(160);
+        scene.overlay().showText(110)
+            .text("To warm the water on its way back, set a Bath Heater on a boiler right against the front of the filter; water runs from one into the other without a pump between. Water at 60 °C or more leaves its bacteria behind.")
+            .pointAt(util.vector().centerOf(1, 2, 3)).placeNearTarget().attachKeyFrame();
+        scene.idle(120);
         scene.markAsFinished();
     }
 

@@ -180,7 +180,7 @@ public class StoneBathEntity extends BlockEntity {
             || state.is(HSBlocks.STEAM_VENT.get()) || state.is(HSBlocks.GEYSER.get()) || state.is(HSBlocks.HYDROTHERMAL_VENT.get())) {
             return MAX_CELSIUS;
         }
-        if (CreateHotSprings.hasCreate() && net.createhotsprings.compat.CreateHeat.perTick(level, pos) > 0) {
+        if (CreateHotSprings.hasCreate() && net.createhotsprings.compat.CreateHeat.hot(level, pos)) {
             return MAX_CELSIUS;
         }
         return 0;

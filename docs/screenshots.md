@@ -113,7 +113,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/timber.json` | 杉と檜で組んだ浴槽、木口と踏み段、苗木の比較、板材と原木を並べた見本、苗木から開くPonder（Createあり） |
 | `docs/shots/hinoki.json` | 檜風呂の全景、湯口の判定、幸運、Ponder（Createあり） |
 | `docs/shots/spa.json` | ハーブ湯への入浴、湯の花のペースト使用、農民との取引（`trade` で近くの村人と取引） |
-| `docs/shots/bath-care.json` | 源泉かけ流し・濁り・腐敗の湯船、その湯口のゴーグル、Ponder「湯を保つ」（`keys` で3つ目の場面へ） |
+| `docs/shots/bath-care.json` | 源泉かけ流し・濁り・腐敗の湯船、その湯口のゴーグル、Ponder「湯を保つ」（`keys` で4つ目の場面へ） |
 | `docs/shots/shower.json` ・ `docs/shots/shower-ponder.json` | 湯どいの端に付けた3つの打たせ湯の注ぎ口と湯の筋、その横からの弧、Ponder（Createあり） |
 | `docs/shots/outlet.json` ・ `docs/shots/outlet-ponder.json` | 湯船の縁に置いた3種の吐水口と湯面への注ぎ、吐水口のPonder（Createあり） |
 | `docs/shots/pipe-falls.json` | 岩の湯口のある露天風呂、パイプの先から落ちる湯の4種（横・壁の中・下・上）。`nozzles` の `side` で開いた端へ湯を送る（Createあり） |
@@ -185,9 +185,9 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 
 `./gradlew runClient -PdocShots=docs/shots/turbidity.json` の後に `python3 tools/doc_shots.py docs/shots/turbidity.json` を実行します。湯温と水深を揃え、左列の硫黄泉は成分の乱数シードを3に固定して、別々の源泉から引いています。
 
-### Createで排水した湯を温め直す
+### 湯沸かし器と湯口の見た目
 
-`./gradlew runClient -PdocShots=docs/shots/reheat.json` の後に `python3 tools/doc_shots.py docs/shots/reheat.json` を実行します。循環ろ過器のPonderの終盤で、往復の配管の間にバーナーとタンクを置いた場面を撮ります。
+`docs/shots/bath-heater.json` で、ろ過器と湯沸かし器を通す循環の全景、湯沸かし器のゴーグル、Ponder「ボイラーで湯を温める」を撮ります。ポンプとボイラーを実際に動かすので、湯が流れるまで `setupWait` で待ちます。`docs/shots/spout-look.json` で、縁と同じ素材にした湯口6種と、Ponder「湯口の見た目を変える」を撮ります。
 
 ### バイブラ
 

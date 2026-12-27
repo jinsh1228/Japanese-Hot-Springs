@@ -156,6 +156,23 @@ public class BathExtrasGameTests {
         h.assertTrue(treatment.bacteria() > 10 + 5, "and breeds bacteria into the water: " + treatment.bacteria());
         filter.backwash();
         h.assertTrue(filter.clogging() == 0, "Backwashing cleans the sand");
+
+        // The water of a bath is never the same twice: what comes next mixes with what waits.
+        h.assertTrue(in.fill(drained(400, 40, 0), IFluidHandler.FluidAction.EXECUTE) == 400
+            && in.fill(drained(400, 20, 0), IFluidHandler.FluidAction.EXECUTE) == 400, "Water a little cleaner still goes in");
+        near(h, out.drain(800, IFluidHandler.FluidAction.EXECUTE).get(HSComponents.TREATMENT.get()).dirt(), 12, 0.3, "and mixes with the rest");
+
+        while (filter.clogging() < BathFilterBlockEntity.BREEDING_LOAD) {
+            in.fill(drained(1000, 80, 0), IFluidHandler.FluidAction.EXECUTE);
+            out.drain(1000, IFluidHandler.FluidAction.EXECUTE);
+        }
+        var state = h.getBlockState(pos);
+        h.assertTrue(state.getValue(BathFilterBlock.CLOG) == 2 && state.getAnalogOutputSignal(level, h.absolutePos(pos)) == 8,
+            "The window and a comparator show the dirt");
+        h.setBlock(pos.above(), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK);
+        state = h.getBlockState(pos);
+        h.assertTrue(filter.clogging() == 0 && state.getValue(BathFilterBlock.CLOG) == 0 && state.getValue(BathFilterBlock.POWERED),
+            "A redstone signal backwashes the sand");
         h.succeed();
     }
 

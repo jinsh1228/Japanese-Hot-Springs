@@ -125,17 +125,18 @@ final class PipeStreams {
                 }
             } else {
                 pose.mulPose(Axis.YP.rotationDegrees(180 - stream.runs().toYRot()));
+                pose.translate(0, 0, -stream.overhang());
                 FallLip over = null;
                 if (stream.side() == Direction.UP) {
                     well(pose.last(), out, atlas.apply(FLOW), light, color, lip);
                     over = new FallLip(atlas.apply(FLOW), new FallLip.Skin(.25f, .5f, .25f / PipeStream.HALF_WIDTH, 0, 0, .5f), color, light);
                 }
-                ChannelRenderer.cascade(pose.last(), out, water, light, color, lip, bottom, 0, PipeStream.HALF_WIDTH,
+                ChannelRenderer.cascade(pose.last(), out, water, light, color, lip, bottom, 0, stream.half(),
                     Math.max(2, Math.min(PipeStream.BROADEST, stream.flow()) / 3), over, flume, FallTear.out(level, buffers, flume));
             }
             pose.popPose();
         }
-        JetFoot.land(level, stream.pipe(), key, 0, stream.strike(), stream.runs().getStepX(), stream.runs().getStepZ(), PipeStream.HALF_WIDTH,
+        JetFoot.land(level, stream.pipe(), key, 0, stream.strike(), stream.runs().getStepX(), stream.runs().getStepZ(), stream.half(),
             stream.force(), pose, buffers);
         if (flume != null) {
             float reach = net.createhotsprings.flow.ChannelEntity.fallReach(Math.max(2, Math.min(PipeStream.BROADEST, stream.flow()) / 3), lip - bottom, 0);

@@ -6,7 +6,9 @@
   "mixins": [
     "OpenEndedPipeMixin",
     "OpenEndFluidHandlerMixin",
-    "PipeConnectionAccessor"
+    "PipeConnectionAccessor",
+    "SteadyFlowMixin",
+    "BoilerDataMixin"
   ],
   "client": [
     "PipeConnectionMixin"

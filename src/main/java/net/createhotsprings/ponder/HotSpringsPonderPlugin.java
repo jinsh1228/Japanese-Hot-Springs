@@ -56,6 +56,8 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
             .addStoryBoard("bath", BathPonderScenes::care)
             .addStoryBoard("bath", BathPonderScenes::hinoki)
             .addStoryBoard("bath_boiler", BathPonderScenes::boiler);
+        helper.forComponents(CreateHotSprings.id("bath_spout")).addStoryBoard("bath", BathPonderScenes::spoutLook);
+        helper.forComponents(CreateHotSprings.id("bath_heater")).addStoryBoard("bath_boiler", BathPonderScenes::boiler);
         helper.forComponents(CreateHotSprings.id("towel"), CreateHotSprings.id("wet_towel"))
             .addStoryBoard("bath", BathPonderScenes::towel);
         helper.forComponents(java.util.stream.Stream.concat(net.createhotsprings.item.ClothingItem.YUKATA.stream(), java.util.stream.Stream.of("geta"))
@@ -82,6 +84,7 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
             .addStoryBoard("bath_extras", ExtrasPonderScenes::pleasures);
         helper.forComponents(CreateHotSprings.id("bath_filter"), CreateHotSprings.id("bath_drain"), CreateHotSprings.id("bath_spout"))
             .addStoryBoard("bath_extras", ExtrasPonderScenes::filter);
+        helper.forComponents(CreateHotSprings.id("bath_filter")).addStoryBoard("bath_boiler", BathPonderScenes::boiler);
         helper.forComponents(CreateHotSprings.id("sauna_stove"), CreateHotSprings.id("sauna_thermometer"), CreateHotSprings.id("sauna_bench"), CreateHotSprings.id("sauna_ladle"))
             .addStoryBoard("sauna", SaunaPonderScenes::sauna);
         helper.forComponents(CreateHotSprings.id("ventilation_fan"), CreateHotSprings.id("sauna_thermometer"), CreateHotSprings.id("bath_spout"))

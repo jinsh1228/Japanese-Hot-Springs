@@ -42,6 +42,9 @@ import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+import net.createhotsprings.block.Cladding;
+import net.createhotsprings.flow.PipeStream;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.npc.AbstractVillager;
@@ -674,12 +677,12 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             BlockState burner = level.getBlockState(worldPosition.below(2));
             double joules = 0;
             if (CampfireBlock.isLitCampfire(burner)) {
-                joules = BURNER_JOULES_PER_TICK / 2;
+                joules = BURNER_JOULES_PER_TICK / 2 * ticks;
             } else if (CreateHotSprings.hasCreate()) {
-                joules = net.createhotsprings.compat.CreateHeat.perTick(level, worldPosition.below(2));
+                joules = net.createhotsprings.compat.CreateHeat.warm(level, worldPosition.below(2), water, ticks);
             }
-            if (joules > 0 && ticks > 0) {
-                water.addHeat(joules * ticks, false);
+            if (joules > 0) {
+                water.addHeat(joules, false);
             }
         }
         BathHygiene.step(water, surroundings(), ticks, sourceKelvin());
@@ -981,6 +984,9 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         if (now % SOAK_INTERVAL == Math.floorMod(worldPosition.asLong(), SOAK_INTERVAL)) {
             soakBathers(server, now);
         }
+        if (now % SPOUT_INTERVAL == Math.floorMod(worldPosition.asLong(), SPOUT_INTERVAL) && (spoutFlow > 0 || spouted > 0)) {
+            measureSpout();
+        }
         if (now % SYNC_INTERVAL == 0) {
             if (toldRate > 0 && steadyRate() == 0) {
                 dirty = true;
@@ -1164,6 +1170,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     @Override
     public void onLoad() {
         super.onLoad();
+        light();
         if (level instanceof ServerLevel server && awaitsWater()) {
             FarVents.await(server, worldPosition);
         }
@@ -1610,9 +1617,149 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             lastTownFeed = server.getGameTime();
             double measured = WaterTemperature.kelvin(fresh);
             double regulated = net.createhotsprings.town.TownLine.regulate(measured);
-            pour(WaterTemperature.with(fresh, regulated),
-                IFluidHandler.FluidAction.EXECUTE);
+            var warmed = WaterTemperature.with(fresh, regulated);
+            spouted(warmed, pour(warmed, IFluidHandler.FluidAction.EXECUTE));
         }
+    }
+
+    /** What ran out of the mouth since the last look, and the stream there as clients know it: millibuckets every {@link PipeStream#INTERVAL}. */
+    private int spouted;
+    private int spoutFlow;
+    private double spoutKelvin;
+    private int spoutColor = BathWaterColor.CLEAR;
+    private final BathWaterColor.Sample spoutSample = new BathWaterColor.Sample();
+    /** Ticks over which the stream is measured: twice the pause between the pours of a town's supply. */
+    private static final int SPOUT_INTERVAL = 40;
+    private PipeStream spoutStream;
+
+    /** Takes water that a trough pours in at the back or top of the spout, so that it runs out of the mouth. */
+    public int arriveThroughSpout(FluidStack stack) {
+        int taken = arrive(stack);
+        spouted(stack, taken);
+        return taken;
+    }
+
+    private void spouted(FluidStack stack, int amount) {
+        if (amount > 0 && getBlockState().is(HSBlocks.BATH_SPOUT.get())) {
+            spouted += amount;
+            spoutKelvin = WaterTemperature.kelvin(stack);
+            spoutColor = spoutSample.of(stack);
+            if (spoutFlow == 0) {
+                // It starts at once, and is measured from then on.
+                spoutFlow = Math.min(60, amount);
+                dirty = true;
+            }
+        }
+    }
+
+    /** Measures the stream out of the mouth. A tenth more or less looks the same. */
+    private void measureSpout() {
+        int now = (int) Math.ceil(spouted * PipeStream.INTERVAL / (double) SPOUT_INTERVAL);
+        spouted = 0;
+        if (now != spoutFlow && (now == 0 || spoutFlow == 0 || Math.abs(now - spoutFlow) * 10 > spoutFlow)) {
+            spoutFlow = now;
+            dirty = true;
+        }
+    }
+
+    public int spoutFlow() {
+        return spoutFlow;
+    }
+
+    /** Display only: lets water run from the spout in a scene without a server. */
+    public void previewSpout(double kelvin, int millibucketsPerInterval) {
+        spoutKelvin = kelvin;
+        spoutFlow = millibucketsPerInterval;
+        spoutColor = BathWaterColor.of(water);
+    }
+
+    /** Whether the fitting stands on top of the spout. With something over it, or a cover on the water, the mouth sits in the front instead. */
+    public boolean raised() {
+        return level != null && level.getBlockState(worldPosition.above()).isAir()
+            && level.getBlockState(worldPosition.above().relative(facing())).isAir();
+    }
+
+    /** The heights of the water over the raised mouth and the one in the front, half its width, and how far either stands out. */
+    public static final float RAISED_MOUTH = 19 / 16f;
+    public static final float LOW_MOUTH = 12.5f / 16;
+    public static final float MOUTH_HALF = 2 / 16f;
+    public static final float MOUTH_OUT = 4 / 16f;
+
+    /** The stream falling from the mouth now, for drawing and sound; null when none runs. */
+    @org.jetbrains.annotations.Nullable
+    public PipeStream spoutStream() {
+        if (spoutFlow <= 0 || level == null || !shape.whole()) {
+            return null;
+        }
+        if (spoutStream == null || spoutStream.side() != facing()) {
+            spoutStream = new PipeStream(worldPosition, facing());
+        }
+        var front = worldPosition.relative(facing());
+        float surface = (float) (water.isEmpty() ? shape.bottomY(front) : Math.max(shape.bottomY(front), shape.surface(water.amount())));
+        return spoutStream.mouth(raised() ? RAISED_MOUTH : LOW_MOUTH, MOUTH_HALF, MOUTH_OUT).preview(spoutKelvin, spoutFlow, surface).tint(spoutColor);
+    }
+
+    /** The block the spout looks like (null for its own stone) and the item it was set with. */
+    @org.jetbrains.annotations.Nullable
+    private BlockState look;
+    private ItemStack lookItem = ItemStack.EMPTY;
+
+    @org.jetbrains.annotations.Nullable
+    public BlockState look() {
+        return look;
+    }
+
+    public ItemStack lookItem() {
+        return lookItem;
+    }
+
+    /** Gives the spout the look of another block, or its own back with null, and returns the item it was set with before. */
+    public ItemStack setLook(@org.jetbrains.annotations.Nullable BlockState material, ItemStack from) {
+        var back = lookItem;
+        look = material;
+        lookItem = material == null ? ItemStack.EMPTY : from;
+        if (level != null) {
+            boolean clear = material != null && !Cladding.solid(material);
+            level.setBlock(worldPosition, getBlockState().setValue(RimSpoutBlock.CLEAR, clear), 3);
+            light();
+            if (level.isClientSide) {
+                requestModelDataUpdate();
+            } else {
+                setChanged();
+                sync();
+            }
+        }
+        return back;
+    }
+
+    private void light() {
+        var lights = level == null ? null : level.getAuxLightManager(worldPosition);
+        if (lights != null && getBlockState().is(HSBlocks.BATH_SPOUT.get())) {
+            lights.setLightAt(worldPosition, look == null ? 0 : look.getLightEmission(level, worldPosition));
+        }
+    }
+
+    private void readLook(CompoundTag tag, HolderLookup.Provider registries) {
+        var before = look;
+        look = tag.contains("look") ? net.minecraft.nbt.NbtUtils.readBlockState(level == null
+            ? net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup() : level.holderLookup(net.minecraft.core.registries.Registries.BLOCK),
+            tag.getCompound("look")) : null;
+        if (look != null && look.isAir()) {
+            // The mod the block came from is gone.
+            look = null;
+        }
+        lookItem = look == null ? ItemStack.EMPTY : ItemStack.parseOptional(registries, tag.getCompound("look_item"));
+        if (before != look && level != null && level.isClientSide) {
+            requestModelDataUpdate();
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 16);
+            light();
+        }
+    }
+
+    @Override
+    public net.neoforged.neoforge.client.model.data.ModelData getModelData() {
+        return look == null ? net.neoforged.neoforge.client.model.data.ModelData.EMPTY
+            : net.neoforged.neoforge.client.model.data.ModelData.builder().with(Cladding.MATERIAL, look).build();
     }
 
     /** Take water a trough pours in. A town bath brings it to bathing heat with the exchanger under its spout, without diluting it. */
@@ -1646,7 +1793,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         if (guestBath && townFlume && ventFilled && supplyChunk != null && shape.whole()
                 && exchanger(server, worldPosition)) {
             // The inn's small upstairs baths have their own concealed supply from the town spring.
-            ventSource(server).ifPresent(source -> arrive(ventWater(source, 40)));
+            ventSource(server).ifPresent(source -> arriveThroughSpout(ventWater(source, 40)));
         }
         if (townFlume && ventFilled) {
             return;
@@ -2177,6 +2324,10 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
                 tag.putLong("town_supply", supplyChunk.toLong());
             }
         }
+        if (look != null) {
+            tag.put("look", net.minecraft.nbt.NbtUtils.writeBlockState(look));
+            tag.put("look_item", lookItem.saveOptional(registries));
+        }
         if (riverLevel != RiverPool.UNKNOWN_LEVEL) {
             tag.putInt("river_level", riverLevel);
         }
@@ -2205,6 +2356,10 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        readLook(tag, registries);
+        spoutFlow = tag.getInt("spout_flow");
+        spoutKelvin = tag.getDouble("spout_kelvin");
+        spoutColor = tag.contains("spout_color") ? tag.getInt("spout_color") : BathWaterColor.CLEAR;
         readYuzu(tag);
         minerals.load(tag);
         water.load(tag.getCompound("water"));
@@ -2280,6 +2435,11 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             tag.putBoolean("keep_yuzu", true);
         }
         tag.remove("basin_plan");
+        if (spoutFlow > 0) {
+            tag.putInt("spout_flow", spoutFlow);
+            tag.putDouble("spout_kelvin", spoutKelvin);
+            tag.putInt("spout_color", spoutColor);
+        }
         tag.remove("ground");
         tag.remove("running");
         if (vent() && level != null && steadyRate() > 0) {
@@ -2345,6 +2505,9 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         if (getBlockState().getBlock() instanceof UpwardVentBlock) {
             // The water it throws up falls back round it.
             box = box.minmax(new AABB(worldPosition).inflate(2, 0, 2).expandTowards(0, UpwardVentBlock.HEIGHT + 1, 0));
+        }
+        if (getBlockState().is(HSBlocks.BATH_SPOUT.get())) {
+            box = box.minmax(new AABB(worldPosition).inflate(.3, 0, .3).expandTowards(0, .4, 0));
         }
         // The surplus runs over the wall and falls below it.
         return spillRate() > 0 ? box.inflate(2).expandTowards(0, -24, 0) : box;
@@ -2500,7 +2663,11 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
 
         @Override
         public int fill(FluidStack resource, FluidAction action) {
-            return pour(resource, action);
+            int taken = pour(resource, action);
+            if (action.execute()) {
+                spouted(resource, taken);
+            }
+            return taken;
         }
 
         @Override

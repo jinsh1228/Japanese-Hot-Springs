@@ -6,6 +6,8 @@ import java.util.Locale;
 import net.createhotsprings.Inspectable;
 
 import net.createhotsprings.CreateHotSprings;
+import net.createhotsprings.flow.Handover;
+import net.createhotsprings.flow.PipedWater;
 import net.createhotsprings.registry.HSBlockEntities;
 import net.createhotsprings.registry.HSComponents;
 import net.minecraft.ChatFormatting;
@@ -17,6 +19,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -33,6 +37,8 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 public class BathFilterBlockEntity extends BlockEntity implements Inspectable {
     /** Millibuckets of filtered water held for the pump. */
     public static final int BUFFER = 1000;
+    /** Millibuckets a tick that run into a fitting at the front. */
+    public static final int HANDOVER = 128;
     /** Share of the dirt clean sand holds back in one pass. */
     public static final double FILTER_SHARE = 0.6;
     /** Dirt (units of dirt × 1000 mB) the sand holds when fully clogged: about a week of one bather's dirt. */
@@ -46,6 +52,7 @@ public class BathFilterBlockEntity extends BlockEntity implements Inspectable {
     private final IFluidHandler outlet = new Outlet();
     private FluidStack held = FluidStack.EMPTY;
     private double load;
+    private final Handover handover = new Handover();
 
     public BathFilterBlockEntity(BlockPos pos, BlockState state) {
         super(HSBlockEntities.BATH_FILTER.get(), pos, state);
@@ -71,6 +78,21 @@ public class BathFilterBlockEntity extends BlockEntity implements Inspectable {
     /** The dirt the sand holds, as a share of what clogs it. */
     public double clogging() {
         return Math.min(1, load / MAX_LOAD);
+    }
+
+    /** Water runs on by itself into what touches the front: a heater, a spout or a tank. */
+    public static void tick(Level level, BlockPos pos, BlockState state, BathFilterBlockEntity filter) {
+        if (filter.held.isEmpty()) {
+            return;
+        }
+        int gone = filter.handover.pour((ServerLevel) level, pos, state.getValue(BathFilterBlock.FACING), filter.held, HANDOVER);
+        if (gone > 0) {
+            filter.held.shrink(gone);
+            if (filter.held.isEmpty()) {
+                filter.held = FluidStack.EMPTY;
+            }
+            filter.changed();
+        }
     }
 
     /** Washes the dirt out of the sand. */
@@ -104,11 +126,36 @@ public class BathFilterBlockEntity extends BlockEntity implements Inspectable {
 
     /** What clients last heard: the clogging in percent and the water held to the hundred millibuckets. */
     private long sent = -1;
+    private int signalled = -1;
+
+    /** Strength of a comparator's signal: none from clean sand, 15 when it is choked. */
+    public int signal() {
+        return clogging() <= 0 ? 0 : 1 + (int) Math.floor(clogging() * 14);
+    }
+
+    /** The stage of the dirt seen in the sand. */
+    private int stage() {
+        double clogging = clogging();
+        return clogging < .15 ? 0 : clogging < BREEDING_LOAD ? 1 : clogging < .85 ? 2 : 3;
+    }
 
     private void changed() {
-        setChanged();
+        if (level == null) {
+            return;
+        }
+        level.blockEntityChanged(worldPosition);
+        if (!level.isClientSide) {
+            var state = getBlockState();
+            if (state.getValue(BathFilterBlock.CLOG) != stage()) {
+                level.setBlock(worldPosition, state.setValue(BathFilterBlock.CLOG, stage()), 2);
+            }
+            if (signal() != signalled) {
+                signalled = signal();
+                level.updateNeighbourForOutputSignal(worldPosition, state.getBlock());
+            }
+        }
         long now = Math.round(clogging() * 100) * 100 + held.getAmount() / 100;
-        if (level != null && !level.isClientSide && now != sent) {
+        if (!level.isClientSide && now != sent) {
             sent = now;
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
         }
@@ -159,7 +206,7 @@ public class BathFilterBlockEntity extends BlockEntity implements Inspectable {
         return true;
     }
 
-    /** Takes water at the back, filtered as it comes in; it waits with water of the same make-up only. */
+    /** Takes water at the back, filtered as it comes in; it mixes with what waits. */
     private final class Inlet implements IFluidHandler {
         @Override
         public int getTanks() {
@@ -187,21 +234,12 @@ public class BathFilterBlockEntity extends BlockEntity implements Inspectable {
             if (resource.isEmpty() || !isFluidValid(0, resource)) {
                 return 0;
             }
-            var filtered = filter(resource, false);
-            if (!held.isEmpty() && !FluidStack.isSameFluidSameComponents(held, filtered)) {
-                return 0;
-            }
             int amount = Math.min(resource.getAmount(), BUFFER - held.getAmount());
             if (amount <= 0) {
                 return 0;
             }
             if (action.execute()) {
-                var taken = filter(resource.copyWithAmount(amount), true);
-                if (held.isEmpty()) {
-                    held = taken;
-                } else {
-                    held.grow(amount);
-                }
+                held = PipedWater.blend(held, filter(resource.copyWithAmount(amount), true));
                 changed();
             }
             return amount;

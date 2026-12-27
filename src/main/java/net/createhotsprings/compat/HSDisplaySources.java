@@ -11,13 +11,18 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/** Create's Display Link reads the bath spout and the wellhead (DESIGN.md 12). */
+/** Create's Display Link reads the bath spout, the wellhead, the filter and the bath heater (DESIGN.md 12). */
 public final class HSDisplaySources {
     private static final DeferredRegister<DisplaySource> SOURCES = DeferredRegister.create(CreateRegistries.DISPLAY_SOURCE, CreateHotSprings.MOD_ID);
 
     public static final Supplier<DisplaySource> BATH = SOURCES.register("bath", () -> new HotSpringsDisplaySource(HotSpringsDisplaySource.Target.BATH));
     public static final Supplier<DisplaySource> WELLHEAD = SOURCES.register("wellhead",
         () -> new HotSpringsDisplaySource(HotSpringsDisplaySource.Target.WELLHEAD));
+
+    public static final Supplier<DisplaySource> FILTER = SOURCES.register("filter",
+        () -> new HotSpringsDisplaySource(HotSpringsDisplaySource.Target.FILTER));
+    public static final Supplier<DisplaySource> HEATER = SOURCES.register("heater",
+        () -> new HotSpringsDisplaySource(HotSpringsDisplaySource.Target.HEATER));
 
     private HSDisplaySources() { }
 
@@ -29,6 +34,8 @@ public final class HSDisplaySources {
             DisplaySource.BY_BLOCK.add(HSBlocks.UPWARD_SPRING_VENT.get(), BATH.get());
             DisplaySource.BY_BLOCK.add(HSBlocks.HOT_SPRING_GRAVEL.get(), BATH.get());
             DisplaySource.BY_BLOCK.add(HSBlocks.WELLHEAD.get(), WELLHEAD.get());
+            DisplaySource.BY_BLOCK.add(HSBlocks.BATH_FILTER.get(), FILTER.get());
+            DisplaySource.BY_BLOCK.add(net.createhotsprings.boiler.BathHeaters.BLOCK.get(), HEATER.get());
         }));
     }
 }
