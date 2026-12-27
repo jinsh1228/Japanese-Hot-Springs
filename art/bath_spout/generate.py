@@ -6,54 +6,56 @@ from pathlib import Path
 
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here.parents[1] / 'tools'))
-from fittings import ASSETS, BRASS, COPPER, DARK, MOD, PATINA, STONE, CREDIT, Canvas, Model, flat, metal, preview, rivets, save, then, write  # noqa: E402
+from fittings import ASSETS, BRASS, COPPER, DARK, MOD, PATINA, STONE, CREDIT, Canvas, Model, flat, metal, preview, rivets, save, sheen, then, write  # noqa: E402
 from PIL import Image  # noqa: E402
 
 
 def rim(seed, top=False):
-    """Dressed granite: a chiselled border round a field with specks scattered at random."""
+    """Honed stone: a clean chamfer round a smooth field, with a few long, faint strokes of the hone and no specks."""
     image = Image.new('RGBA', (16, 16))
     c = Canvas(image, 0, 0, 16, 16)
     rng = random.Random(seed)
+    strokes = set()
+    for y in rng.sample(range(3, 13), 5):
+        length = rng.randint(4, 8)
+        start = rng.randint(2, 14 - length)
+        strokes.update((x, y) for x in range(start, start + length))
     for y in range(16):
         for x in range(16):
-            roll = rng.random()
-            tone = 1 if roll < .09 else 3 if roll > .84 else 2
-            color = list(STONE[tone])
-            if roll > .985:
-                color = [96, 92, 96]
             border = min(x, y, 15 - x, 15 - y)
             if border == 0:
                 color = STONE[4] if y == 0 or x == 0 and not top else STONE[1] if y == 15 or x == 15 else STONE[3]
             elif border == 1:
-                color = STONE[1] if (y == 1 or x == 1) and rng.random() < .8 else STONE[3] if rng.random() < .5 else color
+                color = STONE[1] if y == 1 or x == 1 else STONE[3]
+            else:
+                color = sheen(STONE, 2.5 if (x, y) in strokes else 2)
             c.put(x, y, color)
     return image
 
 
 def trough(model, floor, front, back, wall):
     """An open copper channel six pixels wide, running out over the bath."""
-    copper = metal(COPPER, 3)
-    model.box([5, floor - 1, front], [11, floor, back], copper, name='channel floor', up=metal(PATINA, 4, .2))
+    copper = metal(COPPER)
+    model.box([5, floor - 1, front], [11, floor, back], copper, name='channel floor', up=metal(PATINA, .5))
     for x in (5, 10):
         inside = 'east' if x == 5 else 'west'
-        model.box([x, floor, front], [x + 1, floor + wall, back], copper, name='channel side', **{inside: metal(PATINA, 5, .2)})
+        model.box([x, floor, front], [x + 1, floor + wall, back], copper, name='channel side', **{inside: metal(PATINA, .5)})
 
 
 def raised():
     """On top of the rim: a box the water wells up in, open above, and the channel out of it."""
     m = Model()
-    copper = metal(COPPER, 1)
-    m.box([3, 16, 4], [13, 17, 14], copper, name='foot', up=then(metal(COPPER, 2), rivets(COPPER, 0)))
+    copper = metal(COPPER)
+    m.box([3, 16, 4], [13, 17, 14], copper, name='foot', up=then(metal(COPPER), rivets(COPPER, 0)))
     m.box([4, 17, 5], [12, 18, 13], copper, name='box floor', up=flat(PATINA[1]))
-    well = metal(PATINA, 6, .2)
+    well = metal(PATINA, .5)
     m.box([4, 18, 12], [12, 22, 13], copper, name='box back', north=well)
     m.box([4, 18, 5], [5, 22, 12], copper, name='box west', east=well)
     m.box([11, 18, 5], [12, 22, 12], copper, name='box east', west=well)
     for x in (5, 10):
         m.box([x, 18, 5], [x + 1, 22, 6], copper, name='box front', south=well)
     m.box([6, 20.5, 5], [10, 22, 6], copper, name='box lintel', south=well)
-    rim_ = metal(BRASS, 7)
+    rim_ = metal(BRASS)
     m.box([3.5, 21, 12.5], [12.5, 22.5, 13.5], rim_, name='band back')
     m.box([3.5, 21, 4.5], [12.5, 22.5, 5.5], rim_, name='band front')
     m.box([3.5, 21, 5.5], [4.5, 22.5, 12.5], rim_, name='band west')
@@ -71,7 +73,7 @@ def low():
         c.rect(1, 1, 2, 5, COPPER[1])
         c.rect(6, 1, 7, 5, COPPER[1])
         c.rect(1, 0, 7, 1, COPPER[4])
-    m.box([4, 9, -1], [12, 15, 0], metal(COPPER, 8), name='plate', north=then(metal(COPPER, 8), hole))
+    m.box([4, 9, -1], [12, 15, 0], metal(COPPER), name='plate', north=then(metal(COPPER), hole))
     trough(m, 11.5, -4, -1, 1.5)
     return m
 

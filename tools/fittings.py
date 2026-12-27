@@ -4,7 +4,6 @@ Each face gets its own place on the sheet, at one pixel of the sheet to a pixel 
 """
 import json
 import math
-import random
 from pathlib import Path
 
 from PIL import Image
@@ -52,52 +51,75 @@ class Canvas:
                 self.put(x, y, color)
 
 
-def metal(tones, seed=0, wear=.12):
-    """A cast plate: lit along the top and left edge, dark along the bottom and right one, with a little wear between."""
+def sheen(tones, value):
+    """The colour at a brightness from 0 (outline) to 4 (highlight), in half steps, so a gradient stays a few clean bands."""
+    value = max(0, min(4, round(value * 2) / 2))
+    low = int(value)
+    if value == low:
+        return tones[low]
+    return tuple((p + q) // 2 for p, q in zip(tones[low], tones[low + 1]))
+
+
+# How polished metal takes the light down an upright face: (height, brightness). The sky is caught near the top, the ground near the bottom.
+UPRIGHT = [(0, 2.5), (.2, 3.5), (.4, 2.5), (.6, 2), (.8, 1.5), (1, 2)]
+
+
+def along(curve, t):
+    for (t0, v0), (t1, v1) in zip(curve, curve[1:]):
+        if t <= t1:
+            return v0 + (v1 - v0) * (t - t0) / (t1 - t0)
+    return curve[-1][1]
+
+
+def metal(tones, dull=0.):
+    """A polished plate with clean bands of light and no grain. An upright face reflects sky over ground, a level one has a glint across it.
+    The upper and left edges are lit, the others in shadow. {@code dull} from 0 to 1 takes the reflection away, for tarnish."""
     def paint(c, side):
-        rng = random.Random(f'{seed}{side}{c.w}x{c.h}')
+        level = side in ('up', 'down')
         for y in range(c.h):
             for x in range(c.w):
-                tone = 2
-                roll = rng.random()
-                if roll < wear:
-                    tone = 1
-                elif roll > 1 - wear:
-                    tone = 3
-                if c.h > 2:
-                    tone = 3 if y == 0 else 1 if y == c.h - 1 else tone
-                if c.w > 2:
-                    if x == 0 and y < c.h - 1:
-                        tone = max(tone, 3)
-                    elif x == c.w - 1 and y > 0:
-                        tone = min(tone, 1)
-                if c.w > 3 and c.h > 3 and (x, y) == (0, 0):
-                    tone = 4
-                if c.w > 3 and c.h > 3 and (x, y) == (c.w - 1, c.h - 1):
-                    tone = 0
-                c.put(x, y, tones[tone])
+                value = 2.
+                if level and c.w > 3 and c.h > 3:
+                    across = (x + y) / (c.w + c.h - 2)
+                    value = 3.5 if .26 <= across < .4 else 3 if .46 <= across < .53 else 2.5 if across < .6 else 2
+                elif c.h > 3:
+                    value = along(UPRIGHT, y / (c.h - 1))
+                value = 2 + (value - 2) * (1 - dull)
+                if c.h > 2 and y == c.h - 1 or c.w > 2 and x == c.w - 1:
+                    value = 1
+                elif c.h > 1 and y == 0 or c.w > 2 and x == 0:
+                    value = 3.5 - dull
+                if c.w > 3 and c.h > 3:
+                    if (x, y) == (0, 0):
+                        value = 4 - dull
+                    elif (x, y) == (c.w - 1, c.h - 1):
+                        value = 0
+                c.put(x, y, sheen(tones, value))
     return paint
 
 
-def facet(tones, tone, seed=0, bands=()):
-    """One side of a round vessel: an even tone that turns with the side, rubbed here and there; bands are darker rows."""
+def facet(tones, tone, axis, bands=()):
+    """One side of a round vessel lying along an axis: an even tone that turns with the side, and a clean line of light along the lit ones.
+    Bands are darker rows round it."""
     def paint(c, side):
-        rng = random.Random(f'{seed}{side}{tone}')
         for y in range(c.h):
             for x in range(c.w):
-                t = tone
-                roll = rng.random()
-                if roll < .08:
-                    t -= 1
-                elif roll > .93:
-                    t += 1
-                if y == 0:
-                    t += 1
-                if y == c.h - 1:
-                    t -= 1
-                if y in bands:
-                    t = tone - 1
-                c.put(x, y, tones[max(0, min(4, t))])
+                value = tone
+                # Across the curve, at the middle of the facet; only the sides turned to the light shine.
+                k, n = (x, c.w) if axis == 1 else (y, c.h)
+                if tone >= 3 and n > 2 and k == (n - 1) // 2:
+                    value += 1
+                elif tone == 2 and k == 0:
+                    value += .5
+                elif tone < 3 and k == n - 1:
+                    value -= .5
+                if axis == 1:
+                    value += .5 if y == 0 else -.5 if y == c.h - 1 else 0
+                    if y in bands:
+                        value = tone - 1
+                    elif y - 1 in bands:
+                        value += .5
+                c.put(x, y, sheen(tones, value))
     return paint
 
 
@@ -176,7 +198,7 @@ class Model:
         self.elements.append(element)
         return element
 
-    def round(self, axis, center, width, start, end, tones, seed=0, bands=(), caps=None):
+    def round(self, axis, center, width, start, end, tones, bands=(), caps=None):
         """An eight-sided vessel along an axis (0 x, 1 y), {@code width} across. Its ends are closed with {@code caps}."""
         s = width * math.tan(math.pi / 8)
         lo, hi = width / 2, s / 2
@@ -194,7 +216,7 @@ class Model:
                 own = {}
                 for side in ends:
                     tone = shade[side] - (1 if turned and side in ('down', 'south') else 0)
-                    own[side] = facet(tones, tone, f'{seed}{turned}', bands)
+                    own[side] = facet(tones, tone, axis, bands)
                 shown = list(ends)
                 if caps:
                     shown += [side for side in SIDES if NORMAL[side][0] == axis]
@@ -204,7 +226,7 @@ class Model:
                     b[axis] += shift
                 a, b = [round(v, 4) for v in a], [round(v, 4) for v in b]
                 rotation = {'origin': [float(v) for v in center], 'axis': 'xyz'[axis], 'angle': 45} if turned else None
-                self.box(a, b, caps or facet(tones, 2), rotation, shown, **own)
+                self.box(a, b, caps or facet(tones, 2, axis), rotation, shown, **own)
 
     def json(self, texture, parent='minecraft:block/block', **extra):
         return {'credit': CREDIT, 'parent': parent, 'textures': {'sheet': texture, 'particle': texture}, 'elements': self.elements, **extra}

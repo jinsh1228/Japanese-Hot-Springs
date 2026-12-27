@@ -20,21 +20,21 @@ def dial(c):
 def heater():
     """Standing on a tank, with the mouth to the east."""
     m = Model(128)
-    copper = metal(COPPER, 1)
+    copper = metal(COPPER)
     m.box([2, 0, 2], [14, 1.5, 14], copper, name='foot', up=then(copper, rivets(COPPER)))
-    m.box([3, 1.5, 3], [13, 2.5, 13], metal(BRASS, 2), name='gasket')
+    m.box([3, 1.5, 3], [13, 2.5, 13], metal(BRASS), name='gasket')
     # Two risers bring the steam up into the shell.
     for x in (4, 9):
-        m.box([x, 2.5, 5], [x + 3, 5, 11], metal(IRON, x), name='riser')
-    m.round(0, [8, 8, 8], 9, 2.5, 13.5, COPPER, 'shell', caps=flat(COPPER[2]))
+        m.box([x, 2.5, 5], [x + 3, 5, 11], metal(IRON), name='riser')
+    m.round(0, [8, 8, 8], 9, 2.5, 13.5, COPPER, caps=flat(COPPER[2]))
     for x in (4, 10):
-        m.round(0, [8, 8, 8], 10, x, x + 2, BRASS, f'band{x}', caps=flat(BRASS[2]))
+        m.round(0, [8, 8, 8], 10, x, x + 2, BRASS, caps=flat(BRASS[2]))
     # The painted flange is the way out. The other end is a riveted lid: the water comes up from the tank.
     m.box([13, 5, 5], [15, 11, 11], copper, name='pipe')
-    m.box([14.5, 4, 4], [16, 12, 12], metal(RED, 5), name='hot flange', east=port(RED))
-    m.box([1.5, 4.5, 4.5], [2.5, 11.5, 11.5], metal(BRASS, 5), name='lid', west=then(metal(BRASS, 5), rivets(BRASS)))
-    m.box([5.5, 12, 5.5], [10.5, 13, 10.5], metal(IRON, 7), name='neck')
-    m.box([3.5, 12.8, 3.5], [12.5, 14, 12.5], metal(BRASS, 6), name='dial', up=then(metal(BRASS, 6), dial))
+    m.box([14.5, 4, 4], [16, 12, 12], metal(RED), name='hot flange', east=port(RED))
+    m.box([1.5, 4.5, 4.5], [2.5, 11.5, 11.5], metal(BRASS), name='lid', west=then(metal(BRASS), rivets(BRASS)))
+    m.box([5.5, 12, 5.5], [10.5, 13, 10.5], metal(IRON), name='neck')
+    m.box([3.5, 12.8, 3.5], [12.5, 14, 12.5], metal(BRASS), name='dial', up=then(metal(BRASS), dial))
     return m
 
 

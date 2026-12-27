@@ -16,7 +16,7 @@ WATER = [(140, 196, 208), (142, 184, 184), (138, 160, 142), (118, 124, 96)]
 def glass(stage):
     """A tall sight glass in a brass frame. Dirt lies on the sand and grows down into it."""
     def paint(c, side):
-        metal(BRASS, 9)(c, side)
+        metal(BRASS)(c, side)
         rng = random.Random(f'sand{side}')
         top = 3
         for y in range(1, c.h - 1):
@@ -33,7 +33,7 @@ def glass(stage):
 def dial(stage):
     """A pressure gauge: the needle climbs from green to red as the sand clogs."""
     def paint(c, side):
-        metal(BRASS, 5)(c, side)
+        metal(BRASS)(c, side)
         face = (240, 236, 222)
         c.rect(1, 1, 5, 5, face)
         c.put(1, 1, (126, 166, 98))
@@ -55,26 +55,26 @@ def filter_model(stage):
     m = Model(128)
     for x in (3, 11):
         for z in (3, 11):
-            m.box([x, 0, z], [x + 2, 3, z + 2], metal(IRON, 1), name='leg')
-    m.round(1, [8, 7, 8], 11, 2, 11.5, COPPER, 'vessel', bands=(1, 7), caps=flat(COPPER[3]))
-    m.round(1, [8, 12, 8], 12, 11, 12.5, BRASS, 'ring', caps=flat(BRASS[2]))
-    m.round(1, [8, 13, 8], 9.5, 12.5, 13.8, COPPER, 'dome', caps=flat(COPPER[3]))
-    m.round(1, [8, 14, 8], 5.5, 13.8, 14.8, COPPER, 'crown', caps=flat(COPPER[3]))
+            m.box([x, 0, z], [x + 2, 3, z + 2], metal(IRON), name='leg')
+    m.round(1, [8, 7, 8], 11, 2, 11.5, COPPER, bands=(1, 7), caps=flat(COPPER[3]))
+    m.round(1, [8, 12, 8], 12, 11, 12.5, BRASS, caps=flat(BRASS[2]))
+    m.round(1, [8, 13, 8], 9.5, 12.5, 13.8, COPPER, caps=flat(COPPER[3]))
+    m.round(1, [8, 14, 8], 5.5, 13.8, 14.8, COPPER, caps=flat(COPPER[3]))
     # The backwash valve.
-    m.box([7.5, 14.8, 7.5], [8.5, 15.4, 8.5], metal(STEEL, 1), name='stem')
-    m.box([5.5, 15.2, 7.5], [10.5, 16, 8.5], metal(RED, 1), name='wheel')
-    m.box([7.5, 15.2, 5.5], [8.5, 15.99, 10.5], metal(RED, 2), name='wheel')
+    m.box([7.5, 14.8, 7.5], [8.5, 15.4, 8.5], metal(STEEL), name='stem')
+    m.box([5.5, 15.2, 7.5], [10.5, 16, 8.5], metal(RED), name='wheel')
+    m.box([7.5, 15.2, 5.5], [8.5, 15.99, 10.5], metal(RED), name='wheel')
     for side, x in (('west', 1.8), ('east', 13.2)):
         a, b = ([x, 3.5, 6], [x + 1, 10.5, 10])
-        m.box(a, b, metal(BRASS, 6), name='sight glass', **{side: glass(stage)})
+        m.box(a, b, metal(BRASS), name='sight glass', **{side: glass(stage)})
     # Water comes in at the back through a steel flange and leaves at the front through a brass one.
     for near, tones, name in ((True, BRASS, 'outlet'), (False, STEEL, 'inlet')):
         z = (1, 3) if near else (13, 15)
-        m.box([5, 5, z[0]], [11, 11, z[1]], metal(COPPER, 7), name=f'{name} pipe')
+        m.box([5, 5, z[0]], [11, 11, z[1]], metal(COPPER), name=f'{name} pipe')
         z = (0, 1.5) if near else (14.5, 16)
-        m.box([4, 4, z[0]], [12, 12, z[1]], metal(tones, 8), name=f'{name} flange', **{'north' if near else 'south': then(port(tones), arrow(tones))})
-    m.box([5, 12, 1.6], [11, 16, 2.6], metal(BRASS, 5), name='gauge', faces=('south', 'west', 'east', 'up', 'down', 'north'), north=dial(stage))
-    m.box([7, 13, 2.6], [9, 14, 5], metal(BRASS, 6), name='gauge pipe')
+        m.box([4, 4, z[0]], [12, 12, z[1]], metal(tones), name=f'{name} flange', **{'north' if near else 'south': then(port(tones), arrow(tones))})
+    m.box([5, 12, 1.6], [11, 16, 2.6], metal(BRASS), name='gauge', faces=('south', 'west', 'east', 'up', 'down', 'north'), north=dial(stage))
+    m.box([7, 13, 2.6], [9, 14, 5], metal(BRASS), name='gauge pipe')
     return m
 
 
