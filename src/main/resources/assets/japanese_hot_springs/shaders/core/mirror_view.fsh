@@ -53,6 +53,10 @@ void main() {
     ivec2 size = textureSize(Sampler0, 0);
     ivec2 pixel = ivec2(gl_FragCoord.xy);
     int part = pixel.x / size.x;
+    if (part == 3) {
+        fragColor = vec4(0.0);
+        return;
+    }
     pixel.x -= part * size.x;
     vec2 uv = (vec2(pixel) + 0.5) / vec2(size);
     vec2 ndc = uv * 2.0 - 1.0;

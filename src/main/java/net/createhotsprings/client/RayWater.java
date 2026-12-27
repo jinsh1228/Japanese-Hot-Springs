@@ -71,11 +71,12 @@ public final class RayWater {
             #ifdef GBUF_WATER
                 if (springLayer == %d) {
                     ivec2 size = textureSize(gtexture, 0);
-                    size.x /= 3;
+                    size.x /= 4;
                     ivec2 at = clamp(ivec2(texcoord * vec2(size)), ivec2(0), size - 1);
                     vec4 surface = texelFetch(gtexture, at, 0);
                     vec4 shape = texelFetch(gtexture, at + ivec2(size.x, 0), 0);
                     vec4 film = texelFetch(gtexture, at + ivec2(2 * size.x, 0), 0);
+                    vec4 steam = texelFetch(gtexture, at + ivec2(3 * size.x, 0), 0);
                     vec3 N = octDecode(shape.xy);
                     vec3 pane = viewToPlayer(viewPos);
                     vec3 shift = (glcolor.rgb * 255.0 - 128.0) / 254.0;
@@ -85,8 +86,9 @@ public final class RayWater {
                     int code = int(round(surface.a * 255.0));
                     bool lamp = code >= 240 && code < 255;
                     vec3 lit;
-                    if (reach > 63.99) {
-                        lit = getSkyIrradiance(dir) * RCP_PI;
+                    bool distant = reach > 63.99;
+                    if (distant) {
+                        lit = getSkyIrradiance(dir) * skylightCurve(lmcoord.y) * RCP_PI;
                     } else {
                         SurfacePoint p = surfacePoint(hit, N);
                         p.lightmap = code >= 240 ? lmcoord : vec2(code >> 4, code & 15) / 15.0;
@@ -127,6 +129,18 @@ public final class RayWater {
                     vec3 lampFill = max(getBlockLightForward(pane, front, lmcoord.x), blockLightmapFallback(lmcoord.x) * 0.55);
                     vec3 light = getSkyIrradiance(front) * skylightCurve(lmcoord.y) + lampFill + minAmbientIrradiance();
                     vec3 scatter = mix(light, vec3(maxOf(light)), 0.55) * vec3(0.85, 0.94, 1.0) * RCP_PI;
+                    if (distant) lit += scatter * 0.18;
+                    if (steam.a > 0.0) {
+                        vec3 sampleData = saturate(steam.rgb / steam.a);
+                        vec3 puff = pane + dir * max(0.0, sampleData.b * 32.0 - length(pane + shift));
+                        vec3 glow = getBlockLightForward(puff, -dir, sampleData.r);
+                        float fill = 0.20 * sqr(sampleData.r) * BLOCKLIGHT_ILLUMINANCE * BLOCKLIGHT_BRIGHTNESS;
+                        vec3 cloud = max(applySaturation(glow, 0.10), vec3(fill)) + minAmbientIrradiance()
+                            + getSkyIrradiance(-dir) * skylightCurve(sampleData.g);
+                        vec3 bounce = mix(lit, vec3(maxOf(lit)), 0.78);
+                        vec3 mist = max(cloud * RCP_PI, bounce * 0.76) + 0.35 * scatter;
+                        lit = mix(lit, mist * vec3(0.89, 0.94, 1.0), 0.88 * steam.a);
+                    }
                     lit = mix(lit * vec3(0.86, 0.91, 0.94), scatter, haze);
                     lit *= 1.0 - rim * 0.30;
                     lit += scatter * (0.02 + 0.18 * sqr(grazing) + rim * smoothstep(0.1, 0.9, texcoord.y) * 0.32);

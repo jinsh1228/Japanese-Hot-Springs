@@ -11,6 +11,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.bath.BathHygiene;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderStateShard;
@@ -138,6 +139,11 @@ final class LakeSteam {
     }
 
     static void draw(BathSpoutBlockEntity pool, double surface, float partial, PoseStack pose) {
+        draw(pool, surface, partial, pose, Minecraft.getInstance().gameRenderer.getMainCamera(), null, null);
+    }
+
+    static void draw(BathSpoutBlockEntity pool, double surface, float partial, PoseStack pose, Camera viewCamera, VertexConsumer reflection,
+            FrustumIntersection clip) {
         float steamDensity = SteamLook.density();
         if (steamDensity <= 0f) {
             return;
@@ -152,7 +158,6 @@ final class LakeSteam {
         if (!packs && shader == null) {
             return;
         }
-        var viewCamera = mc.gameRenderer.getMainCamera();
         var camera = viewCamera.getPosition();
         double maxDist = 144.0 * SteamLook.range();
         double maxDistSqr = maxDist * maxDist;
@@ -180,15 +185,14 @@ final class LakeSteam {
             light = 40 + (int) (200 * CavernSteam.brightness(mc.level, origin.relative(pool.facing(), 3).above(2)));
         }
         // Shader packs replace the plain colour pipeline, so they get soft sprite billboards through the particle pipeline instead.
-        var out = packs ? SteamLayer.buffer(false) : VAPOUR.getBuffer(MIST);
+        var out = reflection != null ? reflection : packs ? SteamLayer.buffer(false) : VAPOUR.getBuffer(MIST);
         var columns = shape.columns();
         var right = viewCamera.getLeftVector();
         var up = viewCamera.getUpVector();
         var look = viewCamera.getLookVector();
-        boolean cull = canCull();
-        if (cull) {
+        if (clip == null && canCull()) {
             CLIP.set(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix());
-            FRUSTUM.set(CLIP, false);
+            clip = FRUSTUM.set(CLIP, false);
         }
         var last = pose.last();
         var matrix = last.pose();
@@ -260,9 +264,9 @@ final class LakeSteam {
                 if (forward <= 0) {
                     continue;
                 }
-                if (cull) {
+                if (clip != null) {
                     float reach = EXTENT * Mth.sqrt(span * span + height * height) + .5f + .02f * Mth.sqrt((float) distSqr);
-                    if (!FRUSTUM.testSphere((float) rx, (float) ry, (float) rz, reach)) {
+                    if (!clip.testSphere((float) rx, (float) ry, (float) rz, reach)) {
                         continue;
                     }
                 }

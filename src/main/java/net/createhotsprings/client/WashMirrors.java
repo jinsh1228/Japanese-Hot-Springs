@@ -18,6 +18,7 @@ import com.mojang.blaze3d.vertex.VertexSorting;
 
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.client.MirrorRoom.Mirror;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
@@ -32,6 +33,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import org.joml.FrustumIntersection;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.lwjgl.opengl.GL11;
@@ -52,6 +54,9 @@ final class WashMirrors {
             .setCullState(RenderStateShard.NO_CULL)
             .setWriteMaskState(RenderStateShard.COLOR_WRITE)
             .createCompositeState(false));
+    private static final ReflectedCamera CAMERA = new ReflectedCamera();
+    private static final FrustumIntersection CLIP = new FrustumIntersection();
+    private static ShaderInstance steam;
     private static ShaderInstance material;
     private static ShaderInstance pack;
     private static MirrorRoom room;
@@ -63,6 +68,15 @@ final class WashMirrors {
 
     private WashMirrors() { }
 
+    private static final class ReflectedCamera extends Camera {
+        void aim(Vec3 eye, Vec3 centre) {
+            setPosition(eye);
+            Vec3 direction = centre.subtract(eye);
+            setRotation((float) Mth.atan2(-direction.x, direction.z) * Mth.RAD_TO_DEG,
+                (float) -Mth.atan2(direction.y, direction.horizontalDistance()) * Mth.RAD_TO_DEG, 0);
+        }
+    }
+
     static void register(RegisterShadersEvent event) {
         clear();
         try {
@@ -70,6 +84,8 @@ final class WashMirrors {
                 made -> material = made);
             event.registerShader(new ShaderInstance(event.getResourceProvider(), CreateHotSprings.id("mirror_view"), DefaultVertexFormat.POSITION),
                 made -> pack = made);
+            event.registerShader(new ShaderInstance(event.getResourceProvider(), CreateHotSprings.id("mirror_steam"), DefaultVertexFormat.PARTICLE),
+                made -> steam = made);
         } catch (IOException e) {
             throw new IllegalStateException("The shaders for the washing place mirror are missing", e);
         }
@@ -125,7 +141,7 @@ final class WashMirrors {
             lastSeen = mc.level.getGameTime();
             for (int i = 0; i < Math.min(LIMIT, VISIBLE.size()); i++) {
                 if (VIEWS[i] == null) {
-                    VIEWS[i] = new TextureTarget(image.width * 3, image.height, false, Minecraft.ON_OSX);
+                    VIEWS[i] = new TextureTarget(image.width * 4, image.height, false, Minecraft.ON_OSX);
                 }
                 reflect(mc, eye, VISIBLE.get(i), partial, VIEWS[i]);
             }
@@ -166,7 +182,9 @@ final class WashMirrors {
         RenderSystem.setShaderColor(1, 1, 1, 1);
         image.clear(Minecraft.ON_OSX);
         image.bindWrite(true);
-        room.draw(view, projection, material);
+        var transform = projection.mul(view, new Matrix4f());
+        CLIP.set(transform, false);
+        room.draw(view, projection, CLIP, material);
 
         var frustum = new Frustum(view, projection);
         frustum.prepare(origin.x, origin.y, origin.z);
@@ -188,7 +206,7 @@ final class WashMirrors {
         players.endBatch();
         room.water(view, projection);
 
-        // Material, geometry and condensation travel through the same terrain sampler.
+        // Material, geometry, condensation and suspended steam share the terrain sampler.
         target.bindWrite(true);
         RenderSystem.disableDepthTest();
         RenderSystem.disableBlend();
@@ -196,7 +214,7 @@ final class WashMirrors {
         RenderSystem.setShaderTexture(0, image.getColorTextureId());
         RenderSystem.setShaderTexture(1, image.getDepthTextureId());
         RenderSystem.setShader(() -> pack);
-        pack.getUniform("InverseView").set(projection.mul(view, new Matrix4f()).invert());
+        pack.getUniform("InverseView").set(transform.invert());
         Vec3 centre = mirror.centre();
         pack.getUniform("Glass").set((float) ((Mth.floor(centre.x) + Mth.floor(centre.z) * 13) & 255),
             (float) (Mth.floor(centre.y) & 255), mirror.mist().amount(partial));
@@ -206,6 +224,23 @@ final class WashMirrors {
         corners.addVertex(1, 1, 0);
         corners.addVertex(-1, 1, 0);
         BufferUploader.drawWithShader(corners.buildOrThrow());
+
+        CAMERA.aim(from.add(origin), centre);
+        var puffs = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
+        CLIP.set(projection.mul(view, transform).translate((float) from.x, (float) from.y, (float) from.z), false);
+        SteamLayer.reflect(puffs, CAMERA, CLIP, partial);
+        room.plumes(puffs, CAMERA, CLIP, pose, partial);
+        var data = puffs.build();
+        if (data != null) {
+            RenderSystem.viewport(3 * image.width, 0, image.width, image.height);
+            RenderSystem.enableBlend();
+            RenderSystem.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            Vapour.select();
+            RenderSystem.setShader(() -> steam);
+            BufferUploader.drawWithShader(data);
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.disableBlend();
+        }
         RenderSystem.enableDepthTest();
     }
 

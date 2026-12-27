@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -135,6 +136,26 @@ final class SteamLayer {
     /** Where to put vapour while a shader pack is in use, with a place in {@link Vapour} and full opacity. */
     static VertexConsumer buffer(boolean submerged) {
         return Vapour.buffer(BUFFER, submerged);
+    }
+
+    static void reflect(VertexConsumer out, Camera camera, FrustumIntersection clip, float partial) {
+        if (SteamLook.density() <= 0f) {
+            return;
+        }
+        double range = 96.0 * SteamLook.range();
+        var eye = camera.getPosition();
+        for (var particle : PARTICLES) {
+            if (!particle.visible(true)) {
+                continue;
+            }
+            double x = particle.renderX(partial) - eye.x;
+            double y = particle.renderY(partial) - eye.y;
+            double z = particle.renderZ(partial) - eye.z;
+            if (x * x + y * y + z * z <= range * range && clip.testSphere((float) x, (float) y, (float) z, particle.cullRadius())) {
+                particle.soft = true;
+                particle.render(out, camera, partial);
+            }
+        }
     }
 
     static void finish(RenderLevelStageEvent event) {

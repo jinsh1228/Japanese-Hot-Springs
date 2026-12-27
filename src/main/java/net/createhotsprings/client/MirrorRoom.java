@@ -12,9 +12,11 @@ import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.createhotsprings.bath.BathWaterColor;
 import net.createhotsprings.bath.SpringVentBlock;
 import net.createhotsprings.registry.HSDecor;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -31,6 +33,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.model.pipeline.VertexConsumerWrapper;
+import org.joml.FrustumIntersection;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -38,6 +41,8 @@ import org.joml.Vector3f;
 final class MirrorRoom {
     private static final int REACH = 12;
     private static final int HEIGHT = 8;
+    private static final int TILE = 8;
+    private static final int RANGE = 32;
     private static final Direction[] SIDES = Direction.values();
     private static final ResourceLocation STILL = ResourceLocation.withDefaultNamespace("block/water_still");
 
@@ -48,11 +53,11 @@ final class MirrorRoom {
     private int generation;
     private int stamp;
     private final List<Mirror> mirrors = new ArrayList<>();
-    private VertexBuffer blocks;
-    private VertexBuffer liquids;
+    private final Long2ObjectOpenHashMap<Tile> tiles = new Long2ObjectOpenHashMap<>();
+    private final List<Tile> visible = new ArrayList<>();
+    private final Matrix4f local = new Matrix4f();
     private VertexBuffer baths;
     private AABB bounds;
-    private long nextBuild;
     private long nextLook;
     private List<Surface> surfaces = List.of();
     private boolean built;
@@ -70,7 +75,14 @@ final class MirrorRoom {
             level = world;
             origin = BlockPos.containing(eye);
             bounds = new AABB(origin).inflate(REACH, HEIGHT, REACH);
-            nextBuild = Long.MIN_VALUE;
+            var it = tiles.values().iterator();
+            while (it.hasNext()) {
+                var tile = it.next();
+                if (!tile.near(origin)) {
+                    tile.close();
+                    it.remove();
+                }
+            }
             surfaces = List.of();
         }
         int x = origin.getX();
@@ -113,13 +125,6 @@ final class MirrorRoom {
 
     void prepare() {
         long now = level.getGameTime();
-        if (!built) {
-            if (now < nextBuild) {
-                return;
-            }
-            build();
-            nextBuild = now + 4;
-        }
         if (!built || now >= nextLook) {
             var water = new ArrayList<Surface>();
             for (var pool : Overflow.pools(level, null, origin.offset(-REACH, 0, -REACH), origin.offset(REACH, 0, REACH))) {
@@ -140,33 +145,115 @@ final class MirrorRoom {
         }
     }
 
-    void draw(Matrix4f view, Matrix4f projection, ShaderInstance shader) {
-        draw(blocks, RenderType.cutout(), view, projection, shader);
+    void plumes(VertexConsumer out, Camera camera, FrustumIntersection clip, PoseStack pose, float partial) {
+        for (var surface : surfaces) {
+            var pool = surface.pool();
+            if (pool.shape().columns().size() > 256 && !pool.bath().isRemoved()) {
+                var pos = pool.bath().getBlockPos();
+                var eye = camera.getPosition();
+                pose.pushPose();
+                pose.translate(pos.getX() - eye.x, pos.getY() - eye.y, pos.getZ() - eye.z);
+                LakeSteam.draw(pool.bath(), pool.top(), partial, pose, camera, out, clip);
+                pose.popPose();
+            }
+        }
+    }
+
+    private static final class Tile {
+        final BlockPos base;
+        VertexBuffer blocks;
+        VertexBuffer liquids;
+        int generation;
+        int stamp = -1;
+        long nextBuild = Long.MIN_VALUE;
+
+        Tile(int x, int y, int z) {
+            base = new BlockPos(x, y, z);
+        }
+
+        boolean near(BlockPos pos) {
+            return Math.abs(base.getX() - pos.getX()) <= RANGE + TILE && Math.abs(base.getZ() - pos.getZ()) <= RANGE + TILE
+                && Math.abs(base.getY() - pos.getY()) <= RANGE / 2 + TILE;
+        }
+
+        void close() {
+            if (blocks != null) {
+                blocks.close();
+            }
+            if (liquids != null) {
+                liquids.close();
+            }
+        }
+    }
+
+    // The far wall of a hall can be well outside the player's neighbourhood at an oblique angle.
+    void draw(Matrix4f view, Matrix4f projection, FrustumIntersection clip, ShaderInstance shader) {
+        visible.clear();
+        long now = level.getGameTime();
+        int ox = origin.getX();
+        int oy = origin.getY();
+        int oz = origin.getZ();
+        for (int x = (ox - RANGE) & -TILE; x <= ox + RANGE; x += TILE) {
+            for (int z = (oz - RANGE) & -TILE; z <= oz + RANGE; z += TILE) {
+                for (int y = (oy - RANGE / 2) & -TILE; y <= oy + RANGE / 2; y += TILE) {
+                    if (!clip.testAab(x - ox - 1, y - oy - 1, z - oz - 1, x - ox + TILE + 1, y - oy + TILE + 1, z - oz + TILE + 1)) {
+                        continue;
+                    }
+                    long key = BlockPos.asLong(x, y, z);
+                    var tile = tiles.get(key);
+                    if (tile == null) {
+                        tile = new Tile(x, y, z);
+                        tiles.put(key, tile);
+                    }
+                    if (tile.generation != generation && now >= tile.nextBuild) {
+                        int changed = ClientBlocks.areaStamp(x - 1, y - 1, z - 1, x + TILE, y + TILE, z + TILE);
+                        if (tile.stamp != changed) {
+                            build(tile);
+                            tile.stamp = changed;
+                            tile.nextBuild = now + 4;
+                        }
+                        tile.generation = generation;
+                    }
+                    if (tile.blocks != null || tile.liquids != null) {
+                        visible.add(tile);
+                    }
+                }
+            }
+        }
+        draw(view, projection, RenderType.cutout(), shader);
     }
 
     void water(Matrix4f view, Matrix4f projection) {
-        if (liquids == null && baths == null) {
-            return;
-        }
         // Keep the light levels of the floor under the water in the alpha channel.
         RenderSystem.colorMask(true, true, true, false);
         try {
-            draw(liquids, RenderType.translucent(), view, projection, null);
-            draw(baths, RenderType.translucent(), view, projection, null);
+            draw(view, projection, RenderType.translucent(), null);
         } finally {
             RenderSystem.colorMask(true, true, true, true);
         }
     }
 
-    private static void draw(VertexBuffer mesh, RenderType type, Matrix4f view, Matrix4f projection, ShaderInstance shader) {
-        if (mesh == null) {
-            return;
-        }
+    private void draw(Matrix4f view, Matrix4f projection, RenderType type, ShaderInstance shader) {
         type.setupRenderState();
-        mesh.bind();
-        mesh.drawWithShader(view, projection, shader == null ? RenderSystem.getShader() : shader);
-        VertexBuffer.unbind();
-        type.clearRenderState();
+        try {
+            var program = shader == null ? RenderSystem.getShader() : shader;
+            for (var tile : visible) {
+                var mesh = shader == null ? tile.liquids : tile.blocks;
+                if (mesh != null) {
+                    var pos = tile.base;
+                    view.translate(pos.getX() - origin.getX(), pos.getY() - origin.getY(), pos.getZ() - origin.getZ(), local);
+                    mesh.bind();
+                    mesh.drawWithShader(local, projection, program);
+                }
+            }
+            if (shader == null && baths != null) {
+                baths.bind();
+                baths.drawWithShader(view, projection, program);
+            }
+        } finally {
+            VertexBuffer.unbind();
+            type.clearRenderState();
+        }
     }
 
     private static VertexBuffer upload(VertexBuffer buffer, BufferBuilder out) {
@@ -186,12 +273,20 @@ final class MirrorRoom {
         return buffer;
     }
 
-    private void build() {
+    private void build(Tile tile) {
+        var base = tile.base;
+        var chunk = level.getChunkSource().getChunkNow(base.getX() >> 4, base.getZ() >> 4);
+        if (chunk == null || level.isOutsideBuildHeight(base) || chunk.getSection(level.getSectionIndex(base.getY())).hasOnlyAir()) {
+            tile.close();
+            tile.blocks = null;
+            tile.liquids = null;
+            return;
+        }
         var renderer = Minecraft.getInstance().getBlockRenderer();
         var pose = new PoseStack();
         var random = RandomSource.create();
         ModelBlockRenderer.enableCaching();
-        try (var vertices = new ByteBufferBuilder(262144); var fluid = new ByteBufferBuilder(65536)) {
+        try (var vertices = new ByteBufferBuilder(65536); var fluid = new ByteBufferBuilder(16384)) {
             var out = new BufferBuilder(vertices, VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
             var wet = new BufferBuilder(fluid, VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
             var lamp = new VertexConsumerWrapper(out) {
@@ -208,40 +303,27 @@ final class MirrorRoom {
                 }
             };
             var neighbour = new BlockPos.MutableBlockPos();
-            var from = origin.offset(-REACH, -HEIGHT, -REACH);
-            var to = origin.offset(REACH, HEIGHT, REACH);
-            var chunks = level.getChunkSource();
-            for (int cx = from.getX() >> 4; cx <= to.getX() >> 4; cx++) {
-                for (int cz = from.getZ() >> 4; cz <= to.getZ() >> 4; cz++) {
-                    var chunk = chunks.getChunkNow(cx, cz);
-                    if (chunk == null) {
-                        continue;
-                    }
-                    offset.set((cx << 4) - origin.getX(), 0, (cz << 4) - origin.getZ());
-                    var at = chunk.getPos();
-                    for (var pos : BlockPos.betweenClosed(Math.max(from.getX(), at.getMinBlockX()), from.getY(), Math.max(from.getZ(), at.getMinBlockZ()),
-                            Math.min(to.getX(), at.getMaxBlockX()), to.getY(), Math.min(to.getZ(), at.getMaxBlockZ()))) {
-                        var state = chunk.getBlockState(pos);
-                        if (!state.getFluidState().isEmpty()) {
-                            // The liquid renderer emits vertices relative to the chunk section.
-                            offset.setY((pos.getY() & ~15) - origin.getY());
-                            renderer.renderLiquid(pos, level, shifted, state, state.getFluidState());
-                        }
-                        if (state.getRenderShape() != RenderShape.MODEL || state.isSolidRender(level, pos) && enclosed(pos, neighbour)) {
-                            continue;
-                        }
-                        var data = level.getModelDataManager().getAt(pos);
-                        data = renderer.getBlockModel(state).getModelData(level, pos, state, data);
-                        pose.pushPose();
-                        pose.translate(pos.getX() - origin.getX(), pos.getY() - origin.getY(), pos.getZ() - origin.getZ());
-                        var target = state.getLightEmission(level, pos) > 0 ? lamp : out;
-                        renderer.renderBatched(state, pos, level, pose, target, true, random, data, null);
-                        pose.popPose();
-                    }
+            offset.set(-(base.getX() & 15), 0, -(base.getZ() & 15));
+            for (var pos : BlockPos.betweenClosed(base, base.offset(TILE - 1, TILE - 1, TILE - 1))) {
+                var state = chunk.getBlockState(pos);
+                if (!state.getFluidState().isEmpty()) {
+                    // The liquid renderer emits vertices relative to the chunk section.
+                    offset.setY((pos.getY() & ~15) - base.getY());
+                    renderer.renderLiquid(pos, level, shifted, state, state.getFluidState());
                 }
+                if (state.getRenderShape() != RenderShape.MODEL || state.isSolidRender(level, pos) && enclosed(pos, neighbour)) {
+                    continue;
+                }
+                var data = level.getModelDataManager().getAt(pos);
+                data = renderer.getBlockModel(state).getModelData(level, pos, state, data);
+                pose.pushPose();
+                pose.translate(pos.getX() - base.getX(), pos.getY() - base.getY(), pos.getZ() - base.getZ());
+                var target = state.getLightEmission(level, pos) > 0 ? lamp : out;
+                renderer.renderBatched(state, pos, level, pose, target, true, random, data, null);
+                pose.popPose();
             }
-            blocks = upload(blocks, out);
-            liquids = upload(liquids, wet);
+            tile.blocks = upload(tile.blocks, out);
+            tile.liquids = upload(tile.liquids, wet);
         } finally {
             ModelBlockRenderer.clearCache();
         }
@@ -292,12 +374,11 @@ final class MirrorRoom {
     }
 
     void close() {
-        if (blocks != null) {
-            blocks.close();
+        for (var tile : tiles.values()) {
+            tile.close();
         }
-        if (liquids != null) {
-            liquids.close();
-        }
+        tiles.clear();
+        visible.clear();
         if (baths != null) {
             baths.close();
         }

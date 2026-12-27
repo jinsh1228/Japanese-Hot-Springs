@@ -1,0 +1,309 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "setup": [
+    "fill -17 -61 -1 17 -61 18 japanese_hot_springs:hexagon_tile",
+    "fill -17 -60 -1 17 -56 -1 japanese_hot_springs:mosaic_tile",
+    "fill -17 -57 -1 17 -56 -1 japanese_hot_springs:shikkui",
+    "fill -17 -60 18 17 -56 18 japanese_hot_springs:shikkui",
+    "fill -17 -60 18 17 -60 18 japanese_hot_springs:hinoki_planks",
+    "fill -17 -60 0 -17 -56 17 japanese_hot_springs:hinoki_planks",
+    "fill 17 -60 0 17 -56 17 japanese_hot_springs:hinoki_planks",
+    "fill -16 -56 18 16 -56 18 japanese_hot_springs:hinoki_planks",
+    "fill -4 -60 3 4 -60 7 japanese_hot_springs:mikage_bath_rim",
+    "fill -3 -61 4 3 -61 6 japanese_hot_springs:green_mosaic_tile",
+    "fill -3 -60 4 3 -60 6 minecraft:air",
+    "setblock -4 -60 5 japanese_hot_springs:bath_spout[facing=east]",
+    "setblock -3 -58 0 japanese_hot_springs:red_chochin[facing=south,mount=wall]",
+    "setblock 3 -58 0 japanese_hot_springs:red_chochin[facing=south,mount=wall]",
+    "setblock -1 -59 0 japanese_hot_springs:wash_mirror[facing=south]",
+    "setblock 0 -59 0 japanese_hot_springs:wash_mirror[facing=south]",
+    "setblock 1 -59 0 japanese_hot_springs:wash_mirror[facing=south]",
+    "setblock -1 -60 0 japanese_hot_springs:wash_faucet[facing=south]",
+    "setblock 0 -60 0 japanese_hot_springs:wash_faucet[facing=south]",
+    "setblock 1 -60 0 japanese_hot_springs:wash_faucet[facing=south]",
+    "fill -4 -61 1 -4 -61 2 minecraft:water",
+    "fill -17 -55 -1 17 -55 18 minecraft:spruce_planks",
+    "time set 6000",
+    "fill -15 -60 17 -15 -56 17 minecraft:stripped_spruce_log",
+    "setblock -15 -56 14 minecraft:lantern[hanging=true]",
+    "fill -10 -60 17 -10 -56 17 minecraft:stripped_spruce_log",
+    "setblock -10 -56 14 minecraft:lantern[hanging=true]",
+    "fill -5 -60 17 -5 -56 17 minecraft:stripped_spruce_log",
+    "setblock -5 -56 14 minecraft:lantern[hanging=true]",
+    "fill 0 -60 17 0 -56 17 minecraft:stripped_spruce_log",
+    "setblock 0 -56 14 minecraft:lantern[hanging=true]",
+    "fill 5 -60 17 5 -56 17 minecraft:stripped_spruce_log",
+    "setblock 5 -56 14 minecraft:lantern[hanging=true]",
+    "fill 10 -60 17 10 -56 17 minecraft:stripped_spruce_log",
+    "setblock 10 -56 14 minecraft:lantern[hanging=true]",
+    "fill 15 -60 17 15 -56 17 minecraft:stripped_spruce_log",
+    "setblock 15 -56 14 minecraft:lantern[hanging=true]",
+    "setblock -15 -56 3 minecraft:lantern[hanging=true]",
+    "fill -15 -60 4 -15 -56 4 minecraft:spruce_log",
+    "setblock 15 -56 3 minecraft:lantern[hanging=true]",
+    "fill 15 -60 4 15 -56 4 minecraft:spruce_log",
+    "setblock -15 -56 8 minecraft:lantern[hanging=true]",
+    "fill -15 -60 9 -15 -56 9 minecraft:spruce_log",
+    "setblock 15 -56 8 minecraft:lantern[hanging=true]",
+    "fill 15 -60 9 15 -56 9 minecraft:spruce_log",
+    "setblock -15 -56 13 minecraft:lantern[hanging=true]",
+    "fill -15 -60 14 -15 -56 14 minecraft:spruce_log",
+    "setblock 15 -56 13 minecraft:lantern[hanging=true]",
+    "fill 15 -60 14 15 -56 14 minecraft:spruce_log",
+    "setblock 1 -56 6 minecraft:lantern[hanging=true]",
+    "setblock -1 -56 6 minecraft:lantern[hanging=true]"
+  ],
+  "springs": [
+    {
+      "block": [
+        -4,
+        5
+      ],
+      "archetype": "iron",
+      "celsius": 68,
+      "yield": 5,
+      "seed": 3
+    }
+  ],
+  "setupWait": 80,
+  "baths": [
+    {
+      "spout": [
+        -4,
+        -60,
+        5
+      ],
+      "celsius": 49,
+      "cloud": {
+        "mineral": "iron",
+        "count": 5
+      },
+      "amount": 21000,
+      "analyzed": true
+    }
+  ],
+  "shots": [
+    {
+      "name": "wash-mirror-hall",
+      "shaderPack": "Yukemuri-JHS.zip",
+      "camera": [
+        -3.8,
+        -60,
+        3.12,
+        -126,
+        3
+      ],
+      "wait": 140,
+      "output": "docs/images/wash-mirror-hall.png",
+      "width": 1120
+    },
+    {
+      "name": "wash-mirror-shallow",
+      "shaderPack": "Yukemuri-JHS.zip",
+      "camera": [
+        -4.7,
+        -60,
+        1.72,
+        -108,
+        4
+      ],
+      "wait": 72
+    },
+    {
+      "name": "wash-mirror-right",
+      "shaderPack": "Yukemuri-JHS.zip",
+      "camera": [
+        4.7,
+        -60,
+        2.25,
+        118,
+        4
+      ],
+      "wait": 65
+    },
+    {
+      "name": "wash-mirror-hall-front",
+      "shaderPack": "Yukemuri-JHS.zip",
+      "camera": [
+        0.5,
+        -60,
+        1.65,
+        180,
+        6
+      ],
+      "wait": 94
+    },
+    {
+      "name": "wash-mirror-hall-close",
+      "shaderPack": "Yukemuri-JHS.zip",
+      "camera": [
+        0.5,
+        -60,
+        1.65,
+        180,
+        6
+      ],
+      "wait": 55,
+      "commands": [
+        "fill -8 -60 9 8 -56 9 japanese_hot_springs:hinoki_planks",
+        "setblock -2 -58 8 japanese_hot_springs:red_chochin[facing=north,mount=wall]",
+        "setblock 3 -58 8 japanese_hot_springs:red_chochin[facing=north,mount=wall]"
+      ]
+    },
+    {
+      "name": "wash-mirror-hall-puffs",
+      "shaderPack": "Yukemuri-JHS.zip",
+      "camera": [
+        0.5,
+        -60,
+        1.65,
+        180,
+        6
+      ],
+      "wait": 20,
+      "commands": [
+        "particle japanese_hot_springs:steam 2.8 -58.8 5.5 0.42 0.18 0.26 0.01 58 force"
+      ]
+    },
+    {
+      "name": "wash-mirror-hall-settled",
+      "shaderPack": "Yukemuri-JHS.zip",
+      "camera": [
+        0.5,
+        -60,
+        1.65,
+        180,
+        6
+      ],
+      "wait": 97
+    },
+    {
+      "name": "wash-mirror-hall-screen",
+      "shaderPack": "Yukemuri-JHS.zip",
+      "camera": [
+        0.5,
+        -60,
+        1.65,
+        180,
+        6
+      ],
+      "wait": 65,
+      "commands": [
+        "fill 0 -59 3 4 -56 3 minecraft:oak_planks"
+      ]
+    },
+    {
+      "name": "wash-mirror-hall-blocked",
+      "shaderPack": "Yukemuri-JHS.zip",
+      "camera": [
+        0.5,
+        -60,
+        1.65,
+        180,
+        6
+      ],
+      "wait": 20,
+      "commands": [
+        "particle japanese_hot_springs:steam 2.8 -58.8 5.5 0.42 0.18 0.26 0.01 58 force"
+      ]
+    },
+    {
+      "name": "wash-mirror-hall-night",
+      "shaderPack": "Yukemuri-JHS.zip",
+      "camera": [
+        -3.8,
+        -60,
+        3.12,
+        -126,
+        3
+      ],
+      "wait": 80,
+      "commands": [
+        "time set midnight",
+        "fill 0 -59 3 4 -56 3 minecraft:air",
+        "fill -8 -60 8 8 -56 9 minecraft:air"
+      ]
+    },
+    {
+      "name": "wash-mirror-ray-hall",
+      "shaderPack": "Ray-0.1.0a0-5527c06-nightly.zip",
+      "camera": [
+        -3.8,
+        -60,
+        3.12,
+        -126,
+        3
+      ],
+      "wait": 120,
+      "commands": [
+        "time set 6000"
+      ]
+    },
+    {
+      "name": "wash-mirror-ray-front",
+      "shaderPack": "Ray-0.1.0a0-5527c06-nightly.zip",
+      "camera": [
+        0.5,
+        -60,
+        1.65,
+        180,
+        6
+      ],
+      "wait": 120
+    },
+    {
+      "name": "wash-mirror-ray-fog",
+      "shaderPack": "Ray-0.1.0a0-5527c06-nightly.zip",
+      "camera": [
+        0.5,
+        -60,
+        1.65,
+        180,
+        6
+      ],
+      "wait": 22,
+      "commands": [
+        "particle japanese_hot_springs:steam 2.8 -58.8 5.5 0.42 0.18 0.26 0.01 58 force"
+      ],
+      "output": "docs/images/wash-mirror-ray-fog.png",
+      "width": 1120
+    },
+    {
+      "name": "wash-mirror-ray-clear",
+      "shaderPack": "Ray-0.1.0a0-5527c06-nightly.zip",
+      "camera": [
+        0.5,
+        -60,
+        1.65,
+        180,
+        6
+      ],
+      "wait": 95
+    },
+    {
+      "name": "wash-mirror-ray-bath",
+      "shaderPack": "Ray-0.1.0a0-5527c06-nightly.zip",
+      "camera": [
+        -0.83,
+        -60,
+        1.66,
+        -162,
+        7
+      ],
+      "wait": 90
+    },
+    {
+      "name": "wash-mirror-hall-off",
+      "shaderPack": "",
+      "camera": [
+        0.5,
+        -60,
+        1.65,
+        180,
+        6
+      ],
+      "wait": 45
+    }
+  ]
+}
