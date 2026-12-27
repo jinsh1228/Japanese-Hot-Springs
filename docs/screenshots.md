@@ -134,9 +134,10 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/stopped-water.json` | 平らなワールドの石の壁で、ヒカリゴケの上で止まる水。普通の水の見た目を無効・有効にして撮り、無効へ戻るかも確かめる |
 | `docs/shots/swim-deep.json` | 深さ2の湯船での浮き沈みと泳ぎ。`probe` は `forward`・`jump`・`sneak`・`sprint` のキーと `pitch` を時間ごとに指定し、位置・姿勢・息をログに出す |
 | `docs/shots/hot-river-dug.json` | 川岸を掘って広げた温泉の川と、川底の穴から地下の空洞へ落ちる湯。`commands` の `fill` で掘る |
+| `docs/shots/river-hollow.json` | Terralith 2.6.2、Tectonic 3.0.28、Lithostitched 1.8.1を `run/mods/` に入れ、シード7の雪山のくぼみにできた湖を撮影 |
 | `docs/shots/river-village.json` | 温泉の川を村の道が渡る橋と、滝を何度も横切る村（シード1） |
 | `docs/shots/town-bridge.json` | 温泉街の、普通の川や池に架かる橋（シード12345の町2つ） |
-| `docs/shots/hot-river.json` | 温泉の川の流れ出し、析出した岩、合流、滝（下・正面・川と源泉近くの落ち口）、滝つぼ、上空、Ponder（Createあり）。`findPool.river` に24×24チャンク単位の区画番号 [東, 南] を指定すると、川の経路・落差・湯温をログに出す |
+| `docs/shots/hot-river.json` | 温泉の川の流れ出し、析出した岩、合流、海へ落ちる滝（下・正面・川と源泉近くの落ち口）、滝つぼ、上空、くぼみにできた湖、Ponder（Createあり）。`findPool.river` に24×24チャンク単位の区画番号 [東, 南] を指定すると、川の経路・落差・湯温をログに出す |
 | `docs/shots/alpine.json` | 温泉湖の全景と岸辺、湯気の中、湖底、約165ブロック離れた遠景。`findPool.alpine` は12×12チャンクの区画を探索し、`kind` に `summit`・`crater`・`slope`・`valley` を指定すると種類を絞れます。`poolCamera` は湖の中心からの [東, 上, 南, ヨー, ピッチ] で指定します（`-Pstandalone`） |
 | `docs/shots/lakes.json` | 通常ワールド（シード12345）の谷の湖、地獄谷の谷底の硫黄泉と含鉄泉の湖、三日月形と入り江の多い湖（Createあり） |
 | `docs/shots/crater.json` | 通常ワールド（シード7）の火口湖（Createあり） |

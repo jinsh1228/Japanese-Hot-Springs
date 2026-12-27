@@ -769,7 +769,7 @@ public final class DocShots {
      */
     private static void findRiver(net.minecraft.server.level.ServerLevel level, JsonArray square) {
         long started = System.nanoTime();
-        var plan = net.createhotsprings.river.HotRivers.region(level, square.get(0).getAsInt(), square.get(1).getAsInt());
+        var plan = net.createhotsprings.river.HotRivers.square(level, square.get(0).getAsInt(), square.get(1).getAsInt());
         LOG.info("DOC SHOTS: {} hot rivers, {} ms", plan.rivers().size(), (System.nanoTime() - started) / 1000000);
         for (var river : plan.rivers()) {
             var course = river.course();
@@ -795,7 +795,7 @@ public final class DocShots {
     private static void findCloudyRivers(net.minecraft.server.level.ServerLevel level, int radius) {
         for (int x = -radius; x <= radius; x++) {
             for (int z = -radius; z <= radius; z++) {
-                var plan = net.createhotsprings.river.HotRivers.region(level, x, z);
+                var plan = net.createhotsprings.river.HotRivers.square(level, x, z);
                 for (var river : plan.rivers()) {
                     int color = BathWaterColor.of(plan.reaches().get(river.reaches().getFirst()).water(), BathHygiene.Quality.FRESH);
                     if (color >>> 24 > 0x99) {

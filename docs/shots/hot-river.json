@@ -34,13 +34,13 @@
     {
       "name": "hot-river-minerals",
       "camera": [
-        -1739,
-        123.5,
-        -2055,
-        -34.5,
-        7.0
+        -1738,
+        121,
+        -2069,
+        -41.2,
+        37.0
       ],
-      "commandWait": 50,
+      "commandWait": 150,
       "wait": 50,
       "width": 1080,
       "output": "docs/images/hot-river-minerals.png"
@@ -48,13 +48,13 @@
     {
       "name": "hot-river-confluence",
       "camera": [
-        -1753,
-        131,
-        -2050,
-        -114.4,
-        50.4
+        -1752,
+        136,
+        -2066,
+        -76.0,
+        46.9
       ],
-      "commandWait": 50,
+      "commandWait": 100,
       "wait": 50,
       "width": 1080,
       "output": "docs/images/hot-river-confluence.png"
@@ -62,13 +62,13 @@
     {
       "name": "hot-river-fall",
       "camera": [
-        -1848,
-        64,
-        -2101,
-        -51.3,
-        -52.0
+        -1799.5,
+        66,
+        -2251,
+        -8.0,
+        -38.4
       ],
-      "commandWait": 80,
+      "commandWait": 500,
       "wait": 50,
       "width": 1080,
       "output": "docs/images/hot-river-fall.png"
@@ -76,27 +76,27 @@
     {
       "name": "hot-river-front",
       "camera": [
-        -1851,
-        80,
-        -2104,
-        -55.0,
-        -2.0
+        -1800,
+        84,
+        -2262,
+        -6.3,
+        3.2
       ],
       "fov": 105,
-      "commandWait": 60,
+      "commandWait": 100,
       "wait": 50,
       "output": "docs/images/hot-river-front.png"
     },
     {
       "name": "hot-river-foot",
       "camera": [
-        -1853,
+        -1799.5,
         68,
-        -2100,
-        -62.0,
-        12.0
+        -2247,
+        -9.5,
+        18.2
       ],
-      "commandWait": 40,
+      "commandWait": 100,
       "wait": 50,
       "width": 1080,
       "output": "docs/images/hot-river-foot.png"
@@ -104,13 +104,13 @@
     {
       "name": "hot-river-lip",
       "camera": [
-        -1842,
-        108,
-        -2096,
-        -55,
-        26
+        -1793,
+        107,
+        -2212,
+        168.7,
+        28.3
       ],
-      "commandWait": 70,
+      "commandWait": 100,
       "wait": 50,
       "width": 1080,
       "output": "docs/images/hot-river-lip.png"
@@ -118,13 +118,13 @@
     {
       "name": "hot-river-behind",
       "camera": [
-        -1836,
-        107.6,
-        -2089.5,
-        150,
-        50
+        -1795.5,
+        103.7,
+        -2218,
+        171.9,
+        47.4
       ],
-      "commandWait": 60,
+      "commandWait": 100,
       "wait": 50,
       "width": 1080,
       "output": "docs/images/hot-river-behind.png"
@@ -138,7 +138,7 @@
         -50,
         26
       ],
-      "commandWait": 70,
+      "commandWait": 500,
       "wait": 50,
       "width": 1080,
       "output": "docs/images/hot-river-spring-lip.png"
@@ -146,13 +146,13 @@
     {
       "name": "hot-river-step",
       "camera": [
-        -1726.5,
-        136,
-        -2036.5,
-        0,
-        26.6
+        -1795.5,
+        105.5,
+        -2221,
+        -9.5,
+        15.3
       ],
-      "commandWait": 70,
+      "commandWait": 100,
       "wait": 50,
       "width": 1080,
       "output": "docs/images/hot-river-step.png"
@@ -170,6 +170,20 @@
       "wait": 50,
       "width": 1080,
       "output": "docs/images/hot-river-overview.png"
+    },
+    {
+      "name": "hot-river-hollow",
+      "camera": [
+        -2035,
+        125,
+        -2140,
+        -150.3,
+        51.7
+      ],
+      "commandWait": 700,
+      "wait": 50,
+      "width": 1080,
+      "output": "docs/images/hot-river-hollow.png"
     },
     {
       "name": "ponder-hot-river",

@@ -16,21 +16,36 @@ import java.util.function.Supplier;
 public final class Together {
     private static final int HELPERS = Math.clamp(Runtime.getRuntime().availableProcessors() - 1, 1, 6);
     private static final AtomicInteger NAMES = new AtomicInteger();
-    private static final ThreadPoolExecutor POOL = new ThreadPoolExecutor(HELPERS, HELPERS, 10, TimeUnit.SECONDS, new LinkedBlockingQueue<>(), task -> {
-        var thread = new Thread(task, "Hot spring terrain " + NAMES.incrementAndGet());
-        thread.setDaemon(true);
-        thread.setPriority(Thread.NORM_PRIORITY - 1);
-        return thread;
-    });
-
-    static {
-        POOL.allowCoreThreadTimeOut(true);
-    }
+    private static final ThreadPoolExecutor POOL = pool("terrain");
+    private static final ThreadPoolExecutor PLANS = pool("rivers");
 
     private Together() { }
 
+    private static ThreadPoolExecutor pool(String name) {
+        var pool = new ThreadPoolExecutor(HELPERS, HELPERS, 10, TimeUnit.SECONDS, new LinkedBlockingQueue<>(), task -> {
+            var thread = new Thread(task, "Hot spring " + name + " " + NAMES.incrementAndGet());
+            thread.setDaemon(true);
+            thread.setPriority(Thread.NORM_PRIORITY - 1);
+            return thread;
+        });
+        pool.allowCoreThreadTimeOut(true);
+        return pool;
+    }
+
     /** Does every piece of work from 0 on once. Each thread asks {@code worker} for tools of its own, which need not be safe to share. */
     public static void each(int count, Supplier<IntConsumer> worker) {
+        each(POOL, count, worker);
+    }
+
+    /**
+     * The same for whole plans, on threads apart: such work may call {@link #each} and wait for a plan that another thread is working out, but
+     * never calls this again. So whoever is waited for always gets on.
+     */
+    static void plans(int count, IntConsumer work) {
+        each(PLANS, count, () -> work);
+    }
+
+    private static void each(ThreadPoolExecutor pool, int count, Supplier<IntConsumer> worker) {
         var next = new AtomicInteger();
         Runnable work = () -> {
             // A helper that comes too late does not even fetch its tools.
@@ -45,7 +60,7 @@ public final class Together {
         };
         var helpers = new ArrayList<CompletableFuture<Void>>();
         for (int i = 0; i < Math.min(HELPERS, count - 1); i++) {
-            helpers.add(CompletableFuture.runAsync(work, POOL));
+            helpers.add(CompletableFuture.runAsync(work, pool));
         }
         work.run();
         helpers.forEach(CompletableFuture::join);

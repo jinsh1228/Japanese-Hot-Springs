@@ -50,7 +50,7 @@ public final class HotRiverPonderScenes {
         var spray = scene.effects().simpleParticleEmitter(ChannelEffects.SPRAY.get(), new Vec3(0, 0.12, -0.05));
         scene.effects().emitParticles(util.vector().topOf(UPPER), steam, 1, 700);
         scene.overlay().showText(110)
-            .text("Hot rivers rise from hot spring lakes and from some mountain springs in newly generated terrain.")
+            .text("In newly generated terrain hot rivers rise from hot spring lakes and some mountain springs and run on to the sea or a river. They fill hollows on the way as lakes.")
             .pointAt(util.vector().topOf(UPPER)).placeNearTarget().attachKeyFrame();
         scene.idle(120);
         scene.world().showSection(util.select().fromTo(0, 1, 0, 5, 5, 5), Direction.DOWN);

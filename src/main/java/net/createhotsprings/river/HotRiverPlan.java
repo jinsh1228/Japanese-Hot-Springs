@@ -28,6 +28,8 @@ import net.minecraft.world.level.ChunkPos;
  * Nothing here reads or writes a block: every chunk later builds its own columns of the same plan.
  */
 public final class HotRiverPlan {
+    /** Of the eight points round the end of a river in the sea, so many lie in water too. */
+    private static final int WATER_AROUND = 2;
     /** Distance between the points a route is searched on. */
     private static final int STEP = 8;
     /** No route comes closer to the edge of the square, so that its banks stay inside. */
@@ -50,23 +52,48 @@ public final class HotRiverPlan {
     private static final double LIP = 1.45;
     /** A town spreads this far from its middle. */
     private static final int TOWN_REACH = 104;
+    /** No hollow is filled so close to the middle of a town. */
+    private static final int TOWN_MIDDLE = 72;
     /** The most the ground may rise and fall under a town by a river. */
     public static final int TOWN_RELIEF = 110;
+    /** Blocks round the water of a hollow that are looked after. */
+    private static final int HOLLOW_RIM = 3;
+    /** A river that runs on fills at most so many hollows. */
+    private static final int MOST_PARTS = 4;
+    /** The most a river that runs on may cut into rising ground. */
+    private static final int MOST_CUT = 7;
+    private static final int DEEPEST_CUT = 28;
+    /** The radius of a lake that shut-in water washes out, and how high the ground it takes away may stand over it. */
+    private static final int WIDEST = 17;
+    private static final int WASHED = 9;
+    /** The search learns of the waters of the next square this far before its edge. */
+    private static final int NEIGHBOURHOOD = 32;
+    /** Ground this much higher than the water behind it makes a hollow worth filling. */
+    private static final int LEAST_RIM = 3;
     /** Nodes of the coarse look at the ground a town would cover. */
     private static final int TOWN_STEP = 32;
 
     /**
      * Where a river rises: a lake that overflows, or a spring that fills a basin of its own. The water of a {@code bound} one may only end
-     * where the square's rivers are meant to.
+     * where the square's rivers are meant to. A {@code continued} one is the end of another river, from which the water runs on.
      */
     public record Head(BlockPos centre, Optional<AlpinePool.Site> lake, SpringData water, double kelvin, int flow, SpringRegion region,
-        boolean bound) {
+        boolean bound, boolean continued) {
+        public Head(BlockPos centre, Optional<AlpinePool.Site> lake, SpringData water, double kelvin, int flow, SpringRegion region, boolean bound) {
+            this(centre, lake, water, kelvin, flow, region, bound, false);
+        }
+
         public Head(BlockPos centre, Optional<AlpinePool.Site> lake, SpringData water, double kelvin, int flow, SpringRegion region) {
             this(centre, lake, water, kelvin, flow, region, false);
         }
 
         int level() {
             return centre.getY();
+        }
+
+        /** Whether a spring fills a basin of its own here. */
+        public boolean spring() {
+            return lake.isEmpty() && !continued;
         }
     }
 
@@ -78,10 +105,10 @@ public final class HotRiverPlan {
     /**
      * One column. {@code floor} is the highest solid block of a water column and the least height of a bank; {@code cut} is the greatest
      * height of a bank; {@code surface} is the highest block of the pool or reach; {@code top} is the highest block of the water falling
-     * into it; rock reaches down to {@code foot}.
+     * into it; rock reaches down to {@code foot}. A {@code hollow} one lies in a hollow that the river has filled.
      */
     public record Column(int x, int z, Kind kind, int floor, int cut, int surface, int top, int foot, int direction, int amount, int reach,
-        double edge, SpringRegion region, boolean beside, int feeds) {
+        double edge, SpringRegion region, boolean beside, int feeds, boolean hollow) {
         public boolean falls() {
             return top > surface;
         }
@@ -92,8 +119,11 @@ public final class HotRiverPlan {
         }
     }
 
-    /** What became of a head: its course, for tests and for the search of a river. {@code sea} tells that it ends in open water: the sea, a river or a lake. */
-    public record River(Head head, List<BlockPos> course, List<Integer> reaches, int joins, int joinsAt, boolean sea) {
+    /**
+     * What became of a head: its course, for tests and for the search of a river. {@code sea} tells that it ends in open water: the sea, a river
+     * or a lake; {@code hollow} that it ends in a hollow it has filled.
+     */
+    public record River(Head head, List<BlockPos> course, List<Integer> reaches, int joins, int joinsAt, boolean sea, boolean hollow) {
         public int highestFall() {
             int highest = 0;
             for (int i = 1; i < course.size(); i++) {
@@ -108,10 +138,13 @@ public final class HotRiverPlan {
     private final int size;
     private final long seed;
     private final int seaLevel;
-    private final IntBinaryOperator terrain;
-    private final java.util.function.ToDoubleBiFunction<Integer, Integer> air;
+    /** Asked while the plan is worked out, and let go with all it has kept once that is done. */
+    private IntBinaryOperator terrain;
+    private java.util.function.ToDoubleBiFunction<Integer, Integer> air;
     private Places closed = (x, z) -> false;
     private Places goal = (x, z) -> true;
+    private Places wet = (x, z) -> true;
+    private final Map<Long, Boolean> waters = new HashMap<>();
     private final Long2IntOpenHashMap heights = new Long2IntOpenHashMap();
     private final List<AlpinePool.Site> lakes = new ArrayList<>();
     private final List<Course> courses = new ArrayList<>();
@@ -120,6 +153,16 @@ public final class HotRiverPlan {
     private final Map<Long, BlockPos> basins = new HashMap<>();
     private List<River> rivers = List.of();
     private BlockPos town;
+    private Surroundings surroundings;
+    private final java.util.Set<Long> entered = new java.util.HashSet<>();
+    private final java.util.Set<HotRiverPlan> known = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    private int squareSize;
+    /** The course whose hollows are being filled. */
+    private Course filling;
+    /** Whether that is done by washing out the ground, where only {@link #higher} water of the same river is kept clear of. */
+    private boolean washing;
+    /** Places the route of a continued river came past that lie lower than all round them. */
+    private final List<Integer> bottoms = new ArrayList<>();
 
     /** Tells some columns from the others. */
     public interface Places {
@@ -138,6 +181,8 @@ public final class HotRiverPlan {
         double[] kelvin;
         int joins = -1;
         int joinsAt;
+        /** The course it joins. */
+        Course main;
         /** The lake it runs into, if it does. */
         AlpinePool.Site into;
         boolean sea;
@@ -145,10 +190,69 @@ public final class HotRiverPlan {
         double endKelvin;
         SpringData endWater;
         int endFlow;
+        /** The hollows it fills on its way, from the first to the last. */
+        List<HollowLake> hollows = new ArrayList<>();
+        /** For every point the hollow it lies in, counted from one. */
+        int[] held;
+        /** Whether it was laid out by another plan, and only stands here to be joined or kept clear of. */
+        boolean foreign;
+        /** The course from whose end it runs on, or null. */
+        Course source;
 
         int length() {
             return xs.length;
         }
+
+        private double[] bounds;
+
+        /** West, north, east and south of its middle line. */
+        private double[] bounds() {
+            if (bounds == null) {
+                bounds = new double[] { Arrays.stream(xs).min().orElse(0), Arrays.stream(zs).min().orElse(0), Arrays.stream(xs).max().orElse(0),
+                    Arrays.stream(zs).max().orElse(0) };
+            }
+            return bounds;
+        }
+
+        Course copy() {
+            var copy = new Course();
+            copy.head = head;
+            copy.xs = xs;
+            copy.zs = zs;
+            copy.levels = levels;
+            copy.radii = radii;
+            copy.deepened = deepened;
+            copy.reach = reach;
+            copy.kelvin = kelvin;
+            copy.joins = joins;
+            copy.joinsAt = joinsAt;
+            copy.into = into;
+            copy.sea = sea;
+            copy.flow = flow;
+            copy.endKelvin = endKelvin;
+            copy.endWater = endWater;
+            copy.endFlow = endFlow;
+            copy.hollows = hollows;
+            copy.held = held;
+            return copy;
+        }
+
+        /** Whether the water sinks away at its end instead of running into other water. */
+        boolean loose() {
+            return joins < 0 && !sea;
+        }
+
+        HollowLake end() {
+            return held[length() - 1] > 0 ? hollows.get(held[length() - 1] - 1) : null;
+        }
+    }
+
+    /** The waters of the squares round one, which a river that leaves its square runs into or round. */
+    public interface Surroundings {
+        /** The plans whose rivers may run in a square, counted in squares. Those that the river does not know of must know of the river. */
+        List<HotRiverPlan> rivers(int squareX, int squareZ);
+
+        List<AlpinePool.Site> lakes(int squareX, int squareZ);
     }
 
     private HotRiverPlan(long seed, int minX, int minZ, int size, IntBinaryOperator terrain, int seaLevel,
@@ -175,14 +279,21 @@ public final class HotRiverPlan {
     /** The same with ground no route may enter, and the ground where the water of bound heads has to end. */
     public static HotRiverPlan survey(long seed, int minX, int minZ, int size, IntBinaryOperator terrain, int seaLevel,
         java.util.function.ToDoubleBiFunction<Integer, Integer> air, List<AlpinePool.Site> lakes, List<Head> heads, Places closed, Places goal) {
+        return survey(seed, minX, minZ, size, terrain, seaLevel, air, lakes, heads, closed, goal, (x, z) -> true);
+    }
+
+    /** The same where ground below the sea may be the dry mouth of a cave: {@code wet} tells whether water stands there. */
+    public static HotRiverPlan survey(long seed, int minX, int minZ, int size, IntBinaryOperator terrain, int seaLevel,
+        java.util.function.ToDoubleBiFunction<Integer, Integer> air, List<AlpinePool.Site> lakes, List<Head> heads, Places closed, Places goal, Places wet) {
         var plan = new HotRiverPlan(seed, minX, minZ, size, terrain, seaLevel, air);
         plan.closed = closed;
         plan.goal = goal;
+        plan.wet = wet;
         plan.lakes.addAll(lakes);
         boolean settled = false;
         for (var head : heads) {
             // Springs further down may run into the river of a lake, so its falls through the town are settled before them.
-            if (!settled && head.lake().isEmpty()) {
+            if (!settled && head.spring()) {
                 plan.settle();
                 settled = true;
             }
@@ -209,6 +320,229 @@ public final class HotRiverPlan {
         }
         plan.finish();
         return plan.rivers;
+    }
+
+    /** A hollow that a river has filled: a place in the middle of its course through it, at the height of the surface. */
+    public record Hollow(BlockPos place, int water, int depth) { }
+
+    public List<Hollow> hollows() {
+        var list = new ArrayList<Hollow>();
+        for (var course : courses) {
+            for (int i = 0; i < course.hollows.size(); i++) {
+                var lake = course.hollows.get(i);
+                int at = middle(course, i + 1);
+                list.add(new Hollow(new BlockPos(Mth.floor(course.xs[at]), lake.level(), Mth.floor(course.zs[at])), lake.bed().size(),
+                    lake.level() - lake.bed().values().intStream().min().orElse(lake.level())));
+            }
+        }
+        return list;
+    }
+
+    /** Whether a river ends here in nothing but a pool. */
+    public boolean loose() {
+        return courses.stream().anyMatch(Course::loose);
+    }
+
+    /**
+     * The rivers that run on where those of a square end for want of a place to run to: over its edge and up to {@code reach} blocks beyond, down
+     * to the sea, another river or a lake, or into a hollow that they fill, and out of it again where its rim is low enough.
+     */
+    public static Optional<HotRiverPlan> onward(HotRiverPlan base, int reach, IntBinaryOperator terrain,
+        java.util.function.ToDoubleBiFunction<Integer, Integer> air, Surroundings surroundings, Places closed, Places wet) {
+        if (!base.loose()) {
+            return Optional.empty();
+        }
+        var plan = new HotRiverPlan(base.seed, base.minX - reach, base.minZ - reach, base.size + 2 * reach, terrain, base.seaLevel, air);
+        plan.closed = closed;
+        plan.wet = wet;
+        plan.surroundings = surroundings;
+        plan.squareSize = base.size;
+        plan.enter(base.minX + base.size / 2, base.minZ + base.size / 2);
+        var open = new java.util.ArrayDeque<Course>();
+        plan.courses.stream().filter(course -> course.loose() && base.courses.contains(course.source)).forEach(open::add);
+        for (int round = 0; round < MOST_PARTS * base.courses.size() && !open.isEmpty(); round++) {
+            var last = open.poll();
+            var end = new BlockPos(Mth.floor(last.xs[last.length() - 1]), last.levels[last.length() - 1], Mth.floor(last.zs[last.length() - 1]));
+            int before = plan.courses.size();
+            var head = new Head(end, Optional.empty(), last.endWater, last.endKelvin, last.endFlow, last.head.region(), false, true);
+            plan.route(head, last, MOST_CUT);
+            if (plan.courses.size() == before && last.end() == null) {
+                // Shut in where the ground holds no lake either, it has worn a gorge.
+                plan.route(head, last, DEEPEST_CUT);
+                if (plan.courses.size() == before) {
+                    plan.widen(head, last);
+                }
+            }
+            if (plan.courses.size() > before) {
+                var next = plan.courses.getLast();
+                // What the next part starts with has to be known before it starts.
+                plan.cool(next);
+                if (next.loose()) {
+                    open.add(next);
+                }
+            }
+        }
+        plan.courses.removeIf(course -> course.foreign);
+        if (plan.courses.isEmpty()) {
+            return Optional.empty();
+        }
+        plan.reaches.clear();
+        plan.renumber();
+        plan.cool();
+        plan.finish();
+        return Optional.of(plan);
+    }
+
+    /** The rivers of a square together with those that come in from round it, laid out in one piece. The order of the plans is the same for every square. */
+    public static HotRiverPlan together(HotRiverPlan base, List<HotRiverPlan> plans) {
+        var plan = new HotRiverPlan(base.seed, base.minX, base.minZ, base.size, null, base.seaLevel, null);
+        plan.lakes.addAll(base.lakes);
+        plan.town = base.town;
+        plan.squareSize = base.size;
+        boolean any = false;
+        for (var part : plans) {
+            int courses = plan.courses.size();
+            int reaches = plan.reaches.size();
+            if (part != base && part.courses.stream().noneMatch(plan::passes)) {
+                continue;
+            }
+            any |= part != base;
+            for (var course : part.courses) {
+                var copy = course.copy();
+                copy.joins = course.joins < 0 ? -1 : course.joins + courses;
+                copy.reach = Arrays.stream(course.reach).map(reach -> reach + reaches).toArray();
+                plan.courses.add(copy);
+            }
+            plan.reaches.addAll(part.reaches);
+        }
+        if (!any) {
+            return base;
+        }
+        plan.lay();
+        plan.finish();
+        return plan;
+    }
+
+    /** Water that is shut in on all sides has washed out the floor of its valley: the river ends in a lake at the height it came down to. */
+    private void widen(Head head, Course last) {
+        int level = head.level();
+        int x = head.centre().getX();
+        int z = head.centre().getZ();
+        HollowLake lake = null;
+        // The river may have ended at the foot of a wall, with the floor to one side.
+        for (int side = 0; side < 9; side++) {
+            double angle = side * Math.PI / 4;
+            int aside = side == 0 ? 0 : WIDEST * 2 / 3;
+            var found = wash(last, x, level, z, x + (int) Math.round(aside * Math.cos(angle)), z + (int) Math.round(aside * Math.sin(angle)));
+            if (found != null && (lake == null || found.bed().size() > lake.bed().size() * 5 / 4)) {
+                lake = found;
+            }
+        }
+        if (lake == null) {
+            return;
+        }
+        var course = new Course();
+        course.head = head;
+        course.flow = head.flow();
+        course.source = last;
+        course.xs = new double[] { x + 0.5, x + 0.5 };
+        course.zs = new double[] { z + 0.5, z + 0.5 };
+        course.levels = new int[] { level, level };
+        course.radii = new double[] { 1, 1 };
+        course.deepened = new int[2];
+        course.held = new int[] { 1, 1 };
+        course.hollows.add(lake);
+        courses.add(course);
+    }
+
+    /** The lake that water at a place washes out round a middle, as far as the ground allows it. */
+    private HollowLake wash(Course last, int x, int level, int z, int middleX, int middleZ) {
+        var beds = new Long2IntOpenHashMap();
+        filling = last;
+        washing = true;
+        for (int atX = middleX - WIDEST; atX <= middleX + WIDEST; atX++) {
+            for (int atZ = middleZ - WIDEST; atZ <= middleZ + WIDEST; atZ++) {
+                double shore = WIDEST * (0.65 + 0.35 * wander(3 * atX, 3 * atZ)) - Math.hypot(atX - middleX, atZ - middleZ);
+                boolean pool = Math.hypot(atX - x, atZ - z) < 3;
+                if (shore <= 0 && !pool) {
+                    continue;
+                }
+                int ground = ground(atX, atZ);
+                if (!pool && (ground < level - 2 || ground > level + WASHED || higher(last, atX, atZ)) || keepsDry(atX, atZ)) {
+                    continue;
+                }
+                beds.put(ChunkPos.asLong(atX, atZ), Math.min(ground, level - 1 - (int) Math.clamp(shore / 2.5, 0, 3)));
+            }
+        }
+        filling = null;
+        washing = false;
+        return HollowLake.over(level, beds, x, z);
+    }
+
+    /** Whether a river comes by above the water it ends in, so close that a lake there would swallow it. */
+    private boolean higher(Course last, int x, int z) {
+        for (var part : courses) {
+            if (!drains(part, last) || !within(part, x, z, 9)) {
+                continue;
+            }
+            for (int i = 0; i < part.length(); i++) {
+                if (part.levels[i] > last.levels[last.length() - 1] && Math.hypot(part.xs[i] - x, part.zs[i] - z) < part.radii[i] + 3) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Whether water or a bank of a course lies in the square. */
+    private boolean passes(Course course) {
+        for (int i = 0; i < course.length(); i++) {
+            if (near(course.xs[i], course.zs[i], 16)) {
+                return true;
+            }
+        }
+        return course.hollows.stream().anyMatch(hollow -> hollow.maxX() >= minX - 4 && hollow.minX() < minX + size + 4 && hollow.maxZ() >= minZ - 4
+            && hollow.minZ() < minZ + size + 4);
+    }
+
+    private boolean near(double x, double z, int around) {
+        return x >= minX - around && z >= minZ - around && x < minX + size + around && z < minZ + size + around;
+    }
+
+    /** After courses of others were taken out: which course a tributary joins, or none where it joins one of those. */
+    private void renumber() {
+        for (var course : courses) {
+            course.joins = course.main == null ? -1 : courses.indexOf(course.main);
+            course.sea |= course.main != null && course.joins < 0;
+        }
+    }
+
+    /** Learns of the waters round a place, square by square, as the search comes to them. */
+    private void enter(int x, int z) {
+        if (surroundings == null) {
+            return;
+        }
+        for (int squareX = Math.floorDiv(x - NEIGHBOURHOOD, squareSize); squareX <= Math.floorDiv(x + NEIGHBOURHOOD, squareSize); squareX++) {
+            for (int squareZ = Math.floorDiv(z - NEIGHBOURHOOD, squareSize); squareZ <= Math.floorDiv(z + NEIGHBOURHOOD, squareSize); squareZ++) {
+                if (!entered.add(ChunkPos.asLong(squareX, squareZ))) {
+                    continue;
+                }
+                lakes.addAll(surroundings.lakes(squareX, squareZ));
+                for (var plan : surroundings.rivers(squareX, squareZ)) {
+                    if (!known.add(plan)) {
+                        continue;
+                    }
+                    int first = courses.size();
+                    for (var course : plan.courses) {
+                        var copy = course.copy();
+                        copy.joins = course.joins < 0 ? -1 : course.joins + first;
+                        copy.foreign = true;
+                        copy.source = course;
+                        courses.add(copy);
+                    }
+                }
+            }
+        }
     }
 
     public List<Column> columns(ChunkPos chunk) {
@@ -242,6 +576,7 @@ public final class HotRiverPlan {
         if (height != Integer.MIN_VALUE) {
             return height;
         }
+        enter(x, z);
         height = terrain.applyAsInt(x, z);
         for (var lake : lakes) {
             double distance = lake.distance(x, z);
@@ -289,9 +624,15 @@ public final class HotRiverPlan {
 
     // ---- the route ----
 
-    private record Visit(int node, double cost) { }
+    /** {@code turn} decides which place is looked at next: the one with the least cost, or for a river that runs on, rather the lower one. */
+    private record Visit(int node, double cost, double turn) { }
 
     private void route(Head head) {
+        route(head, null, 0);
+    }
+
+    /** {@code source} is the course at whose end a continued river begins, {@code cut} how far that may cut into rising ground. */
+    private void route(Head head, Course source, int cut) {
         int nodes = nodes();
         double[] cost = new double[nodes * nodes];
         double[] walked = new double[nodes * nodes];
@@ -300,22 +641,32 @@ public final class HotRiverPlan {
         int[] from = new int[nodes * nodes];
         boolean[] done = new boolean[nodes * nodes];
         Arrays.fill(cost, Double.POSITIVE_INFINITY);
-        var queue = new PriorityQueue<Visit>(java.util.Comparator.comparingDouble(Visit::cost).thenComparingInt(Visit::node));
+        var queue = new PriorityQueue<Visit>(java.util.Comparator.comparingDouble(Visit::turn).thenComparingInt(Visit::node));
         var lake = head.lake().orElse(null);
         for (int node = 0; node < nodes * nodes; node++) {
             int x = nodeX(node);
             int z = nodeZ(node);
             double distance = lake != null ? lake.distance(x, z)
                 : Math.hypot(x - head.centre().getX(), z - head.centre().getZ()) - 3;
-            if (distance < 1.5 || distance > 11 || lake != null && lake.vent().distSqr(new BlockPos(x, head.level(), z)) < 18 * 18) {
+            if (source != null && source.end() != null) {
+                int[] shore = source.end().water(x, z) ? null : source.end().nearest(x, z, 11);
+                distance = shore == null ? Double.POSITIVE_INFINITY : Math.hypot(x - shore[0], z - shore[1]);
+            } else if (source != null) {
+                distance -= 3;
+            }
+            if (distance > 11 || source != null && (ground(x, z) > head.level() + cut || blocked(x, z, ground(x, z), source))) {
+                continue;
+            }
+            if (distance < 1.5 || lake != null && lake.vent().distSqr(new BlockPos(x, head.level(), z)) < 18 * 18) {
                 continue;
             }
             from[node] = -1;
             sunk[node] = Math.min(head.level(), ground(x, z));
             cost[node] = distance + climb(head.level(), ground(x, z), head.level());
-            queue.add(new Visit(node, cost[node]));
+            queue.add(new Visit(node, cost[node], cost[node] + ahead(source, ground(x, z))));
         }
-        double budget = lake != null ? 1500 : 650;
+        double budget = lake != null || source != null ? 1500 : 650;
+        bottoms.clear();
         int lowest = -1;
         double lowestScore = Double.POSITIVE_INFINITY;
         int end = -1;
@@ -328,6 +679,9 @@ public final class HotRiverPlan {
                 continue;
             }
             if (visit.cost() > budget) {
+                if (source != null) {
+                    continue;
+                }
                 break;
             }
             done[node] = true;
@@ -335,23 +689,33 @@ public final class HotRiverPlan {
             int z = nodeZ(node);
             int height = ground(x, z);
             if (height < seaLevel) {
-                if (head.bound()) {
+                if (head.bound() || !openWater(x, z)) {
                     continue;
                 }
                 end = node;
                 break;
             }
+            if (from[node] >= 0 && caveBeside(x, z)) {
+                continue;
+            }
             if (from[node] >= 0) {
-                joins = joinable(x, z, height);
+                joins = joinable(x, z, height, sunk[node], source);
                 if (joins >= 0) {
                     end = node;
                     break;
+                }
+                if (courses.stream().anyMatch(course -> inHollow(course, x, z) > 0)) {
+                    // The shore of water that stands higher.
+                    continue;
                 }
                 into = receiving(head, x, z, sunk[node]);
                 if (into != null) {
                     end = node;
                     break;
                 }
+            }
+            if (source != null && walked[node] >= 36 && bottom(x, z, height)) {
+                bottoms.add(node);
             }
             double score = Math.max(height, seaLevel) * 9.0 + cost[node] * 0.35;
             if (score < lowestScore && walked[node] >= 36 && (!head.bound() || goal.test(x, z)) && clear(x, z)) {
@@ -368,11 +732,14 @@ public final class HotRiverPlan {
                         continue;
                     }
                     int next = tz * nodes + tx;
-                    if (done[next] || blocked(nodeX(next), nodeZ(next), height)) {
+                    if (done[next] || blocked(nodeX(next), nodeZ(next), height, source)) {
                         continue;
                     }
                     double length = STEP * (dx != 0 && dz != 0 ? Mth.SQRT_OF_TWO : 1);
                     int target = nodeGround(next);
+                    if (source != null && target > head.level() + cut) {
+                        continue;
+                    }
                     // A stream runs down a slope or along a valley, not along the side of a hill.
                     int left = Math.clamp(nx - dz, 0, nodes - 1) + Math.clamp(nz + dx, 0, nodes - 1) * nodes;
                     int right = Math.clamp(nx + dz, 0, nodes - 1) + Math.clamp(nz - dx, 0, nodes - 1) * nodes;
@@ -385,12 +752,18 @@ public final class HotRiverPlan {
                         walked[next] = walked[node] + length;
                         sunk[next] = Math.min(sunk[node], target);
                         from[next] = node;
-                        queue.add(new Visit(next, total));
+                        queue.add(new Visit(next, total, total + ahead(source, target)));
                     }
                 }
             }
         }
         boolean sea = end >= 0 && joins < 0;
+        if (end < 0 && source != null) {
+            end = hollow(head, cost);
+            if (end < 0) {
+                return;
+            }
+        }
         if (end < 0) {
             if (lowest < 0 || head.level() - nodeGround(lowest) < 6) {
                 return;
@@ -402,7 +775,7 @@ public final class HotRiverPlan {
             path.add(new double[] { nodeX(node), nodeZ(node) });
         }
         Collections.reverse(path);
-        if (joins < 0 && path.size() < 4) {
+        if (joins < 0 && source == null && path.size() < 4) {
             return;
         }
         var course = new Course();
@@ -411,13 +784,16 @@ public final class HotRiverPlan {
         course.sea = sea;
         course.joins = joins;
         course.into = into;
-        path.addFirst(outlet(head, path.getFirst()));
+        course.source = source;
+        course.main = joins >= 0 ? courses.get(joins) : null;
+        path.addFirst(source != null ? start(source, path.getFirst()) : outlet(head, path.getFirst()));
         if (joins >= 0) {
             var main = courses.get(joins);
             double[] last = path.getLast();
-            course.joinsAt = nearest(main, last[0], last[1]);
+            int hollow = inHollow(main, (int) last[0], (int) last[1]);
+            course.joinsAt = hollow > 0 ? middle(main, hollow) : nearest(main, last[0], last[1]);
             // Meet the larger stream a little further down, at an angle, as streams do.
-            course.joinsAt = Math.min(main.length() - 1, course.joinsAt + 3);
+            course.joinsAt = hollow > 0 ? course.joinsAt : Math.min(main.length() - 1, course.joinsAt + 3);
             path.add(new double[] { main.xs[course.joinsAt], main.zs[course.joinsAt] });
         }
         if (into != null) {
@@ -426,6 +802,138 @@ public final class HotRiverPlan {
         trace(course, path);
         levels(course);
         courses.add(course);
+    }
+
+    /** Whether the sea or a river lies at a place, and not just the flooded mouth of a cave. */
+    private boolean openWater(int x, int z) {
+        if (!water(x, z)) {
+            return false;
+        }
+        int around = 0;
+        for (int dx = -STEP; dx <= STEP; dx += STEP) {
+            for (int dz = -STEP; dz <= STEP && around < WATER_AROUND; dz += STEP) {
+                around += (dx != 0 || dz != 0) && ground(x + dx, z + dz) < seaLevel && water(x + dx, z + dz) ? 1 : 0;
+            }
+        }
+        return around >= WATER_AROUND;
+    }
+
+    /** Whether the ground falls away into a dry cave so close by that the river would run into it. */
+    private boolean caveBeside(int x, int z) {
+        for (int dx = -STEP; dx <= STEP; dx += STEP) {
+            for (int dz = -STEP; dz <= STEP; dz += STEP) {
+                if (ground(x + dx, z + dz) < seaLevel && !water(x + dx, z + dz)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Asked only where the ground lies below the sea. */
+    private boolean water(int x, int z) {
+        return waters.computeIfAbsent(ChunkPos.asLong(x, z), key -> wet.test(x, z));
+    }
+
+    /** How much later a river that runs on looks at high ground: it follows the slope down before it tries the way round a hill. */
+    private double ahead(Course source, int height) {
+        return source == null ? 0 : 4.0 * Math.max(0, height - seaLevel);
+    }
+
+    /** Where a river that runs on leaves the water it comes from. */
+    private static double[] start(Course source, double[] first) {
+        int[] shore = source.end() == null ? null : source.end().nearest((int) first[0], (int) first[1], 11);
+        if (shore == null) {
+            return new double[] { source.xs[source.length() - 1], source.zs[source.length() - 1] };
+        }
+        return new double[] { shore[0] + 0.5, shore[1] + 0.5 };
+    }
+
+    private boolean bottom(int x, int z, int height) {
+        for (int dx = -STEP; dx <= STEP; dx += STEP) {
+            for (int dz = -STEP; dz <= STEP; dz += STEP) {
+                if (ground(x + dx, z + dz) < height) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /** The best place on the way for the water to gather in, where it finds no way to other water, or -1. */
+    private int hollow(Head head, double[] cost) {
+        var order = new ArrayList<>(bottoms);
+        order.sort(java.util.Comparator.comparingDouble((Integer node) -> nodeGround(node) * 3.0 + cost[node]).thenComparingInt(node -> node));
+        for (int node : order.subList(0, Math.min(12, order.size()))) {
+            if (clear(nodeX(node), nodeZ(node)) && fill(nodeX(node), nodeZ(node), head.level() - 1) != null) {
+                return node;
+            }
+        }
+        return -1;
+    }
+
+    private HollowLake fill(int x, int z, int highest) {
+        return HollowLake.fill(x, z, highest, this::ground, this::keepsDry);
+    }
+
+    /** Ground that the water of a hollow may not reach. */
+    private boolean keepsDry(int x, int z) {
+        if (x < minX + BANK || z < minZ + BANK || x >= minX + size - BANK || z >= minZ + size - BANK || ground(x, z) < seaLevel || closed.test(x, z)
+            || inTown(x, z)) {
+            return true;
+        }
+        for (var lake : lakes) {
+            if (lake.distance(x, z) < 14) {
+                return true;
+            }
+        }
+        for (var course : courses) {
+            if (course.head.spring() && Math.hypot(course.head.centre().getX() - x, course.head.centre().getZ() - z) < 14
+                || course != filling && !(washing && drains(course, filling)) && (inHollow(course, x, z) > 0 || within(course, x, z, 12))) {
+                return true;
+            }
+        }
+        return filling != null && Math.hypot(filling.head.centre().getX() - x, filling.head.centre().getZ() - z) < 14;
+    }
+
+    /** A river may end in a lake at the edge of its town, but does not flood the ground the town is meant for. */
+    private boolean inTown(int x, int z) {
+        for (var plan : known) {
+            if (plan.town != null && Math.hypot(x - plan.town.getX(), z - plan.town.getZ()) < TOWN_MIDDLE) {
+                return true;
+            }
+        }
+        return town != null && Math.hypot(x - town.getX(), z - town.getZ()) < TOWN_MIDDLE;
+    }
+
+    private static boolean within(Course course, int x, int z, double reach) {
+        if (x < course.bounds()[0] - reach || x > course.bounds()[2] + reach || z < course.bounds()[1] - reach || z > course.bounds()[3] + reach) {
+            return false;
+        }
+        int at = nearest(course, x, z);
+        return Math.hypot(course.xs[at] - x, course.zs[at] - z) < reach;
+    }
+
+    /** The hollow of a course whose water lies at a place or right beside it, counted from one, or 0. */
+    private static int inHollow(Course course, int x, int z) {
+        for (int i = 0; i < course.hollows.size(); i++) {
+            if (course.hollows.get(i).nearest(x, z, 4) != null) {
+                return i + 1;
+            }
+        }
+        return 0;
+    }
+
+    private static int middle(Course course, int hollow) {
+        int first = 0;
+        while (course.held[first] != hollow) {
+            first++;
+        }
+        int last = first;
+        while (last + 1 < course.length() && course.held[last + 1] == hollow) {
+            last++;
+        }
+        return (first + last) / 2;
     }
 
     /** Whether a warm pool at the end of a river would lie clear of every low lake. */
@@ -457,18 +965,47 @@ public final class HotRiverPlan {
     }
 
     /** The river whose bed this place lies on, when its water is no higher than this ground. */
-    private int joinable(int x, int z, int height) {
+    private int joinable(int x, int z, int height, int sunk, Course source) {
         for (int i = 0; i < courses.size(); i++) {
             var course = courses.get(i);
+            // A river that runs on never comes back into the water it came from.
+            int highest = source == null ? Integer.MAX_VALUE : source.levels[source.length() - 1] - 1;
+            if (source != null && drains(course, source)) {
+                continue;
+            }
+            int hollow = inHollow(course, x, z);
+            if (hollow > 0) {
+                int level = course.hollows.get(hollow - 1).level();
+                if (level <= sunk + 1 && level <= highest) {
+                    return i;
+                }
+                continue;
+            }
+            if (!within(course, x, z, 7.5)) {
+                continue;
+            }
             int at = nearest(course, x, z);
-            if (Math.hypot(course.xs[at] - x, course.zs[at] - z) < 7.5 && at > 8 && course.levels[at] <= height + 2) {
+            if (at > 8 && course.levels[at] <= Math.min(height + 2, highest)) {
                 return i;
             }
         }
         return -1;
     }
 
-    private boolean blocked(int x, int z, int height) {
+    /** Whether the water of a course ends up in another. */
+    private boolean drains(Course course, Course into) {
+        for (var at = course; at != null; at = at.joins < 0 ? null : courses.get(at.joins)) {
+            // A river that runs on is one river in all its parts.
+            for (var part = into; part != null; part = part.source) {
+                if (at == part) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean blocked(int x, int z, int height, Course source) {
         if (closed.test(x, z)) {
             return true;
         }
@@ -478,11 +1015,18 @@ public final class HotRiverPlan {
             }
         }
         for (var course : courses) {
-            if (course.head.lake().isEmpty() && Math.hypot(course.head.centre().getX() - x, course.head.centre().getZ() - z) < 8) {
+            if (course.head.spring() && Math.hypot(course.head.centre().getX() - x, course.head.centre().getZ() - z) < 8) {
                 return true;
             }
+            boolean own = source != null && drains(course, source);
+            if (own && inHollow(course, x, z) > 0) {
+                return true;
+            }
+            if (!within(course, x, z, 7.5)) {
+                continue;
+            }
             int at = nearest(course, x, z);
-            if (Math.hypot(course.xs[at] - x, course.zs[at] - z) < 7.5 && course.levels[at] > height + 2) {
+            if (own ? course != source || at < course.length() - 16 : course.levels[at] > height + 2) {
                 return true;
             }
         }
@@ -623,7 +1167,8 @@ public final class HotRiverPlan {
             for (int i = 24; i < course.length() - 20; i += 8) {
                 int x = (Mth.floor(course.xs[i]) >> 4) * 16 + 8;
                 int z = (Mth.floor(course.zs[i]) >> 4) * 16 + 8;
-                if (lakes.stream().anyMatch(lake -> lake.distance(x, z) < 36)) {
+                if (lakes.stream().anyMatch(lake -> lake.distance(x, z) < 36)
+                    || courses.stream().flatMap(other -> other.hollows.stream()).anyMatch(hollow -> hollow.from(x, z) < TOWN_MIDDLE)) {
                     continue;
                 }
                 double score = townScore(course, x, z);
@@ -744,16 +1289,32 @@ public final class HotRiverPlan {
                 run[i] = least;
             }
         }
+        hollows(course, ground, run, least);
         course.levels = new int[count];
         course.radii = new double[count];
         course.deepened = new int[count];
         int start = 0;
         while (start < count) {
+            if (course.held[start] > 0) {
+                int stop = start;
+                while (stop < count && course.held[stop] == course.held[start]) {
+                    stop++;
+                }
+                Arrays.fill(course.levels, start, stop, run[start]);
+                start = stop;
+                continue;
+            }
             if (inTown(course, start)) {
                 // Past a town the river gathers the slope into few high falls instead of many low steps.
                 int fall = 5 + random.nextInt(4);
                 int last = Math.min(count, start + 46);
                 int stop = last;
+                for (int i = start + 1; i < last; i++) {
+                    if (course.held[i] > 0) {
+                        last = i;
+                        stop = i;
+                    }
+                }
                 for (int i = start + (start == 0 ? 2 : 7); i < last; i++) {
                     // The first stretch lies level with the lake it leaves.
                     if (run[i - 1] - run[i] >= 3 || run[start] - run[i] >= (start == 0 ? 1 : fall)) {
@@ -767,6 +1328,11 @@ public final class HotRiverPlan {
             }
             int shortest = random.nextInt(4) == 0 ? 9 + random.nextInt(5) : 4 + random.nextInt(4);
             int longest = Math.min(count, start + 14 + random.nextInt(8));
+            for (int i = start + 1; i < longest; i++) {
+                if (course.held[i] > 0) {
+                    longest = i;
+                }
+            }
             int end = longest;
             for (int i = start + 2; i < longest; i++) {
                 int drop = run[i - 1] - run[i];
@@ -793,7 +1359,7 @@ public final class HotRiverPlan {
                 }
             }
         }
-        if (course.joins < 0) {
+        if (course.joins < 0 && course.end() == null) {
             // The end widens into a mouth, or into a warm pool where the water sinks away.
             int widening = Math.min(12, count / 3);
             for (int i = count - widening; i < count; i++) {
@@ -805,13 +1371,83 @@ public final class HotRiverPlan {
         }
     }
 
+    /**
+     * Where a course would run along the bottom of a hollow and cut its way out through the rim, the water stands higher: it fills the hollow, up
+     * to the rim if it can, and leaves from there. A river that ends in a hollow fills it as well.
+     */
+    private void hollows(Course course, int[] ground, int[] run, int least) {
+        int count = course.length();
+        course.held = new int[count];
+        course.hollows = new ArrayList<>();
+        filling = course;
+        int tried = 0;
+        int before = -1;
+        int from = 8;
+        for (int j = from; j <= count && tried < 8; j++) {
+            boolean last = j == count;
+            if (last ? !course.loose() || course.held[count - 1] > 0 : ground[j] < run[j] + LEAST_RIM || course.held[j] > 0) {
+                continue;
+            }
+            int bottom = Math.min(j, count - 1);
+            for (int i = bottom; i >= from && run[i] == run[Math.min(j, count - 1)]; i--) {
+                if (ground[i] <= ground[bottom]) {
+                    bottom = i;
+                }
+            }
+            if (!last && bottom == before) {
+                continue;
+            }
+            before = bottom;
+            tried++;
+            // The end of a river is tried where it is; on the way the water stays below what it comes from.
+            int x = Mth.floor(course.xs[last ? count - 1 : bottom]);
+            int z = Mth.floor(course.zs[last ? count - 1 : bottom]);
+            var lake = fill(x, z, course.head.level() - 1);
+            if (lake == null || lake.level() < run[bottom] + HollowLake.LEAST_DEPTH) {
+                j += 11;
+                j = last ? count : Math.min(j, count - 1);
+                continue;
+            }
+            int first = bottom;
+            while (first > 0 && run[first - 1] < lake.level()) {
+                first--;
+            }
+            int beyond = bottom;
+            for (int i = bottom; i < count; i++) {
+                if (lake.water(Mth.floor(course.xs[i]), Mth.floor(course.zs[i]))) {
+                    beyond = i;
+                }
+            }
+            if (first < 6 || course.held[first] > 0 || (course.joins >= 0 || course.into != null) && beyond > count - 3) {
+                j = last ? count : Math.min(j + 11, count - 1);
+                continue;
+            }
+            course.hollows.add(lake);
+            for (int i = first; i < count; i++) {
+                if (i <= beyond) {
+                    course.held[i] = course.hollows.size();
+                    run[i] = lake.level();
+                } else {
+                    run[i] = i == count - 1 && course.joins >= 0 ? least : Math.min(run[i - 1], Math.max(least, ground[i]));
+                }
+            }
+            if (course.into != null) {
+                for (int i = count - 1; i > beyond && course.into.distance(Mth.floor(course.xs[i]), Mth.floor(course.zs[i])) < 4; i--) {
+                    run[i] = least;
+                }
+            }
+            from = beyond + 1;
+            j = beyond;
+        }
+        filling = null;
+    }
+
     // ---- heat and mixing ----
 
     private static BathWater.Incoming incoming(SpringData water, double kelvin) {
         return new BathWater.Incoming(Optional.of(water), kelvin, 0, 0, false, 0, 0, 0, false, 0);
     }
 
-    /** Later courses run into earlier ones, so the tributaries are finished before the river that takes them in. */
     /**
      * Where a river is meant to have cooled to 40 °C, as a share of its course: a brook well before its mouth, the mass of water from a lake
      * only at the mouth, so that the last stretch of either is a bath.
@@ -820,64 +1456,73 @@ public final class HotRiverPlan {
         return Math.min(1, 0.7 + 0.01 * flow);
     }
 
+    /** Later courses run into earlier ones, so the tributaries are finished before the river that takes them in. */
     private void cool() {
         for (int c = courses.size() - 1; c >= 0; c--) {
-            var course = courses.get(c);
-            int count = course.length();
-            double far = 0;
-            for (int i = 1; i < count; i++) {
-                far += 1 + FALL_COOLING * (course.levels[i - 1] - course.levels[i]);
-            }
-            double ambient = Math.min(course.head.kelvin() - 8, Math.max(LEAST_KELVIN, (air.applyAsDouble(Mth.floor(course.xs[0]), Mth.floor(course.zs[0]))
-                + air.applyAsDouble(Mth.floor(course.xs[count - 1]), Mth.floor(course.zs[count - 1]))) / 2));
-            double aim = Math.max(ambient + 3, Math.min(COMFORTABLE_KELVIN, course.head.kelvin() - 4));
-            double fade = Math.clamp(comfortableShare(course.head.flow()) * far / Math.log((course.head.kelvin() - ambient) / (aim - ambient)), 25, 1400);
-            if (course.joins >= 0) {
-                // It need not be a bath by the time it runs into another river, however short it is.
-                fade = Math.max(fade, 100 + 10 * course.head.flow());
-            }
-            course.reach = new int[count];
-            course.kelvin = new double[count];
-            var water = course.head.water();
-            double kelvin = course.head.kelvin();
-            int flow = course.flow;
-            int start = 0;
-            for (int i = 0; i < count; i++) {
-                if (i > 0) {
-                    double step = 1 + FALL_COOLING * (course.levels[i - 1] - course.levels[i]);
-                    kelvin = ambient + (kelvin - ambient) * Math.exp(-step / fade);
-                }
-                boolean mixed = false;
-                for (int other = c + 1; other < courses.size(); other++) {
-                    var tributary = courses.get(other);
-                    if (tributary.joins == c && tributary.joinsAt == i) {
-                        if (!mixed) {
-                            close(course, start, i, flow, water);
-                            start = i;
-                            mixed = true;
-                        }
-                        var mix = new BathWater();
-                        mix.add(incoming(water, kelvin), flow * 1000, Integer.MAX_VALUE);
-                        mix.add(incoming(tributary.endWater, tributary.endKelvin), tributary.endFlow * 1000, Integer.MAX_VALUE);
-                        kelvin = mix.kelvin();
-                        water = mix.analysis().orElse(water);
-                        // The more water, the slower it cools.
-                        fade *= Math.sqrt((flow + tributary.endFlow) / (double) flow);
-                        flow += tributary.endFlow;
-                        widen(course, i, flow);
-                    }
-                }
-                course.kelvin[i] = kelvin;
-                if (i > start && (course.levels[i] != course.levels[i - 1] || i - start >= LONGEST_REACH)) {
-                    close(course, start, i, flow, water);
-                    start = i;
-                }
-            }
-            close(course, start, count, flow, water);
-            course.endKelvin = kelvin;
-            course.endWater = water;
-            course.endFlow = flow;
+            cool(courses.get(c));
         }
+    }
+
+    private void cool(Course course) {
+        int c = courses.indexOf(course);
+        int count = course.length();
+        double far = 0;
+        for (int i = 1; i < count; i++) {
+            far += 1 + FALL_COOLING * (course.levels[i - 1] - course.levels[i]);
+        }
+        double ambient = Math.min(course.head.kelvin() - 8, Math.max(LEAST_KELVIN, (air.applyAsDouble(Mth.floor(course.xs[0]), Mth.floor(course.zs[0]))
+            + air.applyAsDouble(Mth.floor(course.xs[count - 1]), Mth.floor(course.zs[count - 1]))) / 2));
+        double aim = Math.max(ambient + 3, Math.min(COMFORTABLE_KELVIN, course.head.kelvin() - 4));
+        double fade = Math.clamp(comfortableShare(course.head.flow()) * far / Math.log((course.head.kelvin() - ambient) / (aim - ambient)), 25, 1400);
+        if (course.head.continued()) {
+            // It is a bath already, and stays one for most of the way.
+            ambient = Math.min(course.head.kelvin() - 1, Math.max(LEAST_KELVIN, ambient));
+            fade = Math.max(25, 1.6 * far);
+        } else if (course.joins >= 0) {
+            // It need not be a bath by the time it runs into another river, however short it is.
+            fade = Math.max(fade, 100 + 10 * course.head.flow());
+        }
+        course.reach = new int[count];
+        course.kelvin = new double[count];
+        var water = course.head.water();
+        double kelvin = course.head.kelvin();
+        int flow = course.flow;
+        int start = 0;
+        for (int i = 0; i < count; i++) {
+            if (i > 0) {
+                double step = 1 + FALL_COOLING * (course.levels[i - 1] - course.levels[i]);
+                kelvin = ambient + (kelvin - ambient) * Math.exp(-step / fade);
+            }
+            boolean mixed = false;
+            for (int other = c + 1; other < courses.size(); other++) {
+                var tributary = courses.get(other);
+                if (tributary.joins == c && tributary.joinsAt == i) {
+                    if (!mixed) {
+                        close(course, start, i, flow, water);
+                        start = i;
+                        mixed = true;
+                    }
+                    var mix = new BathWater();
+                    mix.add(incoming(water, kelvin), flow * 1000, Integer.MAX_VALUE);
+                    mix.add(incoming(tributary.endWater, tributary.endKelvin), tributary.endFlow * 1000, Integer.MAX_VALUE);
+                    kelvin = mix.kelvin();
+                    water = mix.analysis().orElse(water);
+                    // The more water, the slower it cools.
+                    fade *= Math.sqrt((flow + tributary.endFlow) / (double) flow);
+                    flow += tributary.endFlow;
+                    widen(course, i, flow);
+                }
+            }
+            course.kelvin[i] = kelvin;
+            if (i > start && (course.levels[i] != course.levels[i - 1] || i - start >= LONGEST_REACH)) {
+                close(course, start, i, flow, water);
+                start = i;
+            }
+        }
+        close(course, start, count, flow, water);
+        course.endKelvin = kelvin;
+        course.endWater = water;
+        course.endFlow = flow;
     }
 
     private void close(Course course, int from, int to, int flow, SpringData water) {
@@ -910,6 +1555,7 @@ public final class HotRiverPlan {
         int surface;
         int top;
         int foot;
+        boolean hollow;
 
         Cell(int x, int z) {
             this.x = x;
@@ -924,8 +1570,13 @@ public final class HotRiverPlan {
     private void lay() {
         var cells = new Long2ObjectOpenHashMap<Cell>();
         for (int c = 0; c < courses.size(); c++) {
-            if (courses.get(c).head.lake().isEmpty()) {
+            if (courses.get(c).head.spring()) {
                 basin(cells, c);
+            }
+        }
+        for (int c = 0; c < courses.size(); c++) {
+            for (int i = 0; i < courses.get(c).hollows.size(); i++) {
+                hollow(cells, c, i + 1);
             }
         }
         for (int c = 0; c < courses.size(); c++) {
@@ -972,7 +1623,9 @@ public final class HotRiverPlan {
                 }
             }
             cell.foot = Math.max(cell.foot, cell.floor - 48);
-            store(cells, cell);
+            if (near(cell.x, cell.z, 0)) {
+                store(cells, cell);
+            }
         }
     }
 
@@ -1009,6 +1662,36 @@ public final class HotRiverPlan {
         basins.put(new ChunkPos(vent).toLong(), vent);
     }
 
+    /** The water of a hollow over the ground as it is, and a rim that holds it where the ground turns out lower than it was surveyed. */
+    private void hollow(Long2ObjectOpenHashMap<Cell> cells, int c, int number) {
+        var course = courses.get(c);
+        var lake = course.hollows.get(number - 1);
+        int index = middle(course, number);
+        for (int x = lake.minX() - HOLLOW_RIM; x <= lake.maxX() + HOLLOW_RIM; x++) {
+            for (int z = lake.minZ() - HOLLOW_RIM; z <= lake.maxZ() + HOLLOW_RIM; z++) {
+                if (!near(x, z, 2)) {
+                    continue;
+                }
+                boolean water = lake.water(x, z);
+                int[] shore = water ? null : lake.nearest(x, z, HOLLOW_RIM);
+                long key = ChunkPos.asLong(x, z);
+                var there = cells.get(key);
+                if (!water && shore == null || there != null && (there.kind != Kind.BANK || !water)) {
+                    continue;
+                }
+                var cell = new Cell(x, z);
+                cell.kind = water ? Kind.WATER : Kind.BANK;
+                cell.edge = water ? -1 : Math.max(Math.abs(shore[0] - x), Math.abs(shore[1] - z));
+                cell.course = c;
+                cell.index = index;
+                cell.surface = lake.level();
+                cell.hollow = true;
+                cell.floor = water ? Math.min(lake.bed().get(key), lake.level() - 1) : lake.level() - (int) (cell.edge - 1);
+                cells.put(key, cell);
+            }
+        }
+    }
+
     private void bed(Long2ObjectOpenHashMap<Cell> cells, int c) {
         var course = courses.get(c);
         int fall = -PLUNGE;
@@ -1027,6 +1710,9 @@ public final class HotRiverPlan {
                     if (edge > BANK || i - fall < PLUNGE && above(course, fall, x + 0.5, z + 0.5)) {
                         continue;
                     }
+                    if (!near(x, z, 2)) {
+                        continue;
+                    }
                     long key = ChunkPos.asLong(x, z);
                     var cell = cells.get(key);
                     if (cell == null) {
@@ -1036,10 +1722,11 @@ public final class HotRiverPlan {
                         cell = new Cell(x, z);
                         cell.edge = Double.POSITIVE_INFINITY;
                         cells.put(key, cell);
-                    } else if (cell.kind == Kind.BASIN || cell.kind == Kind.VENT || cell.course != c && cell.kind == Kind.WATER) {
+                    } else if (cell.kind == Kind.BASIN || cell.kind == Kind.VENT || cell.hollow && cell.kind == Kind.WATER || cell.course != c && cell.kind == Kind.WATER) {
                         continue;
                     }
                     if (edge < cell.edge) {
+                        cell.hollow = false;
                         cell.edge = edge;
                         cell.kind = edge < 0 ? Kind.WATER : Kind.BANK;
                         cell.course = c;
@@ -1084,7 +1771,10 @@ public final class HotRiverPlan {
 
     private void shape(Cell cell) {
         cell.top = cell.surface;
-        if (cell.kind == Kind.WATER) {
+        if (cell.hollow) {
+            // Its shore is the ground itself.
+            cell.cut = cell.kind == Kind.WATER ? cell.floor : Integer.MAX_VALUE;
+        } else if (cell.kind == Kind.WATER) {
             var course = courses.get(cell.course);
             int depth = 1 + (cell.edge < -0.9 ? course.deepened[cell.index] : 0);
             cell.floor = cell.surface - depth;
@@ -1127,7 +1817,7 @@ public final class HotRiverPlan {
         int amount = 8;
         if (cell.kind == Kind.WATER) {
             int count = course.length();
-            boolean settled = course.joins < 0 && !course.sea && cell.index > count - 9;
+            boolean settled = cell.hollow || course.loose() && cell.index > count - 9;
             if (!settled) {
                 int a = Math.max(0, cell.index - 2);
                 int b = Math.min(count - 1, cell.index + 2);
@@ -1164,7 +1854,7 @@ public final class HotRiverPlan {
             }
         }
         var column = new Column(cell.x, cell.z, cell.kind, cell.floor, cell.cut, cell.surface, cell.top, cell.foot, direction, amount,
-            course.reach[cell.index], cell.edge, course.head.region(), beside, feeds);
+            course.reach[cell.index], cell.edge, course.head.region(), beside, feeds, cell.hollow);
         chunks.computeIfAbsent(new ChunkPos(cell.x >> 4, cell.z >> 4).toLong(), ignored -> new ArrayList<>()).add(column);
     }
 
@@ -1176,9 +1866,13 @@ public final class HotRiverPlan {
                 points.add(new BlockPos(Mth.floor(course.xs[i]), course.levels[i], Mth.floor(course.zs[i])));
             }
             list.add(new River(course.head, List.copyOf(points), course.reach == null ? List.of() : Arrays.stream(course.reach).boxed().toList(), course.joins, course.joinsAt,
-                course.sea));
+                course.sea, course.held != null && course.end() != null));
         }
         rivers = List.copyOf(list);
         heights.clear();
+        terrain = null;
+        air = null;
+        surroundings = null;
+        known.clear();
     }
 }

@@ -1,0 +1,30 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "normalWorld": true,
+  "seed": 7,
+  "setup": [
+    "time set 6000",
+    "weather clear",
+    "gamemode spectator @p",
+    "tp @p -807 215 1720"
+  ],
+  "setupWait": 900,
+  "shots": [
+    {
+      "name": "hot-river-snow-lake",
+      "camera": [
+        -807,
+        215,
+        1720,
+        180,
+        45
+      ],
+      "commandWait": 300,
+      "wait": 60,
+      "width": 1080,
+      "output": "docs/images/hot-river-snow-lake.png"
+    }
+  ],
+  "clouds": false
+}

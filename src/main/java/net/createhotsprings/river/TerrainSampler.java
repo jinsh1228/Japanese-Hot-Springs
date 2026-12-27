@@ -27,6 +27,9 @@ import net.minecraft.world.level.levelgen.RandomState;
  */
 public final class TerrainSampler implements IntBinaryOperator {
     private static final double CLEARLY_AIR = -0.35;
+    /** Columns that a thread keeps between its questions. */
+    private static final int MOST_KEPT = 16384;
+    private static final ThreadLocal<Kept> KEPT = new ThreadLocal<>();
 
     private final DensityFunction density;
     private final int width;
@@ -45,6 +48,24 @@ public final class TerrainSampler implements IntBinaryOperator {
         this.minY = minY;
         this.layers = layers;
         this.sea = sea;
+    }
+
+    /** The sampler that a thread keeps between its questions. It holds no level, which would stay in memory after its world was left. */
+    private record Kept(java.lang.ref.WeakReference<RandomState> random, TerrainSampler sampler) { }
+
+    /** As {@link #of(ServerLevel)}, but the calling thread keeps what it works out for the next time. Not to be handed to another thread. */
+    public static IntBinaryOperator here(ServerLevel level) {
+        var kept = KEPT.get();
+        var random = level.getChunkSource().randomState();
+        if (kept == null || kept.random().get() != random) {
+            if (!(of(level) instanceof TerrainSampler sampler)) {
+                return heights(level);
+            }
+            kept = new Kept(new java.lang.ref.WeakReference<>(random), sampler);
+            KEPT.set(kept);
+        }
+        kept.sampler().trim();
+        return kept.sampler();
     }
 
     /** The highest block of a column, water included, for any generator. */
@@ -77,7 +98,7 @@ public final class TerrainSampler implements IntBinaryOperator {
     }
 
     /** The generator's own answer for every column. */
-    private static IntBinaryOperator heights(ServerLevel level) {
+    static IntBinaryOperator heights(ServerLevel level) {
         var chunks = level.getChunkSource();
         return (x, z) -> chunks.getGenerator().getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level, chunks.randomState()) - 1;
     }
@@ -89,6 +110,12 @@ public final class TerrainSampler implements IntBinaryOperator {
             return name.equals("flat_cache") || name.equals("cache_2d") ? new Flat(marker.wrapped(), name.equals("flat_cache")) : marker.wrapped();
         }
         return function;
+    }
+
+    void trim() {
+        if (columns.size() > MOST_KEPT) {
+            columns.clear();
+        }
     }
 
     @Override

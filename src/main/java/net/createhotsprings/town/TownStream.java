@@ -21,7 +21,7 @@ public final class TownStream {
     /** The rim that holds the water. */
     static final byte LIP = 1;
     static final byte WATER = 2;
-    /** A lake, or the pool a river rises in: nothing may stand on it or lead over it. */
+    /** A lake, a hollow that a river has filled, or the pool a river rises in: nothing may stand on it or lead over it. */
     static final byte LAKE = 3;
 
     /** The deposits round a lake reach this far beyond its shore. */
@@ -53,7 +53,7 @@ public final class TownStream {
         int region = HotRivers.REGION_CHUNKS * 16;
         for (int x = Math.floorDiv(minX, region); x <= Math.floorDiv(minX + size, region); x++) {
             for (int z = Math.floorDiv(minZ, region); z <= Math.floorDiv(minZ + size, region); z++) {
-                plans.add(HotRivers.region(level, x, z));
+                plans.add(HotRivers.square(level, x, z));
             }
         }
         int grid = AlpinePool.GRID_CHUNKS * 16;
@@ -82,7 +82,7 @@ public final class TownStream {
                     for (var column : plan.columns(new ChunkPos(x, z))) {
                         boolean bank = column.kind() == HotRiverPlan.Kind.BANK;
                         if (!bank) {
-                            stream.beds.put(ChunkPos.asLong(column.x(), column.z()), column.top() << 2 | WATER);
+                            stream.beds.put(ChunkPos.asLong(column.x(), column.z()), column.top() << 2 | (column.hollow() ? LAKE : WATER));
                         } else if (column.lip()) {
                             stream.beds.put(ChunkPos.asLong(column.x(), column.z()), column.floor() << 2 | LIP);
                         }
@@ -90,7 +90,7 @@ public final class TownStream {
                 }
             }
             for (var river : plan.rivers()) {
-                if (river.head().lake().isEmpty()) {
+                if (river.head().spring()) {
                     stream.head(river.head().centre(), minX, minZ, size);
                 }
                 var part = new ArrayList<BlockPos>();

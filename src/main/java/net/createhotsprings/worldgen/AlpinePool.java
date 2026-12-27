@@ -17,6 +17,7 @@ import net.createhotsprings.spring.SpringGenerator;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.river.HotRivers;
 import net.createhotsprings.river.Overgrowth;
+import net.createhotsprings.river.SurfaceHeight;
 import net.createhotsprings.river.ValleyWaters;
 import net.createhotsprings.spring.SpringRegion;
 import net.createhotsprings.spring.SpringSource;
@@ -258,8 +259,7 @@ public final class AlpinePool {
     private static Optional<Site> surveySummit(ServerLevel level, int gridX, int gridZ) {
         var chunks = level.getChunkSource();
         var generator = chunks.getGenerator();
-        IntBinaryOperator terrain = (x, z) -> generator.getBaseHeight(x, z,
-            Heightmap.Types.WORLD_SURFACE_WG, level, chunks.randomState()) - 1;
+        var terrain = SurfaceHeight.here(level);
         int minimum = Math.max(140, generator.getSeaLevel() + 77);
         Site best = null;
         int bestHeight = Integer.MIN_VALUE;
@@ -352,12 +352,11 @@ public final class AlpinePool {
             int z = anchor.getMiddleBlockZ();
             int[] heights = new int[25];
             int index = 0;
-            var chunks = level.getChunkSource();
-            var generator = chunks.getGenerator();
+            var generator = level.getChunkSource().getGenerator();
+            var terrain = SurfaceHeight.here(level);
             for (int dz = -2; dz <= 2; dz++) {
                 for (int dx = -2; dx <= 2; dx++) {
-                    heights[index++] = generator.getBaseHeight(x + dx * rx / 2, z + dz * rz / 2,
-                        Heightmap.Types.WORLD_SURFACE_WG, level, chunks.randomState()) - 1;
+                    heights[index++] = terrain.applyAsInt(x + dx * rx / 2, z + dz * rz / 2);
                 }
             }
             Arrays.sort(heights);

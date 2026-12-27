@@ -7,20 +7,20 @@
     "time set 1200",
     "weather clear",
     "gamemode spectator @p",
-    "tp @p 3390 125 13165"
+    "tp @p -1780 130 4735"
   ],
   "setupWait": 600,
   "shots": [
     {
       "name": "hot-river-village",
       "camera": [
-        3388,
-        128,
-        13164,
-        -28,
-        38
+        -1774,
+        108,
+        4737,
+        140.7,
+        33.1
       ],
-      "commandWait": 50,
+      "commandWait": 700,
       "wait": 50,
       "width": 1080,
       "output": "docs/images/hot-river-village.png"
@@ -34,7 +34,7 @@
         115,
         50
       ],
-      "commandWait": 700,
+      "commandWait": 300,
       "wait": 50,
       "width": 1080,
       "output": "docs/images/hot-river-village-falls.png"

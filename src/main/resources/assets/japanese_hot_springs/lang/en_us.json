@@ -851,7 +851,7 @@
   "japanese_hot_springs.ponder.flume_fittings.text_1": "Stack supports under both ends as the inns do. The frame turns across the flume. The stone feet stay at the bottom and the cradle at the top.",
   "japanese_hot_springs.ponder.flume_fittings.text_2": "Use a Flume Lid to keep heat in and stop steam and snow melt. You can see the current through an open end. Sneak and right-click with an empty main hand to remove the lid. Leave the trough under a fall open, as falling water knocks the lid off.",
   "japanese_hot_springs.ponder.hot_river.header": "Hot rivers and hot spring waterfalls",
-  "japanese_hot_springs.ponder.hot_river.text_1": "Hot rivers rise from hot spring lakes and from some mountain springs in newly generated terrain.",
+  "japanese_hot_springs.ponder.hot_river.text_1": "In newly generated terrain hot rivers rise from hot spring lakes and some mountain springs and run on to the sea or a river. They fill hollows on the way as lakes.",
   "japanese_hot_springs.ponder.hot_river.text_2": "Hot rivers follow the land. At a drop they churn the pool below. Taller falls spread wider. With spring acoustics on, you can still hear the exposed part above a wall. Turning keeps the same range. Caves echo.",
   "japanese_hot_springs.ponder.hot_river.text_3": "The water cools on its way, but the more of it there is, the farther it stays hot. Look for a comfortable bath downstream, and check with a thermometer before stepping in.",
   "japanese_hot_springs.ponder.hot_river.text_4": "Where streams from different springs meet, heat and minerals mix by flow. The spring type, effects, colour and cloudiness can change.",

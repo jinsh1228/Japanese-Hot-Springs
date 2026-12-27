@@ -851,7 +851,7 @@
   "japanese_hot_springs.ponder.flume_fittings.text_1": "旅館のように湯どいの両端に支持台を積む。枠は湯どいと直角に向きを変え、礎石は最下段、受け木は最上段に付く。",
   "japanese_hot_springs.ponder.flume_fittings.text_2": "保温ぶたを使うと放熱と湯気、周囲の雪解けが止まる。開いた口からはふたの下の流れが見える。外すときはメインハンドを空にしてしゃがみ、右クリックする。上から湯が落ちるとふたが外れるので、受け口は開けておこう。",
   "japanese_hot_springs.ponder.hot_river.header": "温泉の川と温泉滝",
-  "japanese_hot_springs.ponder.hot_river.text_1": "新しく生成される地形では、温泉湖や一部の山の源泉から温泉の川が流れ出す。",
+  "japanese_hot_springs.ponder.hot_river.text_1": "新しく生成される地形では、温泉湖や一部の山の源泉から温泉の川が流れ出し、海や川まで続く。途中のくぼみは湯で満ちて湖になる。",
   "japanese_hot_springs.ponder.hot_river.text_2": "地形に沿って下る川は、段差で滝になり、滝つぼを白く泡立てる。高い滝ほど下へ広がる。内蔵音響では、滝つぼが隠れても壁の上に出た部分の音が届く。振り向いても届く距離は同じ。洞窟では音が響く。",
   "japanese_hot_springs.ponder.hot_river.text_3": "湯は流れるうちに冷める。水量の多い川ほど冷めにくく、熱い湯が遠くまで続く。下流で適温の場所を探し、入る前に温度計で確かめよう。",
   "japanese_hot_springs.ponder.hot_river.text_4": "別の源泉の川が合流すると、流量に応じて熱と成分が混ざる。泉質や効能、湯の色と濁りが変わることもある。",

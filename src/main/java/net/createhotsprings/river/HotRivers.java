@@ -63,8 +63,14 @@ public final class HotRivers {
     private static final int MOST_VALLEY_SPRINGS = 4;
     private static final long VALLEY_SALT = 0x5D1C_77A3_9E21L;
     private static final double LEAST_HEAD_KELVIN = 318.15;
-    private static final int CACHED = 48;
+    /** Squares remembered. One square asks for those round it, and for the ones round those where rivers run on. */
+    private static final int CACHED = 192;
+    private static final int TURNS = 9;
     private static final Map<ServerLevel, Map<Key, HotRiverPlan>> CACHE = new WeakHashMap<>();
+    private static final Map<ServerLevel, Map<Key, HotRiverPlan>> SQUARES = new WeakHashMap<>();
+    /** One for every turn. */
+    private static final List<Map<ServerLevel, Map<Key, Optional<HotRiverPlan>>>> ONWARD = java.util.stream.Stream
+        .<Map<ServerLevel, Map<Key, Optional<HotRiverPlan>>>>generate(WeakHashMap::new).limit(TURNS).toList();
 
     private static final Map<ServerLevel, Map<Key, Valley>> VALLEYS = new WeakHashMap<>();
     /** Ordinary rivers keep this far from the square of a hell valley's waters, so that their banks stay outside. */
@@ -82,7 +88,105 @@ public final class HotRivers {
         if (valley.isPresent()) {
             return valley.get().plan();
         }
-        return region(level, Math.floorDiv(chunk.x, REGION_CHUNKS), Math.floorDiv(chunk.z, REGION_CHUNKS));
+        return square(level, Math.floorDiv(chunk.x, REGION_CHUNKS), Math.floorDiv(chunk.z, REGION_CHUNKS));
+    }
+
+    /**
+     * All the rivers of a square: its own, those of its rivers that ran on from where the square ended, and those that come in from the squares
+     * round it.
+     */
+    public static HotRiverPlan square(ServerLevel level, int regionX, int regionZ) {
+        return remember(SQUARES, level, regionX, regionZ, () -> {
+            around(level, regionX, regionZ);
+            var plans = new ArrayList<HotRiverPlan>();
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    var plan = region(level, regionX + dx, regionZ + dz);
+                    if (!plan.rivers().isEmpty()) {
+                        plans.add(plan);
+                    }
+                }
+            }
+            plans.addAll(onward(level, regionX, regionZ, TURNS));
+            return HotRiverPlan.together(region(level, regionX, regionZ), plans);
+        });
+    }
+
+    /** Works out the squares round one and itself side by side, where they are not known yet. */
+    private static void around(ServerLevel level, int regionX, int regionZ) {
+        Map<Key, HotRiverPlan> known;
+        synchronized (CACHE) {
+            known = CACHE.get(level);
+        }
+        var missing = new ArrayList<ChunkPos>();
+        for (int i = 0; i < 9; i++) {
+            var square = new ChunkPos(regionX + i % 3 - 1, regionZ + i / 3 - 1);
+            if (known == null || !known.containsKey(new Key(square.x, square.z, HSConfig.settings()))) {
+                missing.add(square);
+            }
+        }
+        if (missing.size() > 1) {
+            Together.plans(missing.size(), i -> region(level, missing.get(i).x, missing.get(i).z));
+        }
+    }
+
+    /** The rivers that run on from the squares round one, as far as their turn comes before {@code turn}. */
+    private static List<HotRiverPlan> onward(ServerLevel level, int regionX, int regionZ, int turn) {
+        around(level, regionX, regionZ);
+        var found = new java.util.TreeMap<Integer, HotRiverPlan>();
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                int x = regionX + dx;
+                int z = regionZ + dz;
+                // Within three by three squares every turn comes once.
+                if (turn(x, z) < turn && region(level, x, z).loose()) {
+                    onward(level, x, z).ifPresent(plan -> found.put(turn(x, z), plan));
+                }
+            }
+        }
+        return List.copyOf(found.values());
+    }
+
+    /**
+     * Two squares whose rivers could meet after they ran on never have the same turn. The later one knows the rivers of the earlier one and
+     * runs into them or keeps clear of them, so it does not matter which chunk asks first.
+     */
+    private static int turn(int regionX, int regionZ) {
+        return Math.floorMod(regionX, 3) + 3 * Math.floorMod(regionZ, 3);
+    }
+
+    /** The rivers of a square from where they had to stop at its edge, up to one square further. */
+    private static Optional<HotRiverPlan> onward(ServerLevel level, int regionX, int regionZ) {
+        int turn = turn(regionX, regionZ);
+        return remember(ONWARD.get(turn), level, regionX, regionZ, () -> {
+            var terrain = TerrainSampler.here(level);
+            int size = REGION_CHUNKS * 16;
+            int half = ValleyWaters.HALF + CLEAR;
+            return HotRiverPlan.onward(region(level, regionX, regionZ), size, terrain, air(level, terrain), new HotRiverPlan.Surroundings() {
+                @Override
+                public List<HotRiverPlan> rivers(int squareX, int squareZ) {
+                    var plans = new ArrayList<HotRiverPlan>();
+                    plans.add(region(level, squareX, squareZ));
+                    plans.addAll(HotRivers.onward(level, squareX, squareZ, turn));
+                    return plans;
+                }
+
+                @Override
+                public List<AlpinePool.Site> lakes(int squareX, int squareZ) {
+                    return HotRivers.lakes(level, squareX, squareZ);
+                }
+            }, (x, z) -> HellValleys.middle(level, x, z, half).isPresent(), wet(level));
+        });
+    }
+
+    private static List<AlpinePool.Site> lakes(ServerLevel level, int regionX, int regionZ) {
+        var lakes = new ArrayList<AlpinePool.Site>();
+        for (int dx = 0; dx < 2; dx++) {
+            for (int dz = 0; dz < 2; dz++) {
+                AlpinePool.site(level, regionX * 2 + dx, regionZ * 2 + dz).ifPresent(lakes::add);
+            }
+        }
+        return lakes;
     }
 
     /** The waters of the hell valley in whose square a chunk lies. They take the place of the ordinary rivers and lakes there. */
@@ -128,16 +232,21 @@ public final class HotRivers {
             QuartPos.fromBlock(terrain.applyAsInt(x, z)), QuartPos.fromBlock(z), chunks.randomState().sampler()).value().getBaseTemperature());
     }
 
-    /** The rivers of a square of the overworld, worked out once and without loading a chunk. */
+    /** The rivers that rise in a square of the overworld, as far as its edge, worked out once and without loading a chunk. */
     public static HotRiverPlan region(ServerLevel level, int regionX, int regionZ) {
-        Map<Key, HotRiverPlan> plans;
-        synchronized (CACHE) {
-            plans = CACHE.computeIfAbsent(level, ignored -> new ConcurrentHashMap<>());
+        return remember(CACHE, level, regionX, regionZ, () -> survey(level, regionX, regionZ));
+    }
+
+    /** No cache is asked for one of its own entries while it works out another, so that threads never wait for each other in a ring. */
+    private static <T> T remember(Map<ServerLevel, Map<Key, T>> cache, ServerLevel level, int regionX, int regionZ, java.util.function.Supplier<T> survey) {
+        Map<Key, T> plans;
+        synchronized (cache) {
+            plans = cache.computeIfAbsent(level, ignored -> new ConcurrentHashMap<>());
         }
         if (plans.size() >= CACHED) {
             plans.clear();
         }
-        return plans.computeIfAbsent(new Key(regionX, regionZ, HSConfig.settings()), key -> survey(level, regionX, regionZ));
+        return plans.computeIfAbsent(new Key(regionX, regionZ, HSConfig.settings()), key -> survey.get());
     }
 
     /** Where a hot spring town stands by the river of a lake in a square, if there is one. Squares without a lake are ruled out first. */
@@ -154,15 +263,11 @@ public final class HotRivers {
     }
 
     private static HotRiverPlan survey(ServerLevel level, int regionX, int regionZ) {
-        var terrain = TerrainSampler.of(level);
+        var terrain = TerrainSampler.here(level);
         var lakes = new ArrayList<AlpinePool.Site>();
         var heads = new ArrayList<Head>();
         if (level.dimension().equals(Level.OVERWORLD) && HSConfig.hotRivers()) {
-            for (int dx = 0; dx < 2; dx++) {
-                for (int dz = 0; dz < 2; dz++) {
-                    AlpinePool.site(level, regionX * 2 + dx, regionZ * 2 + dz).ifPresent(lakes::add);
-                }
-            }
+            lakes.addAll(lakes(level, regionX, regionZ));
             for (var lake : lakes) {
                 AlpinePool.source(level, lake).ifPresent(source -> heads.add(new Head(lake.centre(), Optional.of(lake),
                     source.data(), source.data().sourceKelvin(), HotRiverPlan.LAKE_FLOW, lake.region())));
@@ -173,7 +278,13 @@ public final class HotRivers {
         int size = REGION_CHUNKS * 16;
         int half = ValleyWaters.HALF + CLEAR;
         return HotRiverPlan.survey(level.getSeed(), regionX * size, regionZ * size, size, terrain, level.getSeaLevel(), air(level, terrain), lakes,
-            heads, (x, z) -> HellValleys.middle(level, x, z, half).isPresent(), (x, z) -> true);
+            heads, (x, z) -> HellValleys.middle(level, x, z, half).isPresent(), (x, z) -> true, wet(level));
+    }
+
+    /** Whether the generator puts water at the height of the sea. It takes a whole column of noise, so it is asked only where the ground lies lower. */
+    private static HotRiverPlan.Places wet(ServerLevel level) {
+        var chunks = level.getChunkSource();
+        return (x, z) -> !chunks.getGenerator().getBaseColumn(x, z, level, chunks.randomState()).getBlock(level.getSeaLevel() - 1).getFluidState().isEmpty();
     }
 
     private static List<Head> springs(ServerLevel level, int regionX, int regionZ, IntBinaryOperator terrain, List<AlpinePool.Site> lakes) {
@@ -410,7 +521,7 @@ public final class HotRivers {
     private static Direction facing(HotRiverPlan plan, BlockPos vent) {
         for (var river : plan.rivers()) {
             var centre = river.head().centre();
-            if (river.head().lake().isEmpty() && centre.distManhattan(vent) < 6) {
+            if (river.head().spring() && centre.distManhattan(vent) < 6) {
                 return Direction.getNearest(centre.getX() - vent.getX(), 0, centre.getZ() - vent.getZ());
             }
         }
