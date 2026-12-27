@@ -743,6 +743,29 @@ public class TownGameTests {
         }
     }
 
+    /** A town that was saved while it still had a steam bath gets the courtyard bath in its place, facing the same way on the same ground. */
+    @GameTest(template = "empty")
+    public static void savedSteamBathsBecomeCourtyardBaths(GameTestHelper h) {
+        var tag = new net.minecraft.nbt.CompoundTag();
+        tag.putString("id", "japanese_hot_springs:town_building");
+        tag.putInt("GD", 0);
+        tag.putInt("O", 2);
+        tag.putIntArray("BB", new int[]{100, 70, 200, 122, 99, 228});
+        tag.putString("Template", "japanese_hot_springs:town/steam_bath");
+        tag.putInt("TPX", 100);
+        tag.putInt("TPY", 70);
+        tag.putInt("TPZ", 200);
+        tag.putString("rotation", "NONE");
+        var type = net.minecraft.core.registries.BuiltInRegistries.STRUCTURE_PIECE.get(CreateHotSprings.id("town_building"));
+        var context = net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext.fromLevel(h.getLevel());
+        var piece = type.load(context, tag);
+        var box = piece.getBoundingBox();
+        h.assertTrue(box.minX() == 100 && box.minY() == 70 && box.minZ() == 200 && box.getXSpan() == TownBuilding.COURTYARD_BATH.size.getX()
+            && box.getYSpan() == TownBuilding.COURTYARD_BATH.size.getY() && box.getZSpan() == TownBuilding.COURTYARD_BATH.size.getZ(), "The old bath lies at " + box);
+        h.assertTrue(piece.createTag(context).getString("Template").equals(TownBuilding.COURTYARD_BATH.template().toString()), "It is saved under its new name");
+        h.succeed();
+    }
+
     /** Most towns have several kinds of baths, half of all their houses have one, and every few towns there is one with the greatest bathhouse. */
     @GameTest(template = "empty")
     public static void townsAreFullOfBaths(GameTestHelper h) {
@@ -764,7 +787,7 @@ public class TownGameTests {
         }
         h.assertTrue(baths * 100 >= lots * 42, baths + " of " + lots + " houses have a bath");
         for (var building : List.of(TownBuilding.SPA_PALACE, TownBuilding.OPEN_AIR_BATH, TownBuilding.INN_SPA_A, TownBuilding.INN_SPA_B, TownBuilding.PRIVATE_BATH,
-                TownBuilding.STEAM_BATH, TownBuilding.FOOT_CAFE)) {
+                TownBuilding.COURTYARD_BATH, TownBuilding.FOOT_CAFE)) {
             h.assertTrue(count.getOrDefault(building, 0) > 0, "No " + building + " in twelve towns: " + count);
         }
         h.succeed();

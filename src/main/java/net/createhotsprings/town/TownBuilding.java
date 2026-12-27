@@ -34,7 +34,7 @@ public enum TownBuilding {
     INN_SPA_A(39, 45, 52, 19, new Inlet(19, 6, 51, Direction.SOUTH, 3, 0, 18)),
     INN_SPA_B(39, 40, 52, 19, new Inlet(19, 6, 51, Direction.SOUTH, 3, 0, 18)),
     PRIVATE_BATH(17, 18, 19, 11, new Inlet(8, 3, 18, Direction.SOUTH, 1, 0, 9)),
-    STEAM_BATH(23, 30, 29, 11, new Inlet(11, 3, 28, Direction.SOUTH, 3, 0, 10)),
+    COURTYARD_BATH(23, 30, 29, 11, new Inlet(11, 3, 28, Direction.SOUTH, 3, 0, 10)),
     FOOT_CAFE(21, 16, 17, 10, new Inlet(0, 4, 16, Direction.SOUTH, 1, 0, 15)),
     FOOT_BATH(11, 14, 10, 5, new Inlet(0, 3, 0, Direction.NORTH, 2, 0, 9)),
     SHOP_SWEETS(13, 18, 12, 6),

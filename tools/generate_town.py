@@ -53,7 +53,7 @@ CUSHIONS = ("crimson", "indigo", "mustard", "moss")
 HALL, STOREY = 6, 4
 SIDE_NAMES = {"men": "男湯", "women": "女湯"}
 # What a sign of the plain game may name: the tubs, the warm stones and the sauna. Nothing else in the towns has one. The hot spring mark is no such sign.
-SIGNS = ("一の湯", "二の湯", "三の湯", "大湯", "大浴場", "檜の湯", "大岩風呂", "泡の湯", "薬草湯", "水風呂", "座り湯", "電気風呂", "足湯", "岩盤浴", "蒸し湯")
+SIGNS = ("一の湯", "二の湯", "三の湯", "大湯", "大浴場", "檜の湯", "大岩風呂", "泡の湯", "薬草湯", "水風呂", "座り湯", "電気風呂", "足湯", "岩盤浴")
 
 PLACED = {}
 WALL_TAG = json.loads((ROOT / "src/main/resources/data/japanese_hot_springs/tags/block/bath_walls.json").read_text())["values"]
@@ -3408,10 +3408,56 @@ def private_bath():
     b.save()
 
 
-def steam_bath():
-    """A steam bath house (mushiyu): a hall with the keeper's desk, a cedar room full of steam that everybody shares in bath robes, and behind it, for men
-    and for women apart, a small tub to wash the sweat off."""
-    b = Build("steam_bath", 23, 30, 29, 92)
+def courtyard_garden(b, cx, z0, z1, top, x):
+    """The garden in the middle of a hall (tsuboniwa), from z0 to the wall behind z1 and four cells to either side of cx: a cherry tree below a shaft of
+    daylight, a bamboo that tips over a basin, a lantern among boulders, and chairs to look at it from the columns x beside it."""
+    b.box(cx - 4, 1, z0, cx + 4, 1, z1, STONE)
+    b.box(cx - 3, 1, z0 + 1, cx + 3, 1, z1, "moss_block")
+    for dx, z in ((-3, z0 + 1), (-2, z0 + 1), (-1, z0 + 1), (0, z0 + 1), (1, z0 + 1), (-1, z0 + 2), (0, z0 + 2), (1, z0 + 2), (2, z0 + 1)):
+        b.put(cx + dx, 1, z, "gravel")
+    b.box(cx - 4, 2, z1 + 1, cx + 4, top, z1 + 1, SHIKKUI)
+    b.box(cx - 4, 2, z1, cx + 4, 2, z1, MOD + "bamboo_fence", facing="north")
+    # The basin, and the bamboo that fills from it.
+    for dx, z in ((2, z0 + 2), (3, z0 + 3), (2, z0 + 4)):
+        b.put(cx + dx, 2, z, MOD + "natural_stone_bath_rim")
+    b.put(cx + 2, 2, z0 + 3, "water")
+    b.put(cx + 1, 2, z0 + 3, MOD + "shishi_odoshi", facing="east")
+    b.box(cx + 3, 2, z0 + 4, cx + 3, 3, z0 + 4, MOD + "bath_boulder", facing="west")
+    b.put(cx - 3, 2, z0 + 2, MOD + "stone_lantern")
+    b.put(cx - 2, 2, z0 + 4, MOD + "bath_boulder", facing="east")
+    b.put(cx - 3, 2, z0 + 4, "azalea")
+    b.put(cx - 3, 2, z0 + 3, "fern")
+    b.put(cx + 1, 2, z0 + 5, "fern")
+    b.put(cx + 3, 2, z0 + 1, "azalea")
+    b.put(cx - 1, 2, z0 + 3, "moss_carpet")
+    tree = z0 + 4
+    b.box(cx, 2, tree, cx, 5, tree, "cherry_wood", axis="y")
+    for dx, y, z in ((-2, 5, 0), (-1, 5, 0), (1, 5, 0), (-1, 5, -1), (0, 5, -1), (1, 5, -1), (0, 5, 1), (0, 5, -2), (2, 6, 0),
+                     (-1, 6, 0), (0, 6, 0), (1, 6, 0), (-1, 6, 1), (0, 6, -1), (0, 6, 1), (0, 7, 0)):
+        b.put(cx + dx, y, tree + z, "cherry_leaves", persistent=True)
+    for sgn, facing in ((-1, "east"), (1, "west")):
+        for z in (z0 + 1, z0 + 2, z0 + 4, z0 + 5):
+            b.put(cx + sgn * x, 2, z, MOD + "rest_chair", facing=facing)
+        b.put(cx + sgn * x, 2, z0 + 3, MOD + "andon")
+
+
+def light_shaft(b, x0, z0, x1, z1, y):
+    """Open the ceiling at layer y up to the louvre that steam_vent has set on the roof, between walls that keep the loft out of sight."""
+    louvre = min(h for h in range(y, b.h) if b.name_at((x0 + x1) // 2, h, z0 - 1) == "minecraft:dark_oak_fence" or b.name_at(x0 - 1, h, z0 - 1) == POST)
+    for h in range(y, louvre):
+        for x in range(x0 - 1, x1 + 2):
+            for z in range(z0 - 1, z1 + 2):
+                if x0 <= x <= x1 and z0 <= z <= z1:
+                    b.clear(x, h, z)
+                else:
+                    # The louvre keeps its own dark boards where it shows above the roof.
+                    b.soft(x, h, z, MOD + "sugi_planks")
+
+
+def courtyard_bath():
+    """A small bathhouse round a garden: a hall with the keeper's desk, in its middle a garden under a shaft of daylight, and behind it, for men and for
+    women apart, a tub of herbs."""
+    b = Build("courtyard_bath", 23, 30, 29, 92)
     cx, x0, x1, z0, z1 = 11, 2, 20, 4, 24
     plaster, tile = "smooth_sandstone", BARK
     b.box(x0 - 1, 1, z0 - 1, x1 + 1, 1, z1 + 1, BASE)
@@ -3424,20 +3470,6 @@ def steam_bath():
     b.box(cx - 1, 4, z0, cx + 1, 4, z0, MOD + "noren", facing="north")
     b.box(cx - 1, 5, z0, cx + 1, top, z0, MOD + "lattice_window", facing="north")
     b.box(cx - 2, 1, z0, cx + 2, 1, z0 + 3, STONE)
-    # The steam room stands in the middle of the hall, its door towards the entrance.
-    b.box(cx - 4, 2, z0 + 5, cx + 4, 5, z0 + 10, MOD + "sugi_planks")
-    b.box(cx - 3, 2, z0 + 6, cx + 3, 4, z0 + 9, AIR)
-    for y, part in ((2, "lower"), (3, "upper")):
-        b.put(cx, y, z0 + 5, "spruce_door", half=part, facing="south")
-    b.sign(cx + 1, 4, z0 + 4, "north", "蒸し湯", "spruce", wall=True)
-    sauna_shower(b, cx - 2, z0 + 4, "north")
-    b.box(cx - 3, 2, z0 + 9, cx + 3, 2, z0 + 9, MOD + "sauna_bench", facing="north")
-    for x, facing in ((cx - 3, "east"), (cx + 3, "west")):
-        b.box(x, 2, z0 + 7, x, 2, z0 + 8, MOD + "sauna_bench", facing=facing)
-    for x in (cx - 2, cx + 2):
-        b.put(x, 2, z0 + 6, MOD + "sauna_stove", facing="south")
-    b.put(cx, 4, z0 + 9, MOD + "sauna_thermometer", facing="north")
-    b.put(cx, 5, z0 + 8, "shroomlight")
     b.put(cx - 7, 2, z0 + 3, MOD + "bath_counter", facing="east")
     b.person(cx - 8, 2, z0 + 3, MOD + "banto")
     for x in range(cx + 5, x1):
@@ -3445,7 +3477,9 @@ def steam_bath():
     b.put(x1 - 1, 2, z0 + 3, "water_cauldron", level=3)
     for x in (cx - 6, cx + 6):
         b.hang(x, top, z0 + 3)
+        b.hang(x, top, z0 + 9)
     b.box(x0 + 1, 2, z0 + 12, x1 - 1, top, z0 + 12, MOD + "sugi_planks")
+    courtyard_garden(b, cx, z0 + 5, z0 + 11, top, 5)
     b.box(cx, 2, z0 + 13, cx, top, z1 - 1, plaster)
     for kind, sgn, tiles, mosaic in BATH_SIDES:
         tiles, mosaic = MOD + tiles, MOD + mosaic
@@ -3454,7 +3488,7 @@ def steam_bath():
         def X(u, sgn=sgn):
             return cx + sgn * u
 
-        # Round the steam room to the curtains.
+        # Round the garden to the curtains.
         for u in (6, 7):
             b.box(X(u), 2, z0 + 12, X(u), 3, z0 + 12, AIR)
             b.curtain(X(u), 4, z0 + 12, kind + "_")
@@ -3472,11 +3506,12 @@ def steam_bath():
             b.put(X(7), 2, z, MOD + "bath_stool", facing=OPPOSITE[inward])
         b.hang(X(4), top, z1 - 5)
         b.targets += [(X(6), 2, z0 + 13), (X(4), 2, z1 - 5)]
-    b.targets.append((cx, 2, z0 + 7))
+    b.targets += [(cx - 6, 2, z0 + 8), (cx + 6, 2, z0 + 8)]
     b.ceiling(x0, z0, x1, z1, top + 1)
     b.rafters(x0, z0, x1, z1, top + 1, "north")
     b.roof(x0 - 2, z0 - 2, x1 + 2, z1 + 2, top + 2, tile, "z", hip=5, gentle=8, plaster=plaster)
     steam_vent(b, cx - 2, z0 + 6, cx + 2, z0 + 12, tile, plaster)
+    light_shaft(b, cx - 1, z0 + 7, cx + 1, z0 + 11, top + 1)
     b.box(cx - 2, 1, 0, cx + 2, 1, z0 - 1, STONE)
     for x in (cx - 5, cx + 5):
         b.put(x, 1, 1, STONE)
@@ -3865,7 +3900,7 @@ def everything():
     spa_inn("inn_spa_a", 4, SHIKKUI, GREEN, "green", 71)
     spa_inn("inn_spa_b", 3, "smooth_sandstone", RED, "red", 72)
     private_bath()
-    steam_bath()
+    courtyard_bath()
     foot_cafe()
     shop("shop_sweets", "sweets", SHIKKUI, KAWARA, 12)
     shop("shop_gifts", "gifts", "smooth_sandstone", KAWARA, 13, True)
