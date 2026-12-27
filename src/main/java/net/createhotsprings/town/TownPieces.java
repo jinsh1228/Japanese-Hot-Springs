@@ -421,10 +421,11 @@ public final class TownPieces {
             line = tag.getCompound("line");
         }
 
-        /** Towns begun up to 0.6.234 may still name the steam bath, whose place and size the courtyard bath has taken over. */
+        /** Towns begun up to 0.6.235 may still name the steam bath or the courtyard bath, whose place and size the lounge bath has taken over. */
         static CompoundTag renamed(CompoundTag tag) {
-            if (tag.getString("Template").equals(CreateHotSprings.MOD_ID + ":town/steam_bath")) {
-                tag.putString("Template", TownBuilding.COURTYARD_BATH.template().toString());
+            var name = tag.getString("Template");
+            if (name.equals(CreateHotSprings.MOD_ID + ":town/steam_bath") || name.equals(CreateHotSprings.MOD_ID + ":town/courtyard_bath")) {
+                tag.putString("Template", TownBuilding.LOUNGE_BATH.template().toString());
             }
             return tag;
         }

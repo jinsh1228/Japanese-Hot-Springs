@@ -890,7 +890,7 @@ public final class TownPlanner {
         }
         raise(INN_GRAND_A, .4, false);
         raise(FOOT_BATH, .12, false);
-        raise(COURTYARD_BATH, .3, true);
+        raise(LOUNGE_BATH, .3, true);
         raise(INN_GRAND_B, .65, false);
         raise(INN_GARDEN_B, .8, true);
         raise(SHRINE, .1, true);
@@ -916,7 +916,7 @@ public final class TownPlanner {
         }
         // Fill the gaps that are left with houses that fit them.
         // Every other one has a bath of its own.
-        TownBuilding[] small = {SHOP_SWEETS, PRIVATE_BATH, INN_STREET_A, FOOT_CAFE, SHOP_GIFTS, INN_SPA_B, COURTYARD_BATH, SHOP_NOODLES, FOOT_BATH, INN_STREET_B};
+        TownBuilding[] small = {SHOP_SWEETS, PRIVATE_BATH, INN_STREET_A, FOOT_CAFE, SHOP_GIFTS, INN_SPA_B, LOUNGE_BATH, SHOP_NOODLES, FOOT_BATH, INN_STREET_B};
         int misses = 0;
         for (int i = random.nextInt(small.length); lots.size() < MAX_LOTS && misses < small.length; i++) {
             misses = raise(small[i % small.length], .15 + random.nextDouble() * .75, random.nextBoolean()) ? 0 : misses + 1;
