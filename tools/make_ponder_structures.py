@@ -862,6 +862,11 @@ def town_outlets():
             s.block(x, height, z, HS + "sloped_flume", facing="north", open_back="true", open_front="true")
         else:
             s.block(x, height, z, HS + "flume", facing="north", open_back="true", open_front="true", branch="1")
+    for x in (3, 5):
+        for y in range(1, 5):
+            s.block(x, y, 8, HS + "namako_wall")
+    for x in range(3, 6):
+        s.block(x, 5, 8, HS + "shikkui")
     for x in (1, 3):
         s.block(x, 3, 5, HS + "hinoki_slab", type="bottom")
     s.block(2, 3, 5, HS + "hinoki_masu", facing="north")

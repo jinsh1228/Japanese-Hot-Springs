@@ -133,6 +133,7 @@
   "japanese_hot_springs.ponder.town_outlets.text_1": "同じ源泉を引く湯船には、奥の木樋を左右に分けて湯を送ります。泉質の違う湯は別の樋へ通します。",
   "japanese_hot_springs.ponder.town_outlets.text_2": "湯船の縁に檜の湯枡を据え、左右に低い板を添えます。背面に斜め湯どいをつなぎ、正面の切り欠きを空けます。",
   "japanese_hot_springs.ponder.town_outlets.text_3": "丸太の湯口は柱に載せます。溝の先から湯船に湯が流れ落ちます。どちらも容量は500 mB、注ぐ量は毎tick最大16 mBです。",
+  "japanese_hot_springs.ponder.town_outlets.text_4": "分岐の手前の平らな湯どいに、配管の埋め込み枠を付けます。周りと同じ壁材をはめると、湯の通り道を残して上の隙間がふさがります。",
   "japanese_hot_springs.ponder.rock_outlet.header": "岩から湯を注ぐ",
   "japanese_hot_springs.ponder.rock_outlet.text_1": "岩の湯口は露天風呂の縁に置きます。湯は平たい岩の上を伝い、割れ目と同じ幅のまま流れ落ちます。",
   "japanese_hot_springs.ponder.rock_outlet.text_2": "背面の穴に湯どいをつなげます。ほかのMODは要りません。500 mBまで貯め、1 tickに最大16 mBを注ぎます。",

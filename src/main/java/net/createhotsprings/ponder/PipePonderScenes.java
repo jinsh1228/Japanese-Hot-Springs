@@ -130,10 +130,19 @@ public final class PipePonderScenes {
         scene.markAsFinished();
     }
 
+    private static void frame(CreateSceneBuilder scene, SceneBuildingUtil util, BlockPos pos, Block wall) {
+        scene.overlay().showControls(util.vector().topOf(pos), Pointing.DOWN, 35).rightClick().withItem(new ItemStack(EmbeddedPipes.FRAME.get()));
+        scene.world().modifyBlock(pos, state -> state.setValue(ChannelBlock.FRAMED, true), false);
+        scene.idle(45);
+        scene.overlay().showControls(util.vector().topOf(pos), Pointing.DOWN, 35).rightClick().withItem(new ItemStack(wall));
+        scene.world().modifyBlockEntity(pos, ChannelEntity.class, part -> part.line(wall.defaultBlockState(), new ItemStack(wall)));
+    }
+
     public static void townOutlets(SceneBuilder builder, SceneBuildingUtil util) {
         var scene = new CreateSceneBuilder(builder);
         var box = new BlockPos(2, 3, 5);
         var log = new BlockPos(6, 4, 5);
+        var inlet = new BlockPos(4, 4, 8);
         scene.title("town_outlets", "Two baths from one spring");
         scene.configureBasePlate(0, 0, 9);
         scene.scaleSceneView(.78f);
@@ -152,7 +161,7 @@ public final class PipePonderScenes {
         scene.world().showSection(util.select().fromTo(2, 1, 6, 6, 4, 6), Direction.NORTH);
         scene.world().showSection(util.select().fromTo(1, 3, 5, 6, 4, 5), Direction.DOWN);
         scene.idle(15);
-        scene.world().modifyBlockEntity(new BlockPos(4, 4, 8), ChannelEntity.class, part -> part.preview(318, 80, 0, -1, -1, 0));
+        scene.world().modifyBlockEntity(inlet, ChannelEntity.class, part -> part.preview(318, 80, 0, -1, -1, 0));
         for (int x = 2; x <= 6; x++) {
             boolean split = x == 4;
             int grade = 1 + Math.abs(4 - x);
@@ -168,6 +177,12 @@ public final class PipePonderScenes {
         scene.idle(120);
         scene.overlay().showText(110).text("Rest the Hollow Log Spout on a post. Water flows over the end of the groove into the bath. Both outlets hold 500 mB and pour up to 16 mB per tick.")
             .pointAt(util.vector().of(log.getX() + .5, log.getY() + NozzleBlock.Kind.LOG.waterY(), log.getZ())).placeNearTarget().attachKeyFrame();
+        scene.idle(120);
+        frame(scene, util, inlet, net.createhotsprings.registry.HSDecor.get("namako_wall"));
+        scene.idle(40);
+        scene.world().showSection(util.select().fromTo(3, 5, 8, 5, 5, 8), Direction.DOWN);
+        scene.overlay().showText(110).text("Fit a Pipe Frame to the flat flume just before the split. Add a matching wall block to close the gap above the water.")
+            .pointAt(util.vector().centerOf(inlet)).placeNearTarget().attachKeyFrame();
         scene.idle(120);
         scene.markAsFinished();
     }
@@ -206,12 +221,7 @@ public final class PipePonderScenes {
         var behind = rock.south();
         scene.world().showSection(util.select().fromTo(2, 1, 6, 2, 3, 6), Direction.DOWN);
         scene.world().showSection(util.select().fromTo(4, 1, 6, 4, 3, 6), Direction.DOWN);
-        scene.overlay().showControls(util.vector().topOf(behind), Pointing.DOWN, 35).rightClick().withItem(new ItemStack(EmbeddedPipes.FRAME.get()));
-        scene.world().modifyBlock(behind, state -> state.setValue(ChannelBlock.FRAMED, true), false);
-        scene.idle(45);
-        scene.overlay().showControls(util.vector().topOf(behind), Pointing.DOWN, 35).rightClick().withItem(new ItemStack(Blocks.MOSSY_COBBLESTONE));
-        scene.world().modifyBlockEntity(behind, ChannelEntity.class,
-            part -> part.line(Blocks.MOSSY_COBBLESTONE.defaultBlockState(), new ItemStack(Blocks.MOSSY_COBBLESTONE)));
+        frame(scene, util, behind, Blocks.MOSSY_COBBLESTONE);
         scene.overlay().showText(110).text("Fit a Pipe Frame to a flat flume, then add a solid block. Only the gap above the channel closes. Sneak and use an empty hand to remove each part.")
             .pointAt(util.vector().topOf(behind)).placeNearTarget().attachKeyFrame();
         scene.idle(120);

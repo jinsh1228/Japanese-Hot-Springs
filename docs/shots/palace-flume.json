@@ -1,0 +1,22 @@
+{
+  "language": "ja_jp",
+  "clouds": false,
+  "seed": 12345,
+  "setup": [
+    "gamemode spectator @a",
+    "tp @a 100 -35 50",
+    "time set 3000",
+    "forceload add 64 0 138 74",
+    "place template japanese_hot_springs:town/spa_palace 64 -62 0"
+  ],
+  "setupWait": 200,
+  "springs": [
+    {"block": [64, 50], "archetype": "chloride", "celsius": 68, "seed": 3, "yield": 5}
+  ],
+  "spills": [
+    {"spout": [64, -57, 50], "celsius": 37, "amount": 80}
+  ],
+  "shots": [
+    {"name": "spa-palace-inlet", "camera": [71.16, -58.48, 51.84, -146, 18], "wait": 220, "output": "docs/images/spa-palace-inlet.png", "width": 1152, "openWait": 3, "commandWait": 12}
+  ]
+}

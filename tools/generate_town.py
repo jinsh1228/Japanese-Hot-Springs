@@ -317,12 +317,12 @@ class Build:
                     self.put(u - dx, y, v - dz, POST, axis="x" if rx else "z")
         self.put(x, y, z, MASU, facing=facing)
 
-    def water(self, paths, ends, lowest=None, posts=None, spring=0, mouths=None):
+    def water(self, paths, ends, lowest=None, posts=None, spring=0, mouths=None, wall_z=None):
         """Lay the troughs from the inlet to every bath. Each path is a list of corner points; paths may share their beginning, and
         the branches then divide the water. ends gives the height of each last trough, which pours into its bath. Heights are worked out
         upstream from there: a slope or a short fall before more than eight level troughs, as the water needs. lowest maps cells to the least
         height that leaves room to pass beneath. posts can specify the columns to support. The first cell is the inlet of the spring.
-        mouths replaces the last trough of each path with a back-fed outlet where specified."""
+        mouths replaces the last trough of each path with a back-fed outlet where specified. At wall_z the troughs pass through the rear wall."""
         lowest = lowest or {}
         mouths = mouths or [None] * len(paths)
         assert len(paths) == len(ends) == len(mouths)
@@ -437,7 +437,7 @@ class Build:
                 falls = 1
             source = way(c, parent[c]) if c in parent else self.edge(c)
             self.flume(c[0], level[c], c[1], facing, falls, c in slopes, source, {way(c, child) for child in below},
-                       in_wall=not falls and any(child in tips for child in below))
+                       in_wall=not falls and (c[1] == wall_z or any(child in tips for child in below)))
         if posts is None:
             posts = [c for i, c in enumerate(order) if i % 5 == 2 or len(children.get(c, [])) > 1]
         for x, z in posts:
@@ -2075,7 +2075,7 @@ def public_flumes(b, cx, wall, start, end, single=None):
         if single:
             paths.append([(cx + 2, back), (cx + 2, row), (cx + side * single, row), (cx + side * single, wall - 1)])
             mouths.append(ROCK_OUTLET)
-    b.water(paths, [2] * len(paths), {(cx, row): low[cx, row] + 2}, mouths=mouths)
+    b.water(paths, [2] * len(paths), {(cx, row): low[cx, row] + 2}, mouths=mouths, wall_z=wall)
 
 
 def public_bath(name, tile, plaster, seed):
@@ -2637,7 +2637,7 @@ def grand_bath():
         b.put(cx + side * 15, 2, 35, POST, axis="y")
         b.put(cx + side * 15, 2, 34, "dark_oak_stairs", facing="south", half="top")
         b.water([[(edge, 37), (cx + side * u, 37), (cx + side * u, z)] for u, z in ((15, 34), (11, 35), (6, 35))],
-                [3, 3, 2], mouths=[LOG_SPOUT, MASU, MASU])
+                [3, 3, 2], mouths=[LOG_SPOUT, MASU, MASU], wall_z=36)
     low = b.water([[(cx, 54), (cx, 52), (cx + side * 2, 52), (cx + side * 2, 50)] for side in (-1, 1)], [2, 2], spring=1, mouths=[MASU] * 2)
     b.water([[(cx + 2, 54), (cx + 2, 53), (cx + side * 13, 53), (cx + side * 13, 50)] for side in (-1, 1)], [2, 2],
             {(cx, 53): low[cx, 53] + 2}, spring=2, mouths=[ROCK_OUTLET] * 2)
@@ -3361,7 +3361,7 @@ def spa_palace():
         b.box(x, 2, tubs, x, high + 1, tubs, POST, axis="y")
         b.put(x, 3, tubs - 1, "dark_oak_stairs", facing="south", half="top")
         b.water([[(edge, outer + 1), (cx + side * u, outer + 1), (cx + side * u, z)] for u, z in ((29, tubs - 1), (22, tubs), (15, tubs))],
-                [4, 3, 2], mouths=[LOG_SPOUT, MASU, MASU])
+                [4, 3, 2], mouths=[LOG_SPOUT, MASU, MASU], wall_z=outer)
     garden_outlets(b, cx, last, 6, 16, 1)
     for x, text in ((cx - 19, "大岩風呂"), (cx - 4, "檜の湯"), (cx + 4, "檜の湯"), (cx + 19, "大岩風呂")):
         b.sign(x, 3, last - 1, "north", text, "spruce", wall=True)

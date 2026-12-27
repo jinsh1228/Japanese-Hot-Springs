@@ -1,0 +1,41 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "clouds": false,
+  "seed": 12345,
+  "setup": [
+    "gamemode spectator @a",
+    "tp @a 21 -39 28",
+    "time set 3000",
+    "forceload add 0 0 47 39",
+    "place template japanese_hot_springs:town/public_bath_a 0 -62 0"
+  ],
+  "setupWait": 170,
+  "springs": [
+    {"block": [7, 34], "archetype": "chloride", "celsius": 68, "seed": 3, "yield": 5},
+    {"block": [21, 34], "archetype": "chloride", "celsius": 68, "seed": 3, "yield": 5},
+    {"block": [35, 34], "archetype": "chloride", "celsius": 68, "seed": 3, "yield": 5}
+  ],
+  "baths": [
+    {"spout": [7, -61, 34], "celsius": 38, "amount": 18000},
+    {"spout": [11, -61, 34], "celsius": 38, "amount": 18000},
+    {"spout": [15, -61, 34], "celsius": 38, "amount": 18000},
+    {"spout": [21, -61, 34], "celsius": 38, "amount": 22000},
+    {"spout": [25, -61, 34], "celsius": 38, "amount": 22000},
+    {"spout": [31, -61, 34], "celsius": 38, "amount": 18000},
+    {"spout": [35, -61, 34], "celsius": 38, "amount": 18000},
+    {"spout": [39, -61, 34], "celsius": 38, "amount": 18000}
+  ],
+  "spills": [
+    {"spout": [25, -57, 39], "celsius": 39, "amount": 80},
+    {"spout": [23, -59, 39], "celsius": 39, "amount": 80}
+  ],
+  "shots": [
+    {"name": "hill-tubs", "camera": [8, -58.1, 25, -34, 16], "wait": 220, "width": 1152, "openWait": 3, "commandWait": 12, "output": "docs/images/hill-tubs.png"},
+    {"name": "shared-inlet", "camera": [13.5, -60.23, 31.92, 0, 15], "wait": 30, "width": 1152, "openWait": 3, "commandWait": 12, "output": "docs/images/shared-inlet.png"},
+    {"name": "shared-tubs", "camera": [11.2, -60.02, 30.35, -25, 16], "wait": 30, "width": 1152, "openWait": 3, "commandWait": 12, "output": "docs/images/shared-tubs.png"},
+    {"name": "shared-rear", "camera": [12.85, -60, 37.3, -161, 20], "wait": 30, "width": 1152, "openWait": 3, "commandWait": 12, "output": "docs/images/shared-rear.png"},
+    {"name": "ponder-town-outlets", "ponder": {"id": "japanese_hot_springs:hinoki_masu", "time": 306}, "openWait": 40, "wait": 40, "width": 850, "output": "docs/images/ponder-town-outlets.png"},
+    {"name": "ponder-town-inlet", "ponder": {"id": "japanese_hot_springs:hinoki_masu", "time": 474}, "openWait": 40, "wait": 40, "width": 850, "output": "docs/images/ponder-town-inlet.png"}
+  ]
+}

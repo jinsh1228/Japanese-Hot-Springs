@@ -242,9 +242,11 @@ Createのパイプで送った湯を注ぎます。**Createが入っていない
 | --- | --- |
 | ![木口と湯の流れ](images/log-spout-close.png) | ![丸太の湯口から屋外の檜風呂へ落ちる湯](images/open-log.png) |
 
-Createを入れているときは、どちらの湯口からもPonderで、一本の湯どいを分けて二つの湯船に注ぐ手順を見られます。
+Createを入れているときは、どちらの湯口からもPonderで、一本の湯どいを分けて二つの湯船に注ぐ手順を見られます。最後に分岐の手前で湯どいを壁に埋めます。
 
 ![右の湯枡と左の丸太の湯口に同じ源泉から湯を送るPonder](images/ponder-town-outlets.png)
+
+![分岐の手前で湯どいに埋め込み枠となまこ壁を付けたところ](images/ponder-town-inlet.png)
 
 #### 岩の湯口
 
