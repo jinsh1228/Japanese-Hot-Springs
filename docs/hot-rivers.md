@@ -253,6 +253,7 @@ GameTest `PoolOutletGameTests` で、自分で作る川について次を確か�
 | `aPoolRunsOutWhereItsShoreIsDug` | 縁を掘ると湯船が満水のまま川が流れ、段差の先へ続くこと。湯温と成分が同じこと。保存して読み込んでも流れ続け、ふさぐと涸れること |
 | `aTrenchLeadsTheWaterToWhereTheRiverBegins` | ふさがった溝は湯船になり、先を開けるとそこから川になり、せき止めると湯船に戻ること |
 | `aPoolRunsThroughAHoleInItsBed` | 底の穴から洞窟へ落ちて流れること。湧出口を壊すと残らず消えること |
+| `ordinaryWaterIsLostInThePool` | 湯船に普通の水を置いても、湯船の形と湯量が変わらず、湯が流れ出さないこと。描かない範囲が湯の中だけであること |
 | `anyBlockInTheShoreHoldsTheWater` | 縁をガラスに替えても湯が保たれること |
 
 ## 生成の数値

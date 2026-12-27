@@ -1179,6 +1179,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     public void onLoad() {
         super.onLoad();
         light();
+        cover();
         if (level instanceof ServerLevel server && awaitsWater()) {
             FarVents.await(server, worldPosition);
         }
@@ -2431,6 +2432,39 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         ventShownFlow = tag.getDouble("vent_flow");
         ventKelvin = tag.getDouble("vent_kelvin");
         conditions = null;
+        cover();
+    }
+
+    /** What was last told to {@link PoolCover}: the shape, and the block in which the surface of the water lies. */
+    private BathShape coverShape = BathShape.NONE;
+    private int coverTop;
+
+    /** Tells the client which cells lie under the water of this pool. */
+    private void cover() {
+        if (level == null || !level.isClientSide || !vent() || !PoolCover.shown.test(level)) {
+            return;
+        }
+        var next = shape.whole() && !water.isEmpty() ? shape : BathShape.NONE;
+        int top = next == BathShape.NONE ? 0 : (int) Math.ceil(next.surface(water.amount()) - 1e-3) - 1;
+        if (next == coverShape && top == coverTop) {
+            return;
+        }
+        coverShape = next;
+        coverTop = top;
+        if (next == BathShape.NONE) {
+            PoolCover.hide(level, worldPosition);
+        } else {
+            PoolCover.show(level, worldPosition, next, top);
+        }
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        if (coverShape != BathShape.NONE) {
+            coverShape = BathShape.NONE;
+            PoolCover.hide(level, worldPosition);
+        }
     }
 
     /** A spring vent's trickle in mB per tick and the temperature it keeps the pool at, as clients last heard them (for the goggles). */

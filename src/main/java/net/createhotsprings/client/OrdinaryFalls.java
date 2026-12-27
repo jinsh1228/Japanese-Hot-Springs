@@ -12,6 +12,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
+import net.createhotsprings.bath.PoolCover;
 import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.river.FallFan;
 import net.createhotsprings.river.HotStreamBlock;
@@ -149,7 +150,7 @@ public final class OrdinaryFalls {
 
     /** To be asked for every block of water while a mesh is built: whether a fall is drawn in its place. */
     public static boolean replace(BlockAndTintGetter level, BlockPos pos, BlockState state) {
-        if (!shaped(state)) {
+        if (!shaped(state) || PoolCover.covers(pos)) {
             return false;
         }
         if (!falling(state)) {
@@ -186,7 +187,7 @@ public final class OrdinaryFalls {
                 var pos = new BlockPos(origin.getX() + fall.x(), fall.surface(), origin.getZ() + fall.z());
                 if (step(fall)) {
                     StreamFall.pool(level, pose, out, origin, pos.getX(), pos.getZ(), fall, 0xFF000000 | color(level, pos), true);
-                } else {
+                } else if (!PoolCover.covers(pos)) {
                     flat(level, pose, out, pos, fall.surface() + 1 - origin.getY());
                 }
             }
@@ -226,7 +227,7 @@ public final class OrdinaryFalls {
 
     /** @param before the fall that was there when it was last looked at, or null */
     private static Water measure(ClientLevel level, BlockPos top, Water before) {
-        if (!level.hasChunkAt(top)) {
+        if (!level.hasChunkAt(top) || PoolCover.covers(top)) {
             return null;
         }
         var cursor = new BlockPos.MutableBlockPos();
@@ -235,7 +236,8 @@ public final class OrdinaryFalls {
             return spilling(level, top);
         }
         int bottom = top.getY() - 1;
-        while (falling(level.getBlockState(cursor.set(top.getX(), bottom, top.getZ())))) {
+        // In the water of a pool it is no longer to be seen.
+        while (falling(level.getBlockState(cursor.set(top.getX(), bottom, top.getZ()))) && !PoolCover.covers(cursor)) {
             bottom--;
         }
         boolean none = bottom == top.getY() - 1;
