@@ -1,0 +1,109 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "setup": [
+    "fill -20 -61 -1 20 -61 24 japanese_hot_springs:hexagon_tile",
+    "fill -20 -60 -1 20 -55 -1 japanese_hot_springs:mosaic_tile",
+    "fill -20 -57 -1 20 -55 -1 japanese_hot_springs:shikkui",
+    "fill -20 -60 24 20 -55 24 japanese_hot_springs:shikkui",
+    "fill -20 -60 24 20 -60 24 japanese_hot_springs:hinoki_planks",
+    "fill -20 -60 0 -20 -55 23 japanese_hot_springs:hinoki_planks",
+    "fill 20 -60 0 20 -55 23 japanese_hot_springs:hinoki_planks",
+    "fill -20 -54 -1 20 -54 24 minecraft:spruce_planks",
+    "fill -8 -60 8 8 -60 19 japanese_hot_springs:mikage_bath_rim",
+    "fill -7 -61 9 7 -61 18 japanese_hot_springs:green_mosaic_tile",
+    "fill -7 -60 9 7 -60 18 minecraft:air",
+    "setblock -8 -60 13 japanese_hot_springs:bath_spout[facing=east]",
+    "fill -12 -59 0 11 -59 0 japanese_hot_springs:wash_mirror[facing=south]",
+    "fill -12 -60 0 11 -60 0 japanese_hot_springs:wash_faucet[facing=south]",
+    "setblock -15 -58 0 japanese_hot_springs:red_chochin[facing=south,mount=wall]",
+    "setblock -6 -58 0 japanese_hot_springs:red_chochin[facing=south,mount=wall]",
+    "setblock 0 -58 0 japanese_hot_springs:red_chochin[facing=south,mount=wall]",
+    "setblock 6 -58 0 japanese_hot_springs:red_chochin[facing=south,mount=wall]",
+    "setblock 15 -58 0 japanese_hot_springs:red_chochin[facing=south,mount=wall]",
+    "setblock -10 -58 23 japanese_hot_springs:red_chochin[facing=north,mount=wall]",
+    "setblock 0 -58 23 japanese_hot_springs:red_chochin[facing=north,mount=wall]",
+    "setblock 10 -58 23 japanese_hot_springs:red_chochin[facing=north,mount=wall]",
+    "setblock -12 -55 6 minecraft:lantern[hanging=true]",
+    "setblock -4 -55 6 minecraft:lantern[hanging=true]",
+    "setblock 4 -55 6 minecraft:lantern[hanging=true]",
+    "setblock 12 -55 6 minecraft:lantern[hanging=true]",
+    "setblock -12 -55 15 minecraft:lantern[hanging=true]",
+    "setblock -4 -55 15 minecraft:lantern[hanging=true]",
+    "setblock 4 -55 15 minecraft:lantern[hanging=true]",
+    "setblock 12 -55 15 minecraft:lantern[hanging=true]",
+    "time set 6000"
+  ],
+  "springs": [
+    {
+      "block": [
+        -8,
+        13
+      ],
+      "archetype": "iron",
+      "celsius": 68,
+      "yield": 5,
+      "seed": 3
+    }
+  ],
+  "setupWait": 80,
+  "baths": [
+    {
+      "spout": [
+        -8,
+        -60,
+        13
+      ],
+      "celsius": 45,
+      "cloud": {
+        "mineral": "iron",
+        "count": 5
+      },
+      "amount": 150000,
+      "analyzed": true
+    }
+  ],
+  "shots": [
+    {
+      "name": "wash-mirror-row",
+      "shaderPack": "Ray-0.1.0a0-5527c06-nightly.zip",
+      "camera": [
+        -14.0,
+        -60,
+        3.5,
+        -108,
+        4
+      ],
+      "wait": 80,
+      "measure": 60,
+      "output": "docs/images/wash-mirror-row.png",
+      "width": 1120
+    },
+    {
+      "name": "wash-mirror-across",
+      "shaderPack": "Ray-0.1.0a0-5527c06-nightly.zip",
+      "camera": [
+        0.5,
+        -60,
+        15.0,
+        180,
+        3
+      ],
+      "wait": 60,
+      "measure": 60
+    },
+    {
+      "name": "wash-mirror-row-yukemuri",
+      "shaderPack": "Yukemuri-JHS.zip",
+      "camera": [
+        -14.0,
+        -60,
+        3.5,
+        -108,
+        4
+      ],
+      "wait": 80,
+      "measure": 60
+    }
+  ]
+}

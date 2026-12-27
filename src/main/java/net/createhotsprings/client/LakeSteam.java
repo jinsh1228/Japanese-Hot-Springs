@@ -1,6 +1,7 @@
 package net.createhotsprings.client;
 
 import java.io.IOException;
+import java.util.List;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
@@ -143,7 +144,7 @@ final class LakeSteam {
     }
 
     static void draw(BathSpoutBlockEntity pool, double surface, float partial, PoseStack pose, Camera viewCamera, VertexConsumer reflection,
-            FrustumIntersection clip, MirrorDew dew) {
+            FrustumIntersection clip, List<MirrorDew> dews) {
         float steamDensity = SteamLook.density();
         if (steamDensity <= 0f) {
             return;
@@ -253,12 +254,16 @@ final class LakeSteam {
                 if (opacity < 1f) {
                     continue;
                 }
-                if (dew != null) {
+                if (dews != null && !dews.isEmpty()) {
                     double px = origin.getX() + (double) cx;
                     double py = origin.getY() + (double) cy;
                     double pz = origin.getZ() + (double) cz;
-                    if (dew.near(px, py, pz)) {
-                        dew.puff(px, py, pz, span, height, opacity / 255f);
+                    float strength = opacity / 255f;
+                    for (int k = 0; k < dews.size(); k++) {
+                        var dew = dews.get(k);
+                        if (dew.near(px, py, pz)) {
+                            dew.puff(px, py, pz, span, height, strength);
+                        }
                     }
                 }
                 double rx = cx + origin.getX() - camera.x;

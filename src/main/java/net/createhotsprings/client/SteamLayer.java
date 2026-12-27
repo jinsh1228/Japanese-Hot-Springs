@@ -138,29 +138,46 @@ final class SteamLayer {
         return Vapour.buffer(BUFFER, submerged);
     }
 
-    static void reflect(VertexConsumer out, Camera camera, FrustumIntersection clip, float partial, MirrorDew dew) {
+    static void sampleDew(List<MirrorDew> dews, float partial) {
+        float density = SteamLook.density();
+        if (density <= 0f || dews.isEmpty() || PARTICLES.isEmpty()) {
+            return;
+        }
+        for (var particle : PARTICLES) {
+            double x = particle.renderX(partial);
+            double y = particle.renderY(partial);
+            double z = particle.renderZ(partial);
+            float radius = -1f;
+            float strength = 0f;
+            for (int i = 0; i < dews.size(); i++) {
+                var dew = dews.get(i);
+                if (dew.near(x, y, z)) {
+                    if (radius < 0f) {
+                        radius = particle.getQuadSize(partial);
+                        strength = particle.moisture(partial, 1) * density;
+                    }
+                    dew.puff(x, y, z, radius, radius, strength);
+                }
+            }
+        }
+    }
+
+    static void reflect(VertexConsumer out, Camera camera, FrustumIntersection clip, float partial) {
         float density = SteamLook.density();
         if (density <= 0f) {
             return;
         }
         double range = 96.0 * SteamLook.range();
+        double rangeSqr = range * range;
         var eye = camera.getPosition();
         for (var particle : PARTICLES) {
-            boolean visible = particle.visible(true);
-            if (!visible && dew == null) {
+            if (!particle.visible(true)) {
                 continue;
             }
-            double x = particle.renderX(partial);
-            double y = particle.renderY(partial);
-            double z = particle.renderZ(partial);
-            if (dew != null && dew.near(x, y, z)) {
-                float radius = particle.getQuadSize(partial);
-                dew.puff(x, y, z, radius, radius, particle.moisture(partial, 1) * density);
-            }
-            x -= eye.x;
-            y -= eye.y;
-            z -= eye.z;
-            if (visible && x * x + y * y + z * z <= range * range && clip.testSphere((float) x, (float) y, (float) z, particle.cullRadius())) {
+            double x = particle.renderX(partial) - eye.x;
+            double y = particle.renderY(partial) - eye.y;
+            double z = particle.renderZ(partial) - eye.z;
+            if (x * x + y * y + z * z <= rangeSqr && clip.testSphere((float) x, (float) y, (float) z, particle.cullRadius())) {
                 particle.soft = true;
                 particle.render(out, camera, partial);
             }

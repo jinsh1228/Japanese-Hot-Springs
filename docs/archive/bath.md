@@ -1,5 +1,18 @@
 # 浴槽と入浴の検証と経緯
 
+## 0.6.255　Rayの鏡の軽量化と広い浴場での遠距離描画（2026-12-28）
+
+基点は `3b17545a`。[Rayの鏡](../flumes.md#ray)と[広い浴場の鏡の撮影手順](../shots/mirror-row.json)。
+
+- 0.6.254でGeForce RTX 3080（1280×720、Sodium 0.8.15、Iris 1.8.14-beta.1、通常版Ray）を用いてA/B実測したところ、重さの原因は2点だった。第1に、`RayWater` が `gbuffers_translucent.fsh`（`GBUF_WATER`）へ `gatherSurfaceLights(..., SL_BLOCK_FORWARD_ENTITY, SL_HAND | SL_BLOCK_SPECULAR_TRACED)` を差し込んだ結果、巨大なボクセルレイトレース（`traceVisibility`）が半透明パス全体へ展開され、鏡が1枚も映っていない水面越し（`ab-far`、15ブロック先）でも鏡OFFの13.7 msから22.7 msへ+9.0 ms悪化していた。鏡が画面を占める正面（`ab-closeup`）では10.6 msから17.3 msへ+6.7 ms（うち鏡描画GPU時間6.60 ms）。第2に、鏡を1枚ずつ固定240×200で描き、8ブロック以内・最大6枚に制限していたため、24枚並ぶ広い浴場では7枚目以降が急に通常の板へ戻り、15ブロック先からは1枚も映らなかった。
+- `RayWater` の鏡シェーダーから `gatherSurfaceLights`（`traceVisibility` の展開）を除き、1タップの `sampleShadowVolume`、ライトビン上位光源に対する最大8歩の粗い遮蔽チェック（始点セルと光源セル自身の自己遮蔽を除外）による `forwardEntityLightUnshadowed` と `blockSpecularSample`、トレースなしの手持ち光源（`handLightAt`）、1タップの `sampleFloodRaw` 散乱光へ置き換えた。間接光のみの陰が沈みすぎないよう、直接光と照り返しがない画素は `sampleFloodfill * 0.8` を下限とした。`gbuffers_translucent.vsh` で `mc_midTexCoord` から鏡ごとの `tileMid`・`tileHalf` を渡し、共通テクスチャ内でも縁・ぼかし・水滴屈折が鏡単位で閉じるようにした。
+- `WashMirrors` で同じ向き・同一平面に並ぶ鏡をクラスタ（近い順に最大12組）にまとめ、オフスクリーン撮影と描画コールをクラスタ単位に集約した。解像度は画面上の見かけの大きさに合わせて `32..640 × 32..200` で動的に決め、至近距離（1.3ブロック未満）は1枚単位の高解像度を保つ。描画距離は56ブロック（48〜56ブロックでフェード、奥行き64ブロック、距離符号化スケール512）へ広げ、6ブロック以遠は不透明ブロック5点DDA（`MirrorRoom.occluded`）で壁裏の鏡を省いた。結露・水滴は専用の `mirror_film` パスへ分離して乾燥した鏡では省略し、湯気粒子の結露サンプリング（`SteamLayer.sampleDew`）は5 tickに1回・16ブロック以内へ分離した。
+- `MirrorRoom` の地形メッシュを8³から16³（チャンクセクション単位）へ広げ、水平56・上下24ブロックまで対応した。セクション直読みと近傍6セクション参照で埋没面を省き、1フレームあたり最大4セクション・2 msの構築上限とチャンク単位の鏡キャッシュを入れた。`mirror_view.fsh` は遠景クラスタ（高さ64未満）で8タップSSAOを省く。
+- 実測（RTX 3080、1280×720、通常版Ray、各60フレーム平均）は、浴槽方向・鏡0枚（`ab-away`）が14.9→11.6 ms（鏡OFF 11.6 ms）、正面0.65m・3枚（`ab-closeup`）が17.3→11.1 ms（鏡OFF 10.6 ms）、正面1.65m・5枚（`ab-close`）が15.3→10.9 ms（鏡OFF 10.7 ms）、斜め・24枚（`ab-oblique`）が12.7 ms（6枚切断）→11.3 ms（24枚すべて描画、鏡OFF 11.2 ms）、15m遠景・浴槽越し24枚（`ab-far`）が22.7 ms（0枚）→15.0 ms（24枚すべて描画、鏡OFF 13.7 ms）。温泉対応版（`Yukemuri-JHS.zip`）の24枚斜め撮影も11.4 ms。
+- 関連の撮影手順（`wash-mirror.json`・`mirror-hall.json`・`mirror-dew.json`・`mirror-row.json`）を通常版Rayと温泉対応版で撮り直し、昼夜・斜め・24枚並び・湯気の遮蔽・局所結露・水滴アニメ・換気・装備・本棚遮蔽・シェーダーOFFを確認した。両パックで `LIGHT_SHADOWS`・`LIGHT_SPECULAR`・`FLOODFILL`・`HAND_LIGHT`・`WATER_LIGHT_REFRACTION_SUN` を無効かつ `TRANSLUCENT_BLOCK_MATERIAL=0` にした構成でもコンパイル・リンクと描画が通ることを確認した。
+- なお検証中に、外部パック `Yukemuri-JHS.zip` 側の `light_table_data.glsl` で提灯・行灯類が `LT_LANTERN` かつ `LANTERN_SOURCE_RADIUS`（0.15）と異なる半径を持つため、`lightEmissionGate` で直接光が0になる仕様を確認した（本MODのコードでは外部パック側の光源表を書き換えず、間接光下限で鏡内の極端な暗転のみ抑えた）。
+- ビルドとGameTest（Createあり471件、なし447件）が通った。Ponderの場面・構造・言語データに変更なし。マルチプレイと別GPUでの計測は未確認。
+
 ## 0.6.253　湯気の当たる所にできる鏡の曇りと水滴（2026-12-28）
 
 基点は `7a77dc97`。[洗い場の鏡](../flumes.md#ray)と[結露の撮影手順](../shots/mirror-dew.json)。

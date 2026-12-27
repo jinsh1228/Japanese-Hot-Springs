@@ -22,16 +22,18 @@ final class MirrorDew {
     private long sampled = Long.MIN_VALUE;
     private MirrorRoom.Mirror mirror;
     private Vec3 front;
+    private float peak;
 
     MirrorDew(BlockPos pos, Direction facing) {
         air = pos.relative(facing);
         seed = (int) Mth.getSeed(pos);
     }
 
-    MirrorDew sample(MirrorRoom.Mirror pane, long now) {
-        if (now >= sampled && now < sampled + STEP) {
-            return null;
-        }
+    boolean due(long now) {
+        return now < sampled || now >= sampled + STEP;
+    }
+
+    MirrorDew begin(MirrorRoom.Mirror pane) {
         mirror = pane;
         if (front == null) {
             front = pane.centre().add(pane.normal().scale(.01));
@@ -73,7 +75,7 @@ final class MirrorDew {
         }
     }
 
-    void apply(ShaderInstance shader, long now, float partial) {
+    float prepare(long now, float partial) {
         if (mirror != null) {
             float room = IndoorSteam.mirrorDensity(air) * SteamLook.density();
             boolean first = sampled == Long.MIN_VALUE || now < sampled;
@@ -89,11 +91,15 @@ final class MirrorDew {
             mirror = null;
         }
         float step = Mth.clamp((now - sampled + partial) / STEP, 0, 1);
-        float peak = 0;
+        peak = 0;
         for (int i = 0; i < wet.length; i++) {
             shown[i] = Mth.lerp(step, previous[i], wet[i]);
             peak = Math.max(peak, shown[i]);
         }
+        return peak;
+    }
+
+    void apply(ShaderInstance shader, long now, float partial) {
         shader.getUniform("Glass").set((float) (seed & 255), (float) ((seed >>> 8) & 255), (now % 163840 + partial) / 20, peak);
         shader.getUniform("Low").set(shown[0], shown[1], shown[2]);
         shader.getUniform("Middle").set(shown[3], shown[4], shown[5]);

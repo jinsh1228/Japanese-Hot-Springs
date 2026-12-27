@@ -1,0 +1,11 @@
+{
+  "vertex": "japanese_hot_springs:mirror_film",
+  "fragment": "japanese_hot_springs:mirror_film",
+  "samplers": [],
+  "uniforms": [
+    { "name": "Glass", "type": "float", "count": 4, "values": [ 0.0, 0.0, 0.0, 0.0 ] },
+    { "name": "Low", "type": "float", "count": 3, "values": [ 0.0, 0.0, 0.0 ] },
+    { "name": "Middle", "type": "float", "count": 3, "values": [ 0.0, 0.0, 0.0 ] },
+    { "name": "High", "type": "float", "count": 3, "values": [ 0.0, 0.0, 0.0 ] }
+  ]
+}

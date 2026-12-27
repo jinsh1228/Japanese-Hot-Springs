@@ -1,7 +1,7 @@
 package net.createhotsprings.client;
 
 import java.util.ArrayList;
-import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -27,10 +27,13 @@ import net.minecraft.client.renderer.block.ModelBlockRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.model.pipeline.VertexConsumerWrapper;
@@ -40,22 +43,30 @@ import org.joml.Vector3f;
 
 /** A single mesh of the room, shared by all the mirrors in sight. */
 final class MirrorRoom {
-    private static final int REACH = 12;
-    private static final int HEIGHT = 8;
-    private static final int TILE = 8;
-    private static final int RANGE = 32;
-    private static final Direction[] SIDES = Direction.values();
+    private static final int MIRROR_REACH = 56;
+    private static final int TILE = 16;
+    static final int RANGE = 56;
+    private static final int VERT_RANGE = 24;
+    private static final long BUILD_BUDGET_NS = 2_000_000L;
     private static final ResourceLocation STILL = ResourceLocation.withDefaultNamespace("block/water_still");
 
-    record Mirror(Vec3 centre, Vec3 normal, Vec3 right, AABB box, MirrorDew dew) { }
+    record Mirror(BlockPos pos, Direction facing, int planeCoord, float u, float v, Vec3 centre, Vec3 normal, Vec3 right,
+            AABB box, MirrorDew dew) { }
+
+    private static final class ChunkMirrors {
+        int stamp = Integer.MIN_VALUE;
+        List<Mirror> mirrors = List.of();
+    }
 
     private ClientLevel level;
     private BlockPos origin;
     private int generation;
-    private int stamp;
-    private Long2ObjectOpenHashMap<Mirror> mirrors = new Long2ObjectOpenHashMap<>();
+    private final Long2ObjectOpenHashMap<ChunkMirrors> chunks = new Long2ObjectOpenHashMap<>();
+    private final List<Mirror> allMirrors = new ArrayList<>();
     private final Long2ObjectOpenHashMap<Tile> tiles = new Long2ObjectOpenHashMap<>();
     private final List<Tile> visible = new ArrayList<>();
+    private final List<Tile> pending = new ArrayList<>();
+    private final boolean[] solid = new boolean[TILE * TILE * TILE];
     private final Matrix4f local = new Matrix4f();
     private VertexBuffer baths;
     private AABB bounds;
@@ -65,20 +76,27 @@ final class MirrorRoom {
 
     private record Surface(Overflow.Pool pool, int colour) { }
 
-    Collection<Mirror> nearby(ClientLevel world, Vec3 eye) {
+    List<Mirror> nearby(ClientLevel world, Vec3 eye) {
         int now = ClientBlocks.generation();
         if (world != level) {
-            mirrors.clear();
+            chunks.clear();
+            allMirrors.clear();
+            for (var tile : tiles.values()) {
+                tile.close();
+            }
+            tiles.clear();
+            surfaces = List.of();
+            built = false;
         }
         boolean moved = world != level || !origin.closerToCenterThan(eye, 4);
         if (!moved && now == generation) {
-            return mirrors.values();
+            return allMirrors;
         }
         generation = now;
         if (moved) {
             level = world;
             origin = BlockPos.containing(eye);
-            bounds = new AABB(origin).inflate(REACH, HEIGHT, REACH);
+            bounds = new AABB(origin).inflate(RANGE, VERT_RANGE, RANGE);
             var it = tiles.values().iterator();
             while (it.hasNext()) {
                 var tile = it.next();
@@ -87,42 +105,80 @@ final class MirrorRoom {
                     it.remove();
                 }
             }
+            int minCx = (origin.getX() - MIRROR_REACH) >> 4;
+            int maxCx = (origin.getX() + MIRROR_REACH) >> 4;
+            int minCz = (origin.getZ() - MIRROR_REACH) >> 4;
+            int maxCz = (origin.getZ() + MIRROR_REACH) >> 4;
+            var cit = chunks.long2ObjectEntrySet().fastIterator();
+            while (cit.hasNext()) {
+                long key = cit.next().getLongKey();
+                int cx = ChunkPos.getX(key);
+                int cz = ChunkPos.getZ(key);
+                if (cx < minCx - 1 || cx > maxCx + 1 || cz < minCz - 1 || cz > maxCz + 1) {
+                    cit.remove();
+                }
+            }
             surfaces = List.of();
+            built = false;
         }
         int x = origin.getX();
-        int y = origin.getY();
         int z = origin.getZ();
-        int changed = ClientBlocks.areaStamp(x - REACH - 1, y - REACH - 1, z - REACH - 1, x + REACH + 1, y + REACH + 1, z + REACH + 1);
-        if (!moved && changed == stamp) {
-            return mirrors.values();
-        }
-        stamp = changed;
-        built = false;
-        var previous = mirrors;
-        mirrors = new Long2ObjectOpenHashMap<>();
-        var mirror = HSDecor.get("wash_mirror");
-        for (int cx = (x - REACH) >> 4; cx <= (x + REACH) >> 4; cx++) {
-            for (int cz = (z - REACH) >> 4; cz <= (z + REACH) >> 4; cz++) {
+        int minCx = (x - MIRROR_REACH) >> 4;
+        int maxCx = (x + MIRROR_REACH) >> 4;
+        int minCz = (z - MIRROR_REACH) >> 4;
+        int maxCz = (z + MIRROR_REACH) >> 4;
+        var mirrorBlock = HSDecor.get("wash_mirror");
+        allMirrors.clear();
+        int reachSqr = MIRROR_REACH * MIRROR_REACH;
+        for (int cx = minCx; cx <= maxCx; cx++) {
+            for (int cz = minCz; cz <= maxCz; cz++) {
                 var chunk = world.getChunkSource().getChunkNow(cx, cz);
-                if (chunk != null) {
-                    chunk.findBlocks(state -> state.is(mirror), (pos, state) -> {
-                        if (pos.distSqr(origin) <= REACH * REACH) {
-                            Direction facing = state.getValue(BlockStateProperties.HORIZONTAL_FACING);
-                            Vec3 normal = Vec3.atLowerCornerOf(facing.getNormal());
-                            var kept = previous.get(pos.asLong());
-                            if (kept != null && kept.normal().equals(normal)) {
-                                mirrors.put(pos.asLong(), kept);
-                                return;
-                            }
-                            Vec3 centre = Vec3.atCenterOf(pos).add(0, .0625, 0).subtract(normal.scale(.4375));
-                            mirrors.put(pos.asLong(), new Mirror(centre, normal, new Vec3(-normal.z, 0, normal.x), new AABB(pos),
-                                new MirrorDew(pos, facing)));
+                if (chunk == null) {
+                    continue;
+                }
+                long key = ChunkPos.asLong(cx, cz);
+                int cStamp = ClientBlocks.chunkStamp(key);
+                var entry = chunks.get(key);
+                if (entry == null || entry.stamp != cStamp) {
+                    var previous = new Long2ObjectOpenHashMap<Mirror>();
+                    if (entry != null) {
+                        for (var old : entry.mirrors) {
+                            previous.put(old.pos().asLong(), old);
                         }
+                    } else {
+                        entry = new ChunkMirrors();
+                        chunks.put(key, entry);
+                    }
+                    var found = new ArrayList<Mirror>();
+                    chunk.findBlocks(state -> state.is(mirrorBlock), (pos, state) -> {
+                        Direction facing = state.getValue(BlockStateProperties.HORIZONTAL_FACING);
+                        var kept = previous.get(pos.asLong());
+                        if (kept != null && kept.facing() == facing) {
+                            found.add(kept);
+                            return;
+                        }
+                        BlockPos immutable = pos.immutable();
+                        Vec3 normal = Vec3.atLowerCornerOf(facing.getNormal());
+                        Vec3 right = new Vec3(-normal.z, 0, normal.x);
+                        Vec3 centre = Vec3.atCenterOf(immutable).add(0, .0625, 0).subtract(normal.scale(.4375));
+                        int planeCoord = facing.getAxis() == Direction.Axis.Z ? immutable.getZ() : immutable.getX();
+                        float u = (float) centre.dot(right);
+                        float v = (float) centre.y;
+                        found.add(new Mirror(immutable, facing, planeCoord, u, v, centre, normal, right,
+                            new AABB(immutable), new MirrorDew(immutable, facing)));
                     });
+                    entry.mirrors = found.isEmpty() ? List.of() : found;
+                    entry.stamp = cStamp;
+                }
+                for (int i = 0; i < entry.mirrors.size(); i++) {
+                    var m = entry.mirrors.get(i);
+                    if (m.pos().distSqr(origin) <= reachSqr) {
+                        allMirrors.add(m);
+                    }
                 }
             }
         }
-        return mirrors.values();
+        return allMirrors;
     }
 
     Vec3 origin() {
@@ -137,7 +193,7 @@ final class MirrorRoom {
         long now = level.getGameTime();
         if (!built || now >= nextLook) {
             var water = new ArrayList<Surface>();
-            for (var pool : Overflow.pools(level, null, origin.offset(-REACH, 0, -REACH), origin.offset(REACH, 0, REACH))) {
+            for (var pool : Overflow.pools(level, null, origin.offset(-RANGE, 0, -RANGE), origin.offset(RANGE, 0, RANGE))) {
                 if (!pool.bath().riverbed() && bounds.intersects(pool.shape().bounds())) {
                     int colour = pool.shape().muddy() ? 0xED967E69 : BathWaterColor.of(pool.bath().water());
                     if (pool.bath().origin() == SpringVentBlock.Origin.SEA_CAVE) {
@@ -155,7 +211,7 @@ final class MirrorRoom {
         }
     }
 
-    void plumes(VertexConsumer out, Camera camera, FrustumIntersection clip, PoseStack pose, float partial, MirrorDew dew) {
+    void plumes(VertexConsumer out, Camera camera, FrustumIntersection clip, PoseStack pose, float partial, List<MirrorDew> dews) {
         for (var surface : surfaces) {
             var pool = surface.pool();
             if (pool.shape().columns().size() > 256 && !pool.bath().isRemoved()) {
@@ -163,7 +219,7 @@ final class MirrorRoom {
                 var eye = camera.getPosition();
                 pose.pushPose();
                 pose.translate(pos.getX() - eye.x, pos.getY() - eye.y, pos.getZ() - eye.z);
-                LakeSteam.draw(pool.bath(), pool.top(), partial, pose, camera, out, clip, dew);
+                LakeSteam.draw(pool.bath(), pool.top(), partial, pose, camera, out, clip, dews);
                 pose.popPose();
             }
         }
@@ -174,8 +230,9 @@ final class MirrorRoom {
         VertexBuffer blocks;
         VertexBuffer liquids;
         int generation;
-        int stamp = -1;
+        int stamp = Integer.MIN_VALUE;
         long nextBuild = Long.MIN_VALUE;
+        double distSqr;
 
         Tile(int x, int y, int z) {
             base = new BlockPos(x, y, z);
@@ -183,33 +240,56 @@ final class MirrorRoom {
 
         boolean near(BlockPos pos) {
             return Math.abs(base.getX() - pos.getX()) <= RANGE + TILE && Math.abs(base.getZ() - pos.getZ()) <= RANGE + TILE
-                && Math.abs(base.getY() - pos.getY()) <= RANGE / 2 + TILE;
+                && Math.abs(base.getY() - pos.getY()) <= VERT_RANGE + TILE;
         }
 
         void close() {
             if (blocks != null) {
                 blocks.close();
+                blocks = null;
             }
             if (liquids != null) {
                 liquids.close();
+                liquids = null;
             }
         }
     }
 
     // The far wall of a hall can be well outside the player's neighbourhood at an oblique angle.
-    void draw(Matrix4f view, Matrix4f projection, FrustumIntersection clip, ShaderInstance shader) {
+    void draw(Matrix4f view, Matrix4f projection, FrustumIntersection clip, ShaderInstance shader, int[] buildBudget, long buildDeadline) {
         visible.clear();
+        pending.clear();
         long now = level.getGameTime();
         int ox = origin.getX();
         int oy = origin.getY();
         int oz = origin.getZ();
-        for (int x = (ox - RANGE) & -TILE; x <= ox + RANGE; x += TILE) {
-            for (int z = (oz - RANGE) & -TILE; z <= oz + RANGE; z += TILE) {
-                for (int y = (oy - RANGE / 2) & -TILE; y <= oy + RANGE / 2; y += TILE) {
+        int minX = (ox - RANGE) & -TILE;
+        int maxX = ox + RANGE;
+        int minZ = (oz - RANGE) & -TILE;
+        int maxZ = oz + RANGE;
+        int minY = Math.max(level.getMinBuildHeight(), (oy - VERT_RANGE) & -TILE);
+        int maxY = Math.min(level.getMaxBuildHeight() - 1, oy + VERT_RANGE);
+        for (int x = minX; x <= maxX; x += TILE) {
+            int cx = x >> 4;
+            for (int z = minZ; z <= maxZ; z += TILE) {
+                var chunk = level.getChunkSource().getChunkNow(cx, z >> 4);
+                if (chunk == null) {
+                    continue;
+                }
+                for (int y = minY; y <= maxY; y += TILE) {
                     if (!clip.testAab(x - ox - 1, y - oy - 1, z - oz - 1, x - ox + TILE + 1, y - oy + TILE + 1, z - oz + TILE + 1)) {
                         continue;
                     }
+                    int sectionIdx = level.getSectionIndex(y);
+                    var section = chunk.getSection(sectionIdx);
                     long key = BlockPos.asLong(x, y, z);
+                    if (section.hasOnlyAir()) {
+                        var empty = tiles.remove(key);
+                        if (empty != null) {
+                            empty.close();
+                        }
+                        continue;
+                    }
                     var tile = tiles.get(key);
                     if (tile == null) {
                         tile = new Tile(x, y, z);
@@ -218,11 +298,14 @@ final class MirrorRoom {
                     if (tile.generation != generation && now >= tile.nextBuild) {
                         int changed = ClientBlocks.areaStamp(x - 1, y - 1, z - 1, x + TILE, y + TILE, z + TILE);
                         if (tile.stamp != changed) {
-                            build(tile);
-                            tile.stamp = changed;
-                            tile.nextBuild = now + 4;
+                            double dx = x + 8 - ox;
+                            double dy = y + 8 - oy;
+                            double dz = z + 8 - oz;
+                            tile.distSqr = dx * dx + dy * dy + dz * dz;
+                            pending.add(tile);
+                        } else {
+                            tile.generation = generation;
                         }
-                        tile.generation = generation;
                     }
                     if (tile.blocks != null || tile.liquids != null) {
                         visible.add(tile);
@@ -230,7 +313,34 @@ final class MirrorRoom {
                 }
             }
         }
+        if (!pending.isEmpty() && buildBudget[0] > 0) {
+            if (pending.size() > 1) {
+                pending.sort(Comparator.comparingDouble(t -> t.distSqr));
+            }
+            for (int i = 0; i < pending.size() && buildBudget[0] > 0; i++) {
+                if (i > 0 && System.nanoTime() >= buildDeadline) {
+                    break;
+                }
+                var tile = pending.get(i);
+                var pos = tile.base;
+                int changed = ClientBlocks.areaStamp(pos.getX() - 1, pos.getY() - 1, pos.getZ() - 1,
+                    pos.getX() + TILE, pos.getY() + TILE, pos.getZ() + TILE);
+                boolean hadMesh = tile.blocks != null || tile.liquids != null;
+                build(tile);
+                tile.stamp = changed;
+                tile.nextBuild = now + 4;
+                tile.generation = generation;
+                buildBudget[0]--;
+                if (!hadMesh && (tile.blocks != null || tile.liquids != null)) {
+                    visible.add(tile);
+                }
+            }
+        }
         draw(view, projection, RenderType.cutout(), shader);
+    }
+
+    static long buildDeadline() {
+        return System.nanoTime() + BUILD_BUDGET_NS;
     }
 
     void water(Matrix4f view, Matrix4f projection) {
@@ -247,11 +357,15 @@ final class MirrorRoom {
         type.setupRenderState();
         try {
             var program = shader == null ? RenderSystem.getShader() : shader;
-            for (var tile : visible) {
+            int ox = origin.getX();
+            int oy = origin.getY();
+            int oz = origin.getZ();
+            for (int i = 0; i < visible.size(); i++) {
+                var tile = visible.get(i);
                 var mesh = shader == null ? tile.liquids : tile.blocks;
                 if (mesh != null) {
                     var pos = tile.base;
-                    view.translate(pos.getX() - origin.getX(), pos.getY() - origin.getY(), pos.getZ() - origin.getZ(), local);
+                    view.translate(pos.getX() - ox, pos.getY() - oy, pos.getZ() - oz, local);
                     mesh.bind();
                     mesh.drawWithShader(local, projection, program);
                 }
@@ -286,17 +400,44 @@ final class MirrorRoom {
     private void build(Tile tile) {
         var base = tile.base;
         var chunk = level.getChunkSource().getChunkNow(base.getX() >> 4, base.getZ() >> 4);
-        if (chunk == null || level.isOutsideBuildHeight(base) || chunk.getSection(level.getSectionIndex(base.getY())).hasOnlyAir()) {
+        if (chunk == null || level.isOutsideBuildHeight(base)) {
             tile.close();
-            tile.blocks = null;
-            tile.liquids = null;
             return;
+        }
+        var section = chunk.getSection(level.getSectionIndex(base.getY()));
+        if (section.hasOnlyAir()) {
+            tile.close();
+            return;
+        }
+        int bx = base.getX();
+        int by = base.getY();
+        int bz = base.getZ();
+        int minBuildY = level.getMinBuildHeight();
+        int maxBuildY = level.getMaxBuildHeight();
+        int secIdx = level.getSectionIndex(by);
+        var secW = neighborSection(bx - TILE, by, bz);
+        var secE = neighborSection(bx + TILE, by, bz);
+        var secN = neighborSection(bx, by, bz - TILE);
+        var secS = neighborSection(bx, by, bz + TILE);
+        var secD = by - TILE >= minBuildY ? chunk.getSection(secIdx - 1) : null;
+        var secU = by + TILE < maxBuildY ? chunk.getSection(secIdx + 1) : null;
+        var pos = new BlockPos.MutableBlockPos();
+        for (int ly = 0; ly < TILE; ly++) {
+            int wy = by + ly;
+            for (int lz = 0; lz < TILE; lz++) {
+                int wz = bz + lz;
+                int row = (ly << 8) | (lz << 4);
+                for (int lx = 0; lx < TILE; lx++) {
+                    var state = section.getBlockState(lx, ly, lz);
+                    solid[row | lx] = !state.isAir() && state.canOcclude() && state.isSolidRender(level, pos.set(bx + lx, wy, wz));
+                }
+            }
         }
         var renderer = Minecraft.getInstance().getBlockRenderer();
         var pose = new PoseStack();
         var random = RandomSource.create();
         ModelBlockRenderer.enableCaching();
-        try (var vertices = new ByteBufferBuilder(65536); var fluid = new ByteBufferBuilder(16384)) {
+        try (var vertices = new ByteBufferBuilder(131072); var fluid = new ByteBufferBuilder(32768)) {
             var out = new BufferBuilder(vertices, VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
             var wet = new BufferBuilder(fluid, VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
             var lamp = new VertexConsumerWrapper(out) {
@@ -305,44 +446,156 @@ final class MirrorRoom {
                     return parent.setUv2(block + 256, sky);
                 }
             };
-            var offset = new BlockPos.MutableBlockPos();
-            var shifted = new VertexConsumerWrapper(wet) {
-                @Override
-                public VertexConsumer addVertex(float x, float y, float z) {
-                    return parent.addVertex(x + offset.getX(), y + offset.getY(), z + offset.getZ());
-                }
-            };
             var neighbour = new BlockPos.MutableBlockPos();
-            offset.set(-(base.getX() & 15), 0, -(base.getZ() & 15));
-            for (var pos : BlockPos.betweenClosed(base, base.offset(TILE - 1, TILE - 1, TILE - 1))) {
-                var state = chunk.getBlockState(pos);
-                if (!state.getFluidState().isEmpty()) {
-                    // The liquid renderer emits vertices relative to the chunk section.
-                    offset.setY((pos.getY() & ~15) - base.getY());
-                    renderer.renderLiquid(pos, level, shifted, state, state.getFluidState());
+            boolean hasFluid = false;
+            for (int ly = 0; ly < TILE; ly++) {
+                int wy = by + ly;
+                for (int lz = 0; lz < TILE; lz++) {
+                    int wz = bz + lz;
+                    int row = (ly << 8) | (lz << 4);
+                    for (int lx = 0; lx < TILE; lx++) {
+                        var state = section.getBlockState(lx, ly, lz);
+                        if (state.isAir()) {
+                            continue;
+                        }
+                        int wx = bx + lx;
+                        pos.set(wx, wy, wz);
+                        var fluidState = state.getFluidState();
+                        if (!fluidState.isEmpty()) {
+                            // TILE == 16 aligns with the chunk section, so renderLiquid vertices are already tile-local.
+                            renderer.renderLiquid(pos, level, wet, state, fluidState);
+                            hasFluid = true;
+                        }
+                        int idx = row | lx;
+                        if (state.getRenderShape() != RenderShape.MODEL || solid[idx]
+                                && enclosed(lx, ly, lz, idx, wx, wy, wz, minBuildY, secW, secE, secD, secU, secN, secS, neighbour)) {
+                            continue;
+                        }
+                        var data = level.getModelDataManager().getAt(pos);
+                        data = renderer.getBlockModel(state).getModelData(level, pos, state, data);
+                        pose.pushPose();
+                        pose.translate(lx, ly, lz);
+                        var target = state.getLightEmission(level, pos) > 0 ? lamp : out;
+                        renderer.renderBatched(state, pos, level, pose, target, true, random, data, null);
+                        pose.popPose();
+                    }
                 }
-                if (state.getRenderShape() != RenderShape.MODEL || state.isSolidRender(level, pos) && enclosed(pos, neighbour)) {
-                    continue;
-                }
-                var data = level.getModelDataManager().getAt(pos);
-                data = renderer.getBlockModel(state).getModelData(level, pos, state, data);
-                pose.pushPose();
-                pose.translate(pos.getX() - base.getX(), pos.getY() - base.getY(), pos.getZ() - base.getZ());
-                var target = state.getLightEmission(level, pos) > 0 ? lamp : out;
-                renderer.renderBatched(state, pos, level, pose, target, true, random, data, null);
-                pose.popPose();
             }
             tile.blocks = upload(tile.blocks, out);
-            tile.liquids = upload(tile.liquids, wet);
+            if (hasFluid) {
+                tile.liquids = upload(tile.liquids, wet);
+            } else if (tile.liquids != null) {
+                tile.liquids.close();
+                tile.liquids = null;
+            }
         } finally {
             ModelBlockRenderer.clearCache();
         }
     }
 
-    private boolean enclosed(BlockPos pos, BlockPos.MutableBlockPos neighbour) {
-        for (var side : SIDES) {
-            neighbour.setWithOffset(pos, side);
-            if (!level.getBlockState(neighbour).isSolidRender(level, neighbour)) {
+    private LevelChunkSection neighborSection(int x, int y, int z) {
+        if (level.isOutsideBuildHeight(y)) {
+            return null;
+        }
+        var chunk = level.getChunkSource().getChunkNow(x >> 4, z >> 4);
+        if (chunk == null) {
+            return null;
+        }
+        var section = chunk.getSection(level.getSectionIndex(y));
+        return section.hasOnlyAir() ? null : section;
+    }
+
+    private boolean isSolidAt(LevelChunkSection section, int lx, int ly, int lz, int wx, int wy, int wz, BlockPos.MutableBlockPos neighbour) {
+        if (section == null) {
+            return false;
+        }
+        var state = section.getBlockState(lx, ly, lz);
+        return !state.isAir() && state.canOcclude() && state.isSolidRender(level, neighbour.set(wx, wy, wz));
+    }
+
+    private boolean enclosed(int lx, int ly, int lz, int idx, int wx, int wy, int wz, int minBuildY,
+            LevelChunkSection secW, LevelChunkSection secE, LevelChunkSection secD, LevelChunkSection secU,
+            LevelChunkSection secN, LevelChunkSection secS, BlockPos.MutableBlockPos neighbour) {
+        if (lx > 0 ? !solid[idx - 1] : !isSolidAt(secW, TILE - 1, ly, lz, wx - 1, wy, wz, neighbour)) {
+            return false;
+        }
+        if (lx < TILE - 1 ? !solid[idx + 1] : !isSolidAt(secE, 0, ly, lz, wx + 1, wy, wz, neighbour)) {
+            return false;
+        }
+        if (ly > 0 ? !solid[idx - 256] : wy > minBuildY && !isSolidAt(secD, lx, TILE - 1, lz, wx, wy - 1, wz, neighbour)) {
+            return false;
+        }
+        if (ly < TILE - 1 ? !solid[idx + 256] : !isSolidAt(secU, lx, 0, lz, wx, wy + 1, wz, neighbour)) {
+            return false;
+        }
+        if (lz > 0 ? !solid[idx - 16] : !isSolidAt(secN, lx, ly, TILE - 1, wx, wy, wz - 1, neighbour)) {
+            return false;
+        }
+        return lz < TILE - 1 ? solid[idx + 16] : isSolidAt(secS, lx, ly, 0, wx, wy, wz + 1, neighbour);
+    }
+
+    /** True only when full opaque blocks hide the whole mirror face from the eye. Glass, curtains and stairs pass. */
+    static boolean occluded(ClientLevel level, Vec3 eye, Mirror mirror) {
+        Vec3 centre = mirror.centre();
+        if (eye.distanceToSqr(centre) <= 36) {
+            return false;
+        }
+        Vec3 front = centre.add(mirror.normal().scale(.05));
+        if (clearLine(level, eye, front)) {
+            return false;
+        }
+        Vec3 dx = mirror.right().scale(WashMirrors.WIDTH * .85);
+        double dy = WashMirrors.HEIGHT * .85;
+        return !clearLine(level, eye, front.add(-dx.x, -dy, -dx.z))
+            && !clearLine(level, eye, front.add(dx.x, -dy, dx.z))
+            && !clearLine(level, eye, front.add(-dx.x, dy, -dx.z))
+            && !clearLine(level, eye, front.add(dx.x, dy, dx.z));
+    }
+
+    private static boolean clearLine(ClientLevel level, Vec3 from, Vec3 to) {
+        int x = Mth.floor(from.x);
+        int y = Mth.floor(from.y);
+        int z = Mth.floor(from.z);
+        int tx = Mth.floor(to.x);
+        int ty = Mth.floor(to.y);
+        int tz = Mth.floor(to.z);
+        if (x == tx && y == ty && z == tz) {
+            return true;
+        }
+        double dx = to.x - from.x;
+        double dy = to.y - from.y;
+        double dz = to.z - from.z;
+        int stepX = dx > 0 ? 1 : dx < 0 ? -1 : 0;
+        int stepY = dy > 0 ? 1 : dy < 0 ? -1 : 0;
+        int stepZ = dz > 0 ? 1 : dz < 0 ? -1 : 0;
+        double tDeltaX = stepX == 0 ? Double.POSITIVE_INFINITY : Math.abs(1.0 / dx);
+        double tDeltaY = stepY == 0 ? Double.POSITIVE_INFINITY : Math.abs(1.0 / dy);
+        double tDeltaZ = stepZ == 0 ? Double.POSITIVE_INFINITY : Math.abs(1.0 / dz);
+        double tMaxX = stepX == 0 ? Double.POSITIVE_INFINITY : ((stepX > 0 ? x + 1 - from.x : from.x - x) * tDeltaX);
+        double tMaxY = stepY == 0 ? Double.POSITIVE_INFINITY : ((stepY > 0 ? y + 1 - from.y : from.y - y) * tDeltaY);
+        double tMaxZ = stepZ == 0 ? Double.POSITIVE_INFINITY : ((stepZ > 0 ? z + 1 - from.z : from.z - z) * tDeltaZ);
+        var cursor = new BlockPos.MutableBlockPos();
+        for (int i = 0; i < 96; i++) {
+            if (tMaxX < tMaxY) {
+                if (tMaxX < tMaxZ) {
+                    x += stepX;
+                    tMaxX += tDeltaX;
+                } else {
+                    z += stepZ;
+                    tMaxZ += tDeltaZ;
+                }
+            } else if (tMaxY < tMaxZ) {
+                y += stepY;
+                tMaxY += tDeltaY;
+            } else {
+                z += stepZ;
+                tMaxZ += tDeltaZ;
+            }
+            if (x == tx && y == ty && z == tz) {
+                return true;
+            }
+            cursor.set(x, y, z);
+            if (level.getBlockState(cursor).isSolidRender(level, cursor)) {
                 return false;
             }
         }
@@ -368,7 +621,7 @@ final class MirrorRoom {
                 for (var column : pool.shape().columns()) {
                     int x = column.getX() - origin.getX();
                     int z = column.getZ() - origin.getZ();
-                    if (Math.abs(x) > REACH || Math.abs(z) > REACH || pool.top() <= pool.shape().bottomY(column) || pool.bath().covered(column)) {
+                    if (Math.abs(x) > RANGE || Math.abs(z) > RANGE || pool.top() <= pool.shape().bottomY(column) || pool.bath().covered(column)) {
                         continue;
                     }
                     int light = LevelRenderer.getLightColor(level, column.atY((int) Math.floor(pool.top())));
@@ -388,9 +641,13 @@ final class MirrorRoom {
             tile.close();
         }
         tiles.clear();
+        chunks.clear();
+        allMirrors.clear();
         visible.clear();
+        pending.clear();
         if (baths != null) {
             baths.close();
+            baths = null;
         }
     }
 }
