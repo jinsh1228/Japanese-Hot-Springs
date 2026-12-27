@@ -89,6 +89,9 @@ public class HotSpringsClient {
         NeoForge.EVENT_BUS.addListener(SteamLayer::tick);
         NeoForge.EVENT_BUS.addListener(SteamLayer::finish);
         NeoForge.EVENT_BUS.addListener(LateVapour::render);
+        NeoForge.EVENT_BUS.addListener(WashMirrors::render);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) -> WashMirrors.clear());
+        modEventBus.addListener((net.neoforged.neoforge.client.event.RegisterShadersEvent event) -> WashMirrors.clear());
         modEventBus.addListener(LakeSteam::register);
         modEventBus.addListener(LateVapour::register);
         modEventBus.addListener(BehindWater::register);

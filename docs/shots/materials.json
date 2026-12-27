@@ -456,6 +456,17 @@
       "width": 950
     },
     {
+      "name": "ponder-wash-mirror",
+      "ponder": {
+        "id": "japanese_hot_springs:wash_mirror",
+        "time": 220
+      },
+      "openWait": 25,
+      "wait": 20,
+      "output": "docs/images/ponder-wash-mirror.png",
+      "width": 950
+    },
+    {
       "name": "materials-futon",
       "camera": [
         76.0,

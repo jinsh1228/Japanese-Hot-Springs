@@ -138,7 +138,7 @@ final class Overflow {
     }
 
     /** Another bath close by, with the height of its water. */
-    private record Pool(BathSpoutBlockEntity bath, BathShape shape, double top) { }
+    record Pool(BathSpoutBlockEntity bath, BathShape shape, double top) { }
 
     /** All the ground the surplus of a bath comes to, whether or not that of another comes there too. */
     private static final class Ground {
@@ -403,7 +403,7 @@ final class Overflow {
     }
 
     /** Other baths close by, whose water the surplus may fall into. A Ponder scene has no chunks to look through. */
-    private static List<Pool> pools(Level level, BathSpoutBlockEntity self, BlockPos from, BlockPos to) {
+    static List<Pool> pools(Level level, BathSpoutBlockEntity self, BlockPos from, BlockPos to) {
         if (level != Minecraft.getInstance().level) {
             return List.of();
         }

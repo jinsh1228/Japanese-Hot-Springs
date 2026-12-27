@@ -157,6 +157,8 @@ public final class MaterialsPonderScenes {
         scene.idle(FaucetBlock.RUN_TICKS);
         scene.world().modifyBlock(faucet, state -> state.setValue(FaucetBlock.OPEN, false), false);
         scene.idle(130 - FaucetBlock.RUN_TICKS);
+        say(scene, "With Ray, stand in front of a mirror at eye level to see yourself and the room behind you.",
+            util.vector().centerOf(2, 3, 6));
         var locker = new BlockPos(6, 1, 6);
         scene.overlay().showControls(util.vector().centerOf(locker), Pointing.DOWN, 40).rightClick();
         scene.world().modifyBlock(locker, state -> state.setValue(LockerBlock.OPEN, true), false);

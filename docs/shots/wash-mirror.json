@@ -1,0 +1,87 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "setup": [
+    "fill -6 -61 -1 6 -61 9 japanese_hot_springs:hexagon_tile",
+    "fill -6 -60 -1 6 -56 -1 japanese_hot_springs:mosaic_tile",
+    "fill -6 -57 -1 6 -56 -1 japanese_hot_springs:shikkui",
+    "fill -6 -60 8 6 -56 8 japanese_hot_springs:shikkui",
+    "fill -6 -60 8 6 -60 8 japanese_hot_springs:hinoki_planks",
+    "fill -5 -60 0 -5 -56 7 japanese_hot_springs:hinoki_planks",
+    "fill 5 -60 0 5 -56 7 japanese_hot_springs:hinoki_planks",
+    "fill -5 -56 8 5 -56 8 japanese_hot_springs:hinoki_planks",
+    "fill -4 -60 3 4 -60 7 japanese_hot_springs:mikage_bath_rim",
+    "fill -3 -61 4 3 -61 6 japanese_hot_springs:green_mosaic_tile",
+    "fill -3 -60 4 3 -60 6 minecraft:air",
+    "setblock -4 -60 5 japanese_hot_springs:bath_spout[facing=east]",
+    "fill -1 -60 8 -1 -56 8 minecraft:stripped_spruce_log",
+    "fill 1 -60 8 1 -56 8 minecraft:stripped_spruce_log",
+    "setblock 0 -57 7 japanese_hot_springs:onsen_sign[facing=north]",
+    "setblock -3 -58 7 japanese_hot_springs:red_chochin[facing=north,mount=wall]",
+    "setblock 3 -58 7 japanese_hot_springs:red_chochin[facing=north,mount=wall]",
+    "setblock -2 -58 0 japanese_hot_springs:red_chochin[facing=south,mount=wall]",
+    "setblock 2 -58 0 japanese_hot_springs:red_chochin[facing=south,mount=wall]",
+    "setblock -1 -59 0 japanese_hot_springs:wash_mirror[facing=south]",
+    "setblock 0 -59 0 japanese_hot_springs:wash_mirror[facing=south]",
+    "setblock 1 -59 0 japanese_hot_springs:wash_mirror[facing=south]",
+    "setblock -1 -60 0 japanese_hot_springs:wash_faucet[facing=south]",
+    "setblock 0 -60 0 japanese_hot_springs:wash_faucet[facing=south]",
+    "setblock 1 -60 0 japanese_hot_springs:wash_faucet[facing=south]",
+    "fill -4 -61 1 -4 -61 2 minecraft:water"
+  ],
+  "springs": [
+    {
+      "block": [
+        -4,
+        5
+      ],
+      "archetype": "iron",
+      "celsius": 68,
+      "yield": 5,
+      "seed": 3
+    }
+  ],
+  "setupWait": 80,
+  "baths": [
+    {
+      "spout": [
+        -4,
+        -60,
+        5
+      ],
+      "celsius": 41,
+      "cloud": {
+        "mineral": "iron",
+        "count": 5
+      },
+      "amount": 21000,
+      "analyzed": true
+    }
+  ],
+  "shots": [
+    {
+      "name": "wash-mirror",
+      "camera": [
+        0.5,
+        -60,
+        1.54,
+        180,
+        8
+      ],
+      "wait": 75
+    },
+    {
+      "name": "wash-mirror-angle",
+      "camera": [
+        1.46,
+        -60,
+        1.69,
+        159,
+        6
+      ],
+      "wait": 50,
+      "output": "docs/images/wash-mirror.png",
+      "width": 1120
+    }
+  ]
+}
