@@ -50,11 +50,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -64,6 +67,7 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -75,11 +79,13 @@ import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
@@ -97,6 +103,42 @@ public class TownGameTests {
             h.assertTrue(BathShape.wall(block.defaultBlockState()), "A solid red sandstone foundation is a bath wall: " + block);
         }
         h.assertTrue(!BathShape.wall(Blocks.RED_SAND.defaultBlockState()), "Loose red sand cannot seal an artificial bath");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void townBarrelsKeepTheirStockUntilOpened(GameTestHelper h) {
+        var level = h.getLevel();
+        var tables = new HashSet<String>();
+        for (var building : TownBuilding.values()) {
+            var template = level.getStructureManager().get(building.template()).orElseThrow();
+            for (var barrel : template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), Blocks.BARREL)) {
+                if (barrel.nbt() == null || !barrel.nbt().contains("LootTable")) {
+                    continue;
+                }
+                var name = barrel.nbt().getString("LootTable");
+                if (tables.add(name)) {
+                    var key = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.parse(name));
+                    h.assertTrue(level.getServer().reloadableRegistries().getLootTable(key) != LootTable.EMPTY, building + " needs " + name);
+                }
+            }
+        }
+        var lower = h.absolutePos(new BlockPos(2, 1, 2));
+        var origin = lower.offset(-6, -2, -8);
+        var settings = new StructurePlaceSettings().setIgnoreEntities(true).setBoundingBox(BoundingBox.fromCorners(lower, lower.above()))
+            .addProcessor(new TownLine(List.of(), List.of(), 0));
+        level.getStructureManager().get(TownBuilding.SHOP_SWEETS.template()).orElseThrow()
+            .placeInWorld(level, origin, origin, settings, RandomSource.create(SEED), 2);
+        for (var pos : List.of(lower, lower.above())) {
+            var barrel = (BarrelBlockEntity) level.getBlockEntity(pos);
+            h.assertTrue(barrel != null && barrel.getLootTable() != null, "Shop barrels wait for the first opening");
+            barrel.unpackLootTable(null);
+            h.assertTrue(barrel.countItem(pos.equals(lower) ? Items.WHEAT : HSItems.ONSEN_MANJU.get()) > 0, "Ingredients below, buns above");
+            barrel.clearContent();
+            var saved = barrel.saveWithoutMetadata(level.registryAccess());
+            barrel.loadWithComponents(saved, level.registryAccess());
+            h.assertTrue(barrel.getLootTable() == null && barrel.isEmpty(), "An emptied barrel stays empty after reloading");
+        }
         h.succeed();
     }
 

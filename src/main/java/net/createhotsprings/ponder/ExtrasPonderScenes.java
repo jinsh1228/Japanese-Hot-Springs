@@ -568,6 +568,16 @@ public final class ExtrasPonderScenes {
             .text("The shopkeepers of hot spring towns and bathhouses sell all of these from the start.")
             .independent(20).attachKeyFrame();
         scene.idle(130);
+        scene.world().showSection(util.select().fromTo(2, 1, 3, 2, 2, 3), Direction.DOWN);
+        scene.world().showSection(util.select().fromTo(5, 1, 3, 5, 2, 3), Direction.DOWN);
+        scene.idle(15);
+        var shelf = util.vector().blockSurface(new BlockPos(5, 2, 3), Direction.NORTH);
+        scene.overlay().showControls(shelf, Pointing.DOWN, 40).rightClick();
+        scene.idle(45);
+        scene.overlay().showText(130)
+            .text("Look behind the counter in a town's bun shop. The lower barrels hold ingredients and the upper ones hold manju. Barrels do not restock.")
+            .pointAt(shelf).placeNearTarget().attachKeyFrame();
+        scene.idle(140);
         scene.markAsFinished();
     }
 

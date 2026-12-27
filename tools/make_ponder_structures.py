@@ -1091,6 +1091,8 @@ def steaming():
     s.block(4, 1, 3, "minecraft:campfire", facing="north", lit="true", signal_fire="false", waterlogged="false")
     s.block(4, 2, 3, "japanese_hot_springs:food_steamer", facing="north", steaming="true")
     s.block(3, 1, 1, "japanese_hot_springs:shop_counter", facing="north")
+    for y in (1, 2):
+        s.block(5, y, 3, "minecraft:barrel", facing="north", open="false")
     return s
 
 

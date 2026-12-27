@@ -101,6 +101,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/palace-flume.json` | 大湯御殿の薬草湯へ湯を引くところ。庭側の湯どいと漆喰の壁 |
 | `docs/shots/river-town.json` | 自然生成した温泉の川の流れる町の全景、滝、橋、温泉御殿の内外、売店 |
 | `docs/shots/steaming.json` | 蒸籠と売り台、店主との取引画面、蒸籠のPonder（Createあり） |
+| `docs/shots/town-stock.json` | 温泉街の建物の樽を開けたところ、そば屋の調理場、売店のPonder（Createあり） |
 | `docs/shots/furnishings.json` | 建材と番頭、建材のPonder |
 | `docs/shots/noren.json` | 6種ののれんと長のれんを1〜3枚並べた様子、のれんのPonder（Createあり） |
 | `docs/shots/materials.json` | 和の建材で組んだ浴場の正面と夕景、3色の瓦屋根、和室、洗い場、岩風呂、建材のPonder4種。洗い場では蛇口と鏡を撮影（Createあり） |

@@ -157,7 +157,8 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
                 CreateHotSprings.id("steamed_pudding"), CreateHotSprings.id("steam_vent"), CreateHotSprings.id("geyser"))
             .addStoryBoard("steaming", ExtrasPonderScenes::steaming);
         helper.forComponents(CreateHotSprings.id("shop_counter"), CreateHotSprings.id("bottled_milk"), CreateHotSprings.id("onsen_manju"),
-                CreateHotSprings.id("steamed_egg"), CreateHotSprings.id("steamed_vegetables"), CreateHotSprings.id("steamed_pudding"))
+                CreateHotSprings.id("steamed_egg"), CreateHotSprings.id("steamed_vegetables"), CreateHotSprings.id("steamed_pudding"),
+                ResourceLocation.withDefaultNamespace("barrel"), CreateHotSprings.id("manju_dough"))
             .addStoryBoard("steaming", ExtrasPonderScenes::shop);
         helper.forComponents(CreateHotSprings.id("herb_bag"), CreateHotSprings.id("yunohana_paste"))
             .addStoryBoard("bath_extras", ExtrasPonderScenes::herbs);

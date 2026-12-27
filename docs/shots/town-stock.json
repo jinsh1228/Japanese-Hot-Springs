@@ -1,0 +1,23 @@
+{
+  "language": "ja_jp",
+  "guiScale": 3,
+  "clouds": false,
+  "seed": 12345,
+  "setup": [
+    "time set 3000",
+    "gamerule doMobSpawning false",
+    "tp @a 6 -52 2",
+    "forceload add 0 0 31 15",
+    "place template japanese_hot_springs:town/shop_sweets 0 -62 0",
+    "place template japanese_hot_springs:town/shop_noodles 16 -62 0",
+    "execute as @e[type=minecraft:villager,x=16,y=-62,z=0,dx=14,dy=16,dz=14] run data merge entity @s {NoAI:1b}"
+  ],
+  "setupWait": 130,
+  "shots": [
+    {"name": "pantry-low", "camera": [5.45, -60, 6.23, -29, 28], "commandWait": 18, "wait": 65, "width": 720, "output": "docs/images/pantry-low.png", "use": [6, -60, 8, "north"], "crop": [280, 90, 720, 540]},
+    {"name": "pantry-high", "camera": [5.45, -60, 6.23, -29, 3], "commandWait": 18, "wait": 32, "width": 720, "output": "docs/images/pantry-high.png", "use": [6, -59, 8, "north"], "crop": [280, 90, 720, 540]},
+    {"name": "noodle-pantry", "camera": [23.25, -59.15, 6.57, -33, 28], "wait": 30, "width": 900, "output": "docs/images/noodle-pantry.png", "crop": [60, 38, 900, 675]},
+    {"name": "noodle-stock", "camera": [23.05, -59.43, 6.87, -40, 30], "commandWait": 18, "wait": 32, "width": 720, "output": "docs/images/noodle-stock.png", "use": [24, -60, 8, "up"], "crop": [280, 90, 720, 540]},
+    {"name": "ponder-stock", "ponder": {"id": "japanese_hot_springs:shop_counter", "time": 436}, "guiScale": 2, "openWait": 40, "wait": 40, "output": "docs/images/ponder-stock.png", "width": 950}
+  ]
+}

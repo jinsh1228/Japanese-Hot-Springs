@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {"type": "minecraft:item", "name": "japanese_hot_springs:towel", "weight": 4},
+        {"type": "minecraft:item", "name": "japanese_hot_springs:onsen_manju", "weight": 4},
+        {"type": "minecraft:item", "name": "japanese_hot_springs:yuoke", "weight": 2},
+        {"type": "minecraft:item", "name": "japanese_hot_springs:geta"},
+        {"type": "minecraft:item", "name": "japanese_hot_springs:indigo_yukata"},
+        {"type": "minecraft:item", "name": "japanese_hot_springs:sakura_yukata"}
+      ]
+    }
+  ]
+}

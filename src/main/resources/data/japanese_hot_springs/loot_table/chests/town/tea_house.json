@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {"type": "minecraft:item", "name": "japanese_hot_springs:onsen_manju", "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 1, "max": 2}}]}
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {"type": "minecraft:item", "name": "minecraft:honey_bottle"},
+        {"type": "minecraft:item", "name": "minecraft:cookie"},
+        {"type": "minecraft:item", "name": "japanese_hot_springs:yuzu"}
+      ]
+    }
+  ]
+}

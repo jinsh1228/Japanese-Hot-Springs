@@ -224,6 +224,10 @@ class Build:
     def locker(self, x, y, z, facing, kind="clothes_locker"):
         self.put(x, y, z, MOD + kind, facing=facing, open=False)
 
+    def stock(self, x, y, z, table):
+        assert self.name_at(x, y, z) == "minecraft:barrel" and (x, y, z) not in self.tags, (self.name, x, y, z)
+        self.tags[x, y, z] = compound([named(TAG_STRING, "LootTable", string(MOD + "chests/town/" + table))])
+
     def mark(self, x, y, z, facing, large=False):
         """The hot spring mark on a lit board against the wall behind it."""
         self.put(x, y, z, MOD + ("large_onsen_sign" if large else "onsen_sign"), facing=facing, lit=True, powered=False)
@@ -1206,7 +1210,7 @@ class Build:
 
 def bedroom(b, x0, z0, x1, z1, y, corridor="south", door="east", seed=0):
     """A guest room: tatami, two beds with a clear aisle between their pillows,
-    a low table with cushions and a chest with a plant by the window."""
+    a low table with cushions and a barrel with a plant by the window."""
     b.tatami(x0, y, z0, x1, y, z1, borderless=seed % 3 == 2)
     w = x1 - x0 + 1
 
@@ -1220,6 +1224,7 @@ def bedroom(b, x0, z0, x1, z1, y, corridor="south", door="east", seed=0):
             b.put(x, y + 1, z, MOD + "futon", part=part, facing=corridor, occupied=False)
     x, z = at(1, 5)
     b.put(x, y + 1, z, "barrel", facing="up")
+    b.stock(x, y + 1, z, "guest_room")
     b.put(x, y + 2, z, ("potted_bamboo", "potted_azalea_bush", "potted_cherry_sapling")[seed % 3])
     x, z = at(w - 2, 4)
     b.table(x, y + 1, z, seed)
@@ -1242,6 +1247,7 @@ def lounge(b, x0, z0, y, height, seed):
     for x in (x0, x0 + 1, x0 + 3, x0 + 4):
         b.put(x, y + 1, z0 + 1, MOD + "rest_chair", facing="north")
     b.put(x0 + 2, y + 1, z0 + 1, "barrel", facing="up")
+    b.stock(x0 + 2, y + 1, z0 + 1, "lounge")
     b.put(x0 + 2, y + 2, z0 + 1, ("potted_cherry_sapling", "potted_bamboo", "potted_flowering_azalea_bush")[seed % 3])
     b.box(x0, y + 1, z0 + 4, x0, y + 2, z0 + 4, "bookshelf")
     b.put(x0 + 4, y + 1, z0 + 4, MOD + "andon")
@@ -1451,6 +1457,8 @@ def stall(b, x0, z0, y=1):
     b.box(x0 + 1, y + 1, z0 + 4, x0 + 3, y + 2, z0 + 4, "chiseled_bookshelf", facing="north")
     b.put(x0 + 4, y + 1, z0 + 4, "barrel", facing="north")
     b.put(x0 + 4, y + 2, z0 + 4, "barrel", facing="north")
+    b.stock(x0 + 4, y + 1, z0 + 4, "steamed_food")
+    b.stock(x0 + 4, y + 2, z0 + 4, "milk")
     b.put(x0, y + 1, z0 + 4, "magma_block")
     b.put(x0, y + 2, z0 + 4, MOD + "food_steamer", facing="north")
     b.person(x0 + 2, y + 1, z0 + 2, MOD + "shopkeeper")
@@ -1733,6 +1741,7 @@ def garden_baths(b, x0, x1, wall, house, plaster, tile):
         for u in range(6, 9):
             b.put(X(u), 2, house - 1, "barrel", facing="north")
             b.put(X(u), 3, house - 1, MOD + "dressing_basket", facing="north")
+        b.stock(X(7), 2, house - 1, "changing_room")
         for u in (8, 9):
             b.put(X(u), 2, wall + 3, "spruce_slab", type="bottom")
         for z in (wall + 3, wall + 4):
@@ -1973,6 +1982,7 @@ def palace_inn():
             shelf = u < 10
             b.put(X(u), 2, front + 5, "barrel", facing="south") if shelf else b.locker(X(u), 2, front + 5, "south")
             b.put(X(u), 3, front + 5, MOD + "dressing_basket", facing="south") if shelf else b.locker(X(u), 3, front + 5, "south")
+        b.stock(X(8), 2, front + 5, "changing_room")
         for u in range(9, 13):
             b.put(X(u), 2, front + 7, "spruce_slab", type="bottom")
         for z in (front + 7, front + 8):
@@ -2125,6 +2135,8 @@ def public_bath(name, tile, plaster, seed):
     b.put(x1 - 3, 2, z0 + 5, BEAM)
     b.put(x1 - 3, 3, z0 + 5, MOD + "wooden_tub")
     b.box(x1 - 1, 2, z0 + 6, x1 - 1, 3, z0 + 6, "barrel", facing="north")
+    b.stock(x1 - 1, 2, z0 + 6, "steamed_food")
+    b.stock(x1 - 1, 3, z0 + 6, "milk")
     b.person(x1 - 4, 2, z0 + 6, MOD + "shopkeeper")
     b.targets.append((x0 + 3, 2, z0 + 5))
     for sgn, curtain, floor, mosaic in ((-1, "men_", "hexagon_tile", "mosaic_tile"), (1, "women_", "rose_hexagon_tile", "rose_mosaic_tile")):
@@ -2152,6 +2164,7 @@ def public_bath(name, tile, plaster, seed):
         for u in range(8, 13):
             b.put(X(u), 2, z0 + 8, "barrel", facing="south")
             b.put(X(u), 3, z0 + 8, MOD + "dressing_basket", facing="south")
+        b.stock(X(10), 2, z0 + 8, "changing_room")
         for u in (*range(9, 12), *range(13, 16)):
             b.put(X(u), 2, z0 + 10, "spruce_slab", type="bottom")
         for z in (z0 + 10, z0 + 11):
@@ -2297,6 +2310,7 @@ def hillside_bath():
         for u in (6, 7):
             b.put(X(u), 2, z0 + 7, "barrel", facing="south")
             b.put(X(u), 3, z0 + 7, MOD + "dressing_basket", facing="south")
+        b.stock(X(6), 2, z0 + 7, "changing_room")
         for u in range(8, 11):
             b.put(X(u), 2, z0 + 9, "spruce_slab", type="bottom")
         b.put(X(12), 2, z0 + 9, MOD + "rest_chair", facing=inward)
@@ -2481,6 +2495,9 @@ def grand_bath():
     b.put(cx + 8, 3, 10, "potted_bamboo")
     b.put(cx + 10, 3, 10, MOD + "wooden_tub")
     b.box(cx + 11, 2, 12, cx + 12, 3, 12, "barrel", facing="north")
+    for x in (cx + 11, cx + 12):
+        b.stock(x, 2, 12, "steamed_food")
+        b.stock(x, 3, 12, "milk")
     b.person(cx + 9, 2, 11, MOD + "shopkeeper")
     b.targets += [(cx - 5, upper + 1, 8), (cx + 5, upper + 1, 8), (cx + 9, 2, 7)]
     b.lamp(cx, eaves - 1, 8)
@@ -2529,6 +2546,7 @@ def grand_bath():
         for u in range(6, 11):
             b.put(X(u), 2, 20, "barrel", facing="north")
             b.put(X(u), 3, 20, MOD + "dressing_basket", facing="north")
+        b.stock(X(8), 2, 20, "changing_room")
         for u in (*range(7, 11), *range(12, 16)):
             b.put(X(u), 2, 17, "spruce_slab", type="bottom")
         for z in (15, 16, 17):
@@ -2722,6 +2740,7 @@ def changing_room(b, X, sgn, kind, wall, last, width, top, mosaic, screen=True, 
                 b.put(X(u), y, wall + 1, "barrel", facing="south")
             else:
                 b.put(X(u), y, wall + 1, MOD + "dressing_basket", facing="south")
+    b.stock(X(7), 2, wall + 1, "changing_room")
     for z in range(wall + 3, last - 1, 3):
         for u in range(8, width - 1):
             if u % 6 != 5:
@@ -3402,6 +3421,7 @@ def private_bath():
         b.put(X(1), 4, z0 + 4, MOD + "noren", facing="north")
         b.box(X(5), 2, z0 + 3, X(6), 2, z0 + 3, "barrel", facing="north")
         b.box(X(5), 3, z0 + 3, X(6), 3, z0 + 3, MOD + "dressing_basket", facing="north")
+        b.stock(X(5), 2, z0 + 3, "changing_room")
         b.report((X(3), z0 + 3), (X(6), z0 + 3), 4, "north")
         b.put(X(6), 2, z0 + 1, MOD + "rest_chair", facing=inward)
         b.put(X(1), 2, z0 + 1, MOD + "andon")
@@ -3549,6 +3569,8 @@ def foot_cafe():
     b.put(cx + 2, 2, 11, MOD + "shop_counter", facing="north")
     b.person(cx + 2, 2, 12, MOD + "shopkeeper")
     b.box(x1 - 1, 2, 13, x1 - 1, 3, 13, "barrel", facing="west")
+    b.stock(x1 - 1, 2, 13, "tea_house")
+    b.stock(x1 - 1, 3, 13, "milk")
     b.put(x0 + 1, 2, 13, "water_cauldron", level=3)
     b.lamp(cx - 4, 4, 12)
     b.lamp(cx + 4, 4, 12)
@@ -3629,11 +3651,15 @@ def shop(name, goods, plaster, tile, seed, gable=False):
             b.put(x, 2, z1 - 1, "magma_block")
             b.put(x, 3, z1 - 1, MOD + "food_steamer", facing="north")
         b.box(cx, 2, z1 - 1, cx + 1, 3, z1 - 1, "barrel", facing="north")
+        for x in (cx, cx + 1):
+            b.stock(x, 2, z1 - 1, "ingredients")
+            b.stock(x, 3, z1 - 1, "sweets")
         b.person(cx, 2, z0 + 3, MOD + "shopkeeper")
     elif goods == "gifts":
         for x in (x0 + 1, x1 - 1):
             for z in (z0 + 2, z0 + 4):
                 b.put(x, 2, z, "barrel", facing="up")
+                b.stock(x, 2, z, "souvenirs")
         b.put(x0 + 1, 3, z0 + 2, "potted_cherry_sapling")
         b.put(x0 + 1, 3, z0 + 4, MOD + "wooden_tub")
         b.put(x1 - 1, 3, z0 + 2, "decorated_pot", facing="north")
@@ -3653,6 +3679,8 @@ def shop(name, goods, plaster, tile, seed, gable=False):
                 b.put(x, 2, z0 + 3 + dz, "spruce_stairs", facing="north" if dz < 0 else "south")
         b.box(x0 + 1, 2, z1 - 1, x1 - 1, 2, z1 - 1, "dark_oak_planks")
         b.put(x0 + 2, 3, z1 - 1, "decorated_pot", facing="north")
+        b.put(x1 - 2, 2, z1 - 1, "barrel", facing="up")
+        b.stock(x1 - 2, 2, z1 - 1, "noodles")
         b.put(x1 - 1, 2, z1 - 1, "smoker", facing="north")
         b.box(x0 + 3, 4, z0, x1 - 3, 4, z0, MOD + "noren", facing="north")
         b.person(cx, 2, z0 + 4, "farmer")
@@ -3690,6 +3718,7 @@ def tea_house():
     b.put(8, 3, 9, "potted_azalea_bush")
     b.put(5, 2, 10, "water_cauldron", level=3)
     b.put(11, 2, 10, "barrel", facing="north")
+    b.stock(11, 2, 10, "tea_house")
     b.person(6, 2, 9, "farmer")
     b.lamp(5, 4, 8, "white")
     b.lamp(11, 4, 8, "white")
@@ -3719,6 +3748,8 @@ def keeper_hut():
     b.storey(x0, z0, x1, z1, 1, {"north": ([0, 2, 6], ["wood", "open"]), "south": ([0, 3, 6], ["wood", "wood"]), "east": ([0, 3, 6], ["wood", "koshi"]),
                                 "west": ([0, 3, 6], ["koshi", "wood"])}, panel="spruce_planks", post="stripped_spruce_log")
     b.box(x0 + 1, 2, z1 - 1, x0 + 2, 3, z1 - 1, "barrel", facing="north")
+    for x in (x0 + 1, x0 + 2):
+        b.stock(x, 2, z1 - 1, "yunohana")
     b.put(x1 - 1, 2, z1 - 1, MOD + "yunohana_block")
     b.put(x1 - 1, 2, z1 - 2, MOD + "wooden_tub")
     b.lamp(x0 + 3, 4, z0 + 4)

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "conditions": [{"condition": "minecraft:random_chance", "chance": 0.25}],
+      "entries": [
+        {"type": "minecraft:item", "name": "japanese_hot_springs:onsen_manju", "weight": 3},
+        {"type": "minecraft:item", "name": "japanese_hot_springs:towel"}
+      ]
+    }
+  ]
+}

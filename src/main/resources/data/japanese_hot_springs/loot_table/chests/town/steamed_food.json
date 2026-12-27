@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {"type": "minecraft:item", "name": "japanese_hot_springs:onsen_manju", "weight": 3},
+        {"type": "minecraft:item", "name": "japanese_hot_springs:steamed_egg", "weight": 2},
+        {"type": "minecraft:item", "name": "japanese_hot_springs:steamed_vegetables"},
+        {"type": "minecraft:item", "name": "japanese_hot_springs:steamed_pudding"}
+      ]
+    }
+  ]
+}
