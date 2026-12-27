@@ -22,11 +22,9 @@ def rim(seed, top=False):
         strokes.update((x, y) for x in range(start, start + length))
     for y in range(16):
         for x in range(16):
-            border = min(x, y, 15 - x, 15 - y)
-            if border == 0:
-                color = STONE[4] if y == 0 or x == 0 and not top else STONE[1] if y == 15 or x == 15 else STONE[3]
-            elif border == 1:
-                color = STONE[1] if y == 1 or x == 1 else STONE[3]
+            if min(x, y, 15 - x, 15 - y) == 0:
+                # A soft chamfer, lit from above, with no dark line inside it.
+                color = sheen(STONE, 3 if top or y == 0 else 1.5 if y == 15 else 2.5)
             else:
                 color = sheen(STONE, 2.5 if (x, y) in strokes else 2)
             c.put(x, y, color)

@@ -15,14 +15,14 @@ ASSETS = RES / 'assets' / MOD
 DATA = RES / 'data' / MOD
 CREDIT = 'Japanese Hot Springs'
 
-# Five tones each: outline, shadow, body, light, highlight.
-COPPER = [(84, 40, 28), (136, 70, 46), (184, 104, 66), (214, 136, 92), (240, 184, 138)]
-PATINA = [(58, 46, 40), (96, 72, 58), (128, 92, 70), (150, 112, 86), (176, 138, 108)]
-BRASS = [(92, 60, 24), (146, 102, 40), (200, 152, 64), (228, 188, 96), (248, 226, 156)]
-STEEL = [(46, 48, 54), (80, 84, 92), (118, 124, 132), (152, 158, 166), (198, 204, 210)]
-IRON = [(34, 34, 38), (54, 55, 60), (76, 78, 84), (98, 100, 106), (130, 132, 138)]
+# Five tones each: deepest, shade, body, light, highlight. They lie close together, as in Create's own copper and brass.
+COPPER = [(128, 64, 46), (162, 86, 61), (190, 105, 75), (209, 121, 90), (226, 133, 106)]
+PATINA = [(92, 48, 40), (118, 62, 47), (138, 74, 54), (154, 85, 62), (170, 96, 71)]
+BRASS = [(138, 94, 60), (182, 134, 80), (210, 165, 92), (232, 189, 103), (250, 218, 124)]
+STEEL = [(84, 88, 94), (108, 113, 120), (130, 136, 143), (152, 158, 165), (176, 182, 188)]
+IRON = [(42, 42, 46), (54, 55, 60), (66, 68, 74), (80, 82, 88), (96, 98, 104)]
 BLUE = [(26, 44, 74), (42, 74, 116), (62, 108, 158), (92, 142, 190), (146, 188, 220)]
-RED = [(78, 22, 20), (124, 38, 32), (168, 58, 46), (198, 86, 68), (228, 136, 112)]
+RED = [(104, 34, 30), (136, 46, 38), (160, 57, 46), (180, 70, 56), (198, 88, 72)]
 STONE = [(92, 92, 95), (120, 120, 123), (148, 148, 151), (168, 168, 171), (192, 192, 195)]
 DARK = (22, 18, 18)
 
@@ -60,65 +60,47 @@ def sheen(tones, value):
     return tuple((p + q) // 2 for p, q in zip(tones[low], tones[low + 1]))
 
 
-# How polished metal takes the light down an upright face: (height, brightness). The sky is caught near the top, the ground near the bottom.
-UPRIGHT = [(0, 2.5), (.2, 3.5), (.4, 2.5), (.6, 2), (.8, 1.5), (1, 2)]
-
-
-def along(curve, t):
-    for (t0, v0), (t1, v1) in zip(curve, curve[1:]):
-        if t <= t1:
-            return v0 + (v1 - v0) * (t - t0) / (t1 - t0)
-    return curve[-1][1]
+def lit(at, length, row=0):
+    """The light along a strip of metal as Create's copper has it: brightest about the middle and falling off gently to both ends. The edge
+    of a tone steps a pixel to one side every few rows, so it reads as metal and not as stripes."""
+    if length < 3:
+        return 2.5
+    off = abs(at + (row // 3 % 2) - (length - 1) / 2) / (length / 2)
+    return 3.5 if off < .25 else 3 if off < .5 else 2.5 if off < .75 else 2
 
 
 def metal(tones, dull=0.):
-    """A polished plate with clean bands of light and no grain. An upright face reflects sky over ground, a level one has a glint across it.
-    The upper and left edges are lit, the others in shadow. {@code dull} from 0 to 1 takes the reflection away, for tarnish."""
+    """Copper or brass sheet after Create's: close tones, no grain, and no dark line along any edge. Upright faces and narrow strips are
+    brightest about the middle; a broad level face has light edges round a field of soft slanting bands. {@code dull} evens it out."""
     def paint(c, side):
-        level = side in ('up', 'down')
+        broad = side in ('up', 'down') and c.w > 4 and c.h > 4
         for y in range(c.h):
             for x in range(c.w):
-                value = 2.
-                if level and c.w > 3 and c.h > 3:
-                    across = (x + y) / (c.w + c.h - 2)
-                    value = 3.5 if .26 <= across < .4 else 3 if .46 <= across < .53 else 2.5 if across < .6 else 2
-                elif c.h > 3:
-                    value = along(UPRIGHT, y / (c.h - 1))
-                value = 2 + (value - 2) * (1 - dull)
-                if c.h > 2 and y == c.h - 1 or c.w > 2 and x == c.w - 1:
-                    value = 1
-                elif c.h > 1 and y == 0 or c.w > 2 and x == 0:
-                    value = 3.5 - dull
-                if c.w > 3 and c.h > 3:
-                    if (x, y) == (0, 0):
-                        value = 4 - dull
-                    elif (x, y) == (c.w - 1, c.h - 1):
-                        value = 0
-                c.put(x, y, sheen(tones, value))
+                if broad:
+                    if min(x, y, c.w - 1 - x, c.h - 1 - y) == 0:
+                        value = lit(x, c.w) if y in (0, c.h - 1) else lit(y, c.h)
+                    else:
+                        value = (2, 2.5, 3, 2.5)[(x + y) // 2 % 4]
+                elif c.h > 2 * c.w and c.w < 3 or side in ('up', 'down') and c.h > c.w:
+                    value = lit(y, c.h, x)
+                else:
+                    value = lit(x, c.w, y)
+                    if y == 0 and c.h > 2:
+                        value += .5
+                c.put(x, y, sheen(tones, 2.5 + (value - 2.5) * (1 - dull)))
     return paint
 
 
 def facet(tones, tone, axis, bands=()):
-    """One side of a round vessel lying along an axis: an even tone that turns with the side, and a clean line of light along the lit ones.
-    Bands are darker rows round it."""
+    """One side of a round vessel lying along an axis: a tone that turns with the side, a little brighter about the middle of its length.
+    Bands are raised hoops round it, lighter than the rest."""
     def paint(c, side):
         for y in range(c.h):
             for x in range(c.w):
-                value = tone
-                # Across the curve, at the middle of the facet; only the sides turned to the light shine.
-                k, n = (x, c.w) if axis == 1 else (y, c.h)
-                if tone >= 3 and n > 2 and k == (n - 1) // 2:
-                    value += 1
-                elif tone == 2 and k == 0:
-                    value += .5
-                elif tone < 3 and k == n - 1:
-                    value -= .5
-                if axis == 1:
-                    value += .5 if y == 0 else -.5 if y == c.h - 1 else 0
-                    if y in bands:
-                        value = tone - 1
-                    elif y - 1 in bands:
-                        value += .5
+                k, n, row = (y, c.h, x) if axis == 1 else (x, c.w, y)
+                value = tone + (lit(k, n, row) - 2.75) / 2
+                if axis == 1 and y in bands:
+                    value = tone + 1
                 c.put(x, y, sheen(tones, value))
     return paint
 
@@ -143,7 +125,6 @@ def rivets(tones, inset=1):
         for x in (inset, c.w - 1 - inset):
             for y in (inset, c.h - 1 - inset):
                 c.put(x, y, tones[4])
-                c.put(x, y + 1, tones[1])
     return paint
 
 
@@ -204,7 +185,7 @@ class Model:
         lo, hi = width / 2, s / 2
         # Lit from above (or, standing upright, from the north and west).
         across = [i for i in range(3) if i != axis]
-        shade = {0: {'up': 3, 'down': 1, 'north': 2, 'south': 2}, 1: {'north': 3, 'west': 2, 'east': 2, 'south': 2}}[axis]
+        shade = {0: {'up': 3, 'down': 1.5, 'north': 2.5, 'south': 2.5}, 1: {'north': 3, 'west': 2.5, 'east': 2.5, 'south': 2.5}}[axis]
         for wide in across:
             thin = across[1 - across.index(wide)]
             for turned in (False, True):
@@ -215,7 +196,7 @@ class Model:
                 ends = [side for side in SIDES if NORMAL[side][0] == wide]
                 own = {}
                 for side in ends:
-                    tone = shade[side] - (1 if turned and side in ('down', 'south') else 0)
+                    tone = shade[side] - (.5 if turned and side in ('down', 'south') else 0)
                     own[side] = facet(tones, tone, axis, bands)
                 shown = list(ends)
                 if caps:
