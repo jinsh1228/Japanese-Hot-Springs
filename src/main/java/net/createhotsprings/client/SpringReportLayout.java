@@ -104,7 +104,7 @@ final class SpringReportLayout {
         fill(351, 62, 352, 401, RULE);
 
         field(23, 76, 319, "source", classification.name());
-        field(23, 94, 319, "origin", Component.literal(spring.chunkX() + " / " + spring.chunkZ()));
+        field(23, 94, 319, "origin", spring.stirred() ? stirred() : Component.literal(spring.chunkX() + " / " + spring.chunkZ()));
         field(23, 112, 319, "quality", classification.fullName());
         text(label("sampleData"), 23, 132, 318, 1.13f);
         field(27, 150, 148, "temp", Component.literal(number(spring.sourceKelvin() - 273.15) + " °C"));
@@ -266,13 +266,18 @@ final class SpringReportLayout {
         text(value, 176, y, 267, 1.28f);
     }
 
+    /** What stands where the place of a spring would. */
+    private static Component stirred() {
+        return Component.translatable(net.createhotsprings.CreateHotSprings.MOD_ID + ".analysis.stirred");
+    }
+
     private void analysisSheet() {
         var spring = reading.spring();
         centered(sheet("title"), 20, 23, 430, 1.96f);
         centered(sheet("subtitle"), 20, 44, 430, 1.23f);
         entry(62, "instrument", Component.translatable("item.japanese_hot_springs.spring_analyzer"));
         entry(78, "source", classification.name());
-        entry(94, "location", Component.literal(spring.dimension().location() + "   [ " + spring.chunkX() + ", " + spring.chunkZ() + " ]"));
+        entry(94, "location", spring.stirred() ? stirred() : Component.literal(spring.dimension().location() + "   [ " + spring.chunkX() + ", " + spring.chunkZ() + " ]"));
         text(sheet("site"), 23, 114, 420, 1.31f);
         entry(130, "temperature", Component.literal(number(spring.sourceKelvin() - 273.15) + " °C"));
         entry(145, "measured", Component.literal(number(reading.kelvin() - 273.15) + " °C"));

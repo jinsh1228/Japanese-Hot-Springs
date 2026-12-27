@@ -666,8 +666,20 @@ public final class ExtrasPonderScenes {
         }
         scene.idle(20);
         scene.overlay().showText(130)
-            .text("Only the look of the water changes, not what it does. Plain Yunohana, which is sulfur, also dissolves in any water, and makes a sulfur spring of it. The spout posts a bath additive.")
+            .text("In spring water only the look changes, not what the bath does. Plain Yunohana, which is sulfur, also dissolves in any water, and makes a sulfur spring of it. The spout posts a bath additive.")
             .independent(20).attachKeyFrame();
+        scene.idle(140);
+        empty(scene);
+        scene.world().modifyBlockEntity(SPOUT, BathSpoutBlockEntity.class, spout -> spout.pour(
+            WaterTemperature.with(new FluidStack(net.minecraft.world.level.material.Fluids.WATER, 9000), 314.15), IFluidHandler.FluidAction.EXECUTE));
+        scene.idle(30);
+        scene.overlay().showControls(util.vector().topOf(CENTRE), Pointing.DOWN, 60).rightClick()
+            .withItem(new ItemStack(HSItems.SILICA_YUNOHANA.get()));
+        scene.idle(10);
+        scene.world().modifyBlockEntity(SPOUT, BathSpoutBlockEntity.class, spout -> spout.stirIn(net.createhotsprings.bath.CloudyMineral.SILICA));
+        scene.overlay().showText(130)
+            .text("In a bath of warmed plain water every kind dissolves and does what a spring of its type does. One is enough for a full 3x3 bath one block deep.")
+            .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
         scene.idle(140);
         scene.markAsFinished();
     }

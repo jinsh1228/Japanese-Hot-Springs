@@ -18,7 +18,7 @@ def dial(c):
 
 
 def heater():
-    """Standing on a tank, with the cold side to the west and the hot side to the east."""
+    """Standing on a tank, with the mouth to the east."""
     m = Model(128)
     copper = metal(COPPER, 1)
     m.box([2, 0, 2], [14, 1.5, 14], copper, name='foot', up=then(copper, rivets(COPPER)))
@@ -29,12 +29,10 @@ def heater():
     m.round(0, [8, 8, 8], 9, 2.5, 13.5, COPPER, 'shell', caps=flat(COPPER[2]))
     for x in (4, 10):
         m.round(0, [8, 8, 8], 10, x, x + 2, BRASS, f'band{x}', caps=flat(BRASS[2]))
-    # Painted flanges tell the sides apart: blue takes the cold water, red gives the hot.
-    for cold, tones in ((True, BLUE), (False, RED)):
-        a = 1 if cold else 13
-        m.box([a, 5, 5], [a + 2, 11, 11], copper, name='pipe')
-        a = 0 if cold else 14.5
-        m.box([a, 4, 4], [a + 1.5, 12, 12], metal(tones, 5), name='cold flange' if cold else 'hot flange', **{'west' if cold else 'east': port(tones)})
+    # The painted flange is the way out. The other end is a riveted lid: the water comes up from the tank.
+    m.box([13, 5, 5], [15, 11, 11], copper, name='pipe')
+    m.box([14.5, 4, 4], [16, 12, 12], metal(RED, 5), name='hot flange', east=port(RED))
+    m.box([1.5, 4.5, 4.5], [2.5, 11.5, 11.5], metal(BRASS, 5), name='lid', west=then(metal(BRASS, 5), rivets(BRASS)))
     m.box([5.5, 12, 5.5], [10.5, 13, 10.5], metal(IRON, 7), name='neck')
     m.box([3.5, 12.8, 3.5], [12.5, 14, 12.5], metal(BRASS, 6), name='dial', up=then(metal(BRASS, 6), dial))
     return m

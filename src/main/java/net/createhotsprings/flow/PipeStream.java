@@ -3,6 +3,7 @@ package net.createhotsprings.flow;
 import net.createhotsprings.bath.BathHygiene;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.bath.BathWaterColor;
+import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.registry.HSFluids;
 import net.createhotsprings.spring.WaterTemperature;
 import net.minecraft.core.BlockPos;
@@ -11,6 +12,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.fluids.FluidStack;
 
@@ -90,8 +92,11 @@ public final class PipeStream {
         return overhang;
     }
 
-    /** Only the waters of this mod fall as a stream. Plain water, lava and the fluids of other mods keep Create's behaviour. */
+    /** Only the waters of this mod fall as a stream, and plain water that was warmed or came out of a bath. The rest keeps Create's behaviour. */
     public static boolean carries(FluidStack stack) {
+        if (stack.is(Fluids.WATER)) {
+            return stack.has(HSComponents.TEMPERATURE_K.get()) || stack.has(HSComponents.TREATMENT.get());
+        }
         for (var fluid : HSFluids.all()) {
             if (stack.getFluid().isSame(fluid.source().get())) {
                 return true;

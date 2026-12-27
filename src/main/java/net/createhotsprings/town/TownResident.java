@@ -37,7 +37,7 @@ public final class TownResident {
 
     private static boolean safe(ServerLevel world, BlockPos pos) {
         var bath = Landing.existing(world, pos);
-        if (bath == null || bath.water().isEmpty() || bath.water().mainSpring().isEmpty()) {
+        if (bath == null || bath.water().isEmpty() || !bath.water().hotSpring()) {
             return false;
         }
         var water = bath.water();

@@ -2,7 +2,6 @@ package net.createhotsprings.flow;
 
 import net.createhotsprings.bath.BathWater;
 import net.createhotsprings.registry.HSComponents;
-import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
 
 /** Water of a bath on its way through pipes and machines. Its heat, dirt and minerals drift all the time, yet it stays the same water. */
@@ -18,7 +17,12 @@ public final class PipedWater {
             return true;
         }
         return !one.isEmpty() && !other.isEmpty() && one.getFluid() == other.getFluid()
-            && (PipeStream.carries(one) || one.is(Fluids.WATER) && bathed(one) && bathed(other));
+            && PipeStream.carries(one) && PipeStream.carries(other);
+    }
+
+    /** Whether the stack is water one can bathe in: of a spring, of a bath or plain. Disinfectant only goes into a bath in drops. */
+    public static boolean fitsBath(FluidStack stack) {
+        return BathWater.Incoming.of(stack).filter(incoming -> !incoming.disinfectant()).isPresent();
     }
 
     private static boolean bathed(FluidStack stack) {

@@ -11,7 +11,6 @@ import com.simibubi.create.foundation.blockEntity.behaviour.ValueBoxTransform;
 import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour;
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
-import net.createhotsprings.bath.BathWater;
 import net.createhotsprings.flow.Handover;
 import net.createhotsprings.flow.PipedWater;
 import net.createhotsprings.spring.WaterTemperature;
@@ -31,15 +30,17 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Warms water to the temperature it is set to with the steam of the boiler it sits on. Cold water waits on one side and moves over to the other
- * only as fast as there is heat to bring it all the way up, so what leaves is never lukewarm. Set two blocks under the spout of a bath, where a
+ * Makes a boiler of the tank it sits on and takes the water pumped into that tank out again, warmed to the temperature it is set to. It takes
+ * no more than there is heat to bring all the way up, so what leaves is never lukewarm. Set two blocks under the spout of a bath, where a
  * campfire would burn, it warms the standing water of the bath through the block between, and stops at its temperature.
  */
 public class BathHeaterBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
-    /** Millibuckets held on either side of the heater. */
+    /** Millibuckets of warmed water that wait to be led away. */
     public static final int BUFFER = 1000;
     /** The most that passes through in a tick, as much as the fastest pump moves. */
     public static final int MAX_FLOW = 128;
+    /** Water left in the boiler, which would run dry and lose its steam without it. */
+    public static final int RESERVE = 100;
     public static final int MIN_CELSIUS = 30;
     public static final int MAX_CELSIUS = 95;
     public static final int DEFAULT_CELSIUS = 42;
@@ -51,11 +52,11 @@ public class BathHeaterBlockEntity extends SmartBlockEntity implements IHaveGogg
     private static final double JOULES_PER_KELVIN = 4.18;
     private static final String KEY = CreateHotSprings.MOD_ID + ".bath_heater.";
 
-    private final IFluidHandler inlet = new Inlet();
     private final IFluidHandler outlet = new Outlet();
     private final Handover handover = new Handover();
     private ScrollValueBehaviour temperature;
-    private FluidStack cold = FluidStack.EMPTY;
+    /** Water a heater of before 0.6.239 held itself. It goes into the tank. */
+    private FluidStack old = FluidStack.EMPTY;
     private FluidStack hot = FluidStack.EMPTY;
     /** Heat drawn from the boiler and not yet in any water, in joules. */
     private double charge;
@@ -75,10 +76,8 @@ public class BathHeaterBlockEntity extends SmartBlockEntity implements IHaveGogg
     }
 
     static void registerCapabilities(RegisterCapabilitiesEvent event) {
-        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, BathHeaters.ENTITY.get(), (heater, side) -> {
-            var out = BathHeaterBlock.outlet(heater.getBlockState());
-            return side == out ? heater.outlet : side == out.getOpposite() ? heater.inlet : null;
-        });
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, BathHeaters.ENTITY.get(),
+            (heater, side) -> side == BathHeaterBlock.outlet(heater.getBlockState()) ? heater.outlet : null);
     }
 
     @Override
@@ -109,10 +108,6 @@ public class BathHeaterBlockEntity extends SmartBlockEntity implements IHaveGogg
     /** Millibuckets warmed a tick, averaged. */
     public double flow() {
         return flow;
-    }
-
-    public FluidStack cold() {
-        return cold.copy();
     }
 
     public FluidStack hot() {
@@ -154,7 +149,19 @@ public class BathHeaterBlockEntity extends SmartBlockEntity implements IHaveGogg
             return;
         }
         long now = level.getGameTime();
-        pass(now);
+        var tank = tank();
+        if (tank != null) {
+            var boiler = (SteamSource) tank.boiler;
+            if (boiler.hotSprings$heaters() == 0) {
+                // A world last saved before the boiler kept count of its heaters.
+                tank.updateBoilerState();
+            }
+            if (!old.isEmpty()) {
+                old.shrink(boiler.hotSprings$add(old, true, false));
+                setChanged();
+            }
+            pass(tank, boiler, now);
+        }
         if (!hot.isEmpty()) {
             int gone = handover.pour((ServerLevel) level, worldPosition, BathHeaterBlock.outlet(getBlockState()), hot, MAX_FLOW);
             if (gone > 0) {
@@ -170,42 +177,31 @@ public class BathHeaterBlockEntity extends SmartBlockEntity implements IHaveGogg
         }
     }
 
-    private void pass(long now) {
-        int room = Math.min(MAX_FLOW, Math.min(cold.getAmount(), BUFFER - hot.getAmount()));
-        double each = room > 0 ? Math.max(0, target() - WaterTemperature.kelvin(cold)) * JOULES_PER_KELVIN : 0;
-        double need = room * each + (now - asked <= PATIENCE ? Math.min(wanted, PATIENCE * 18 * JOULES_PER_LEVEL) : 0) - charge;
-        if (need > 1e-6) {
-            var tank = tank();
-            if (tank != null && tank.boiler.isActive()) {
-                double levels = ((SteamSource) tank.boiler).hotSprings$draw(tank.getTotalTankSize(), now, need / JOULES_PER_LEVEL);
-                charge += levels * JOULES_PER_LEVEL;
-                used += levels;
-            }
+    private void pass(FluidTankBlockEntity tank, SteamSource boiler, long now) {
+        var water = boiler.hotSprings$water();
+        int room = !PipedWater.fitsBath(water) ? 0 : Math.min(MAX_FLOW, Math.min(water.getAmount() - RESERVE, BUFFER - hot.getAmount()));
+        double each = room > 0 ? Math.max(0, target() - WaterTemperature.kelvin(water)) * JOULES_PER_KELVIN : 0;
+        double above = now - asked <= PATIENCE ? Math.min(wanted, PATIENCE * 18 * JOULES_PER_LEVEL) : 0;
+        double need = Math.max(0, room) * each + above - charge;
+        if (need > 1e-6 && tank.boiler.isActive()) {
+            double levels = boiler.hotSprings$draw(tank.getTotalTankSize(), now, need / JOULES_PER_LEVEL);
+            charge += levels * JOULES_PER_LEVEL;
+            used += levels;
         }
         if (room <= 0) {
             return;
         }
-        // Water that comes in warm enough passes as it is.
-        int amount = each < 1e-3 ? room : (int) Math.min(room, (charge + 1e-6) / each);
+        // Water that comes in warm enough passes as it is. The heat a bath above waits for is not spent on what passes.
+        int amount = each < 1e-3 ? room : (int) Math.min(room, (charge - above + 1e-6) / each);
         if (amount <= 0) {
             return;
         }
-        var warm = cold.copyWithAmount(amount);
+        var warm = boiler.hotSprings$take(amount);
         if (each >= 1e-3) {
             warm = WaterTemperature.with(warm, target());
             charge = Math.max(0, charge - amount * each);
         }
-        var mixed = PipedWater.blend(hot, warm);
-        if (mixed.isEmpty()) {
-            // Other water still waits in front of it.
-            charge += amount * each;
-            return;
-        }
-        hot = mixed;
-        cold.shrink(amount);
-        if (cold.isEmpty()) {
-            cold = FluidStack.EMPTY;
-        }
+        hot = PipedWater.blend(hot, warm);
         passed += amount;
         setChanged();
     }
@@ -215,7 +211,7 @@ public class BathHeaterBlockEntity extends SmartBlockEntity implements IHaveGogg
         flow = passed / (double) REPORT;
         used = 0;
         passed = 0;
-        long now = Math.round(power * 10) * 1_000_000_000L + Math.round(flow * 4) * 1_000_000L + cold.getAmount() / 100 * 1000 + hot.getAmount() / 100;
+        long now = Math.round(power * 10) * 1_000_000_000L + Math.round(flow * 4) * 1_000_000L + hot.getAmount() / 100;
         if (now != told) {
             told = now;
             sendData();
@@ -225,8 +221,8 @@ public class BathHeaterBlockEntity extends SmartBlockEntity implements IHaveGogg
     @Override
     protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.write(tag, registries, clientPacket);
-        if (!cold.isEmpty()) {
-            tag.put("Cold", cold.save(registries));
+        if (!old.isEmpty()) {
+            tag.put("Cold", old.save(registries));
         }
         if (!hot.isEmpty()) {
             tag.put("Hot", hot.save(registries));
@@ -242,7 +238,7 @@ public class BathHeaterBlockEntity extends SmartBlockEntity implements IHaveGogg
     @Override
     protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.read(tag, registries, clientPacket);
-        cold = tag.contains("Cold") ? FluidStack.parseOptional(registries, tag.getCompound("Cold")) : FluidStack.EMPTY;
+        old = tag.contains("Cold") ? FluidStack.parseOptional(registries, tag.getCompound("Cold")) : FluidStack.EMPTY;
         hot = tag.contains("Hot") ? FluidStack.parseOptional(registries, tag.getCompound("Hot")) : FluidStack.EMPTY;
         power = tag.getDouble("Power");
         flow = tag.getDouble("Flow");
@@ -275,13 +271,21 @@ public class BathHeaterBlockEntity extends SmartBlockEntity implements IHaveGogg
         if (flow > 0) {
             line(tooltip, Component.translatable(KEY + "flow", format(flow)));
         }
-        if (!cold.isEmpty()) {
-            line(tooltip, Component.translatable(KEY + "cold", cold.getAmount(), format(WaterTemperature.kelvin(cold) - 273.15)).withStyle(ChatFormatting.GRAY));
+        if (tank != null) {
+            waterLine(tooltip, ((SteamSource) tank.boiler).hotSprings$water(), tank.getTotalTankSize());
         }
         if (!hot.isEmpty()) {
             line(tooltip, Component.translatable(KEY + "hot", hot.getAmount(), format(WaterTemperature.kelvin(hot) - 273.15)).withStyle(ChatFormatting.GRAY));
         }
         return true;
+    }
+
+    /** The water in a boiler of that many blocks, for whoever looks at the tank or at a heater on it. */
+    public static void waterLine(List<Component> tooltip, FluidStack water, int tankBlocks) {
+        if (PipedWater.fitsBath(water)) {
+            line(tooltip, Component.translatable(KEY + "cold", water.getAmount(), SteamSource.capacity(tankBlocks),
+                format(WaterTemperature.kelvin(water) - 273.15)).withStyle(ChatFormatting.GRAY));
+        }
     }
 
     /** What keeps the boiler from giving steam, as the end of a translation key; null when nothing does. */
@@ -290,17 +294,15 @@ public class BathHeaterBlockEntity extends SmartBlockEntity implements IHaveGogg
         if (tank == null) {
             return "no_tank";
         }
-        int size = tank.getTotalTankSize();
-        if (((SteamSource) tank.boiler).hotSprings$free(size) > 0) {
+        var boiler = (SteamSource) tank.boiler;
+        if (boiler.hotSprings$free(tank.getTotalTankSize()) > 0) {
             return null;
-        }
-        if (tank.boiler.getMaxHeatLevelForBoilerSize(size) == 0) {
-            return "too_small";
         }
         if (tank.boiler.activeHeat == 0 && !tank.boiler.passiveHeat) {
             return "no_fire";
         }
-        return tank.boiler.getMaxHeatLevelForWaterSupply() == 0 ? "no_water" : "engines";
+        var water = boiler.hotSprings$water();
+        return water.isEmpty() ? "no_water" : !PipedWater.fitsBath(water) ? "other_fluid" : "engines";
     }
 
     private static void line(List<Component> tooltip, Component text) {
@@ -324,54 +326,7 @@ public class BathHeaterBlockEntity extends SmartBlockEntity implements IHaveGogg
         }
     }
 
-    /** Takes bath water, spring water and plain water on the cold side. */
-    private final class Inlet implements IFluidHandler {
-        @Override
-        public int getTanks() {
-            return 1;
-        }
-
-        @Override
-        public FluidStack getFluidInTank(int tank) {
-            return FluidStack.EMPTY;
-        }
-
-        @Override
-        public int getTankCapacity(int tank) {
-            return BUFFER;
-        }
-
-        @Override
-        public boolean isFluidValid(int tank, FluidStack stack) {
-            var incoming = BathWater.Incoming.of(stack);
-            return incoming.isPresent() && !incoming.get().disinfectant();
-        }
-
-        @Override
-        public int fill(FluidStack resource, FluidAction action) {
-            int amount = Math.min(resource.getAmount(), BUFFER - cold.getAmount());
-            if (amount <= 0 || !isFluidValid(0, resource)) {
-                return 0;
-            }
-            if (action.execute()) {
-                cold = PipedWater.blend(cold, resource.copyWithAmount(amount));
-                setChanged();
-            }
-            return amount;
-        }
-
-        @Override
-        public FluidStack drain(FluidStack resource, FluidAction action) {
-            return FluidStack.EMPTY;
-        }
-
-        @Override
-        public FluidStack drain(int maxDrain, FluidAction action) {
-            return FluidStack.EMPTY;
-        }
-    }
-
-    /** Gives the warmed water to a pump on the hot side. */
+    /** Gives the warmed water to a pump at its mouth. */
     private final class Outlet implements IFluidHandler {
         @Override
         public int getTanks() {

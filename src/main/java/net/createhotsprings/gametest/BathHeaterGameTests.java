@@ -9,6 +9,7 @@ import com.simibubi.create.content.processing.burner.BlazeBurnerBlock;
 import net.createhotsprings.bath.BathDrainBlockEntity;
 import net.createhotsprings.bath.BathFilterBlock;
 import net.createhotsprings.bath.BathFilterBlockEntity;
+import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.bath.DrainMode;
 import net.createhotsprings.boiler.BathHeaterBlock;
 import net.createhotsprings.boiler.BathHeaterBlockEntity;
@@ -41,10 +42,7 @@ public class BathHeaterGameTests {
         for (int i = 0; i < 4; i++) {
             var at = corner.offset(i % 2, 0, i / 2);
             if (i < burners) {
-                h.setBlock(at.below(), AllBlocks.BLAZE_BURNER.getDefaultState().setValue(BlazeBurnerBlock.HEAT_LEVEL, BlazeBurnerBlock.HeatLevel.KINDLED));
-                ((com.simibubi.create.content.processing.burner.BlazeBurnerBlockEntity) h.getBlockEntity(at.below())).tick();
-                BlazeBurnerBlock.tryInsert(h.getBlockState(at.below()), h.getLevel(), h.absolutePos(at.below()),
-                    net.minecraft.world.item.Items.COAL.getDefaultInstance(), false, false, false);
+                burner(h, at.below());
             }
             for (int y = 0; y < height; y++) {
                 h.setBlock(at.above(y), AllBlocks.FLUID_TANK.get());
@@ -52,11 +50,23 @@ public class BathHeaterGameTests {
         }
     }
 
-    private static void feed(GameTestHelper h, BlockPos tank, int millibuckets) {
-        var handler = h.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, h.absolutePos(tank), Direction.UP);
-        if (handler != null) {
-            handler.fill(new FluidStack(Fluids.WATER, millibuckets), FluidAction.EXECUTE);
-        }
+    private static void burner(GameTestHelper h, BlockPos pos) {
+        h.setBlock(pos, AllBlocks.BLAZE_BURNER.getDefaultState().setValue(BlazeBurnerBlock.HEAT_LEVEL, BlazeBurnerBlock.HeatLevel.KINDLED));
+        ((com.simibubi.create.content.processing.burner.BlazeBurnerBlockEntity) h.getBlockEntity(pos)).tick();
+        BlazeBurnerBlock.tryInsert(h.getBlockState(pos), h.getLevel(), h.absolutePos(pos),
+            net.minecraft.world.item.Items.COAL.getDefaultInstance(), false, false, false);
+    }
+
+    private static int feed(GameTestHelper h, BlockPos tank, FluidStack water) {
+        return port(h, tank, Direction.UP).fill(water, FluidAction.EXECUTE);
+    }
+
+    private static FluidTankBlockEntity tank(GameTestHelper h, BlockPos tank) {
+        return ((FluidTankBlockEntity) h.getBlockEntity(tank)).getControllerBE();
+    }
+
+    private static FluidStack held(GameTestHelper h, BlockPos tank) {
+        return tank(h, tank).getTankInventory().getFluid();
     }
 
     private static BathHeaterBlockEntity heater(GameTestHelper h, BlockPos pos, Direction facing, Direction outlet) {
@@ -93,17 +103,19 @@ public class BathHeaterGameTests {
         var at = new BlockPos(3, 2, 1);
         boiler(h, tank, 1, 1);
         var heater = heater(h, at, Direction.WEST, Direction.SOUTH);
-        h.onEachTick(() -> feed(h, tank, 10));
         h.startSequence()
             .thenIdle(10)
             .thenExecute(() -> {
                 var boiler = ((FluidTankBlockEntity) h.getBlockEntity(tank)).getControllerBE().boiler;
                 h.assertTrue(boiler.isActive() && boiler.attachedEngines == 0, "The heater alone makes a boiler of the tank");
                 h.assertTrue(((SteamSource) boiler).hotSprings$heaters() == 1, "It is counted once");
-                h.assertTrue(port(h, at, Direction.EAST) == null && port(h, at, Direction.WEST) == null, "Only the ends of the pipe take water");
-                h.assertTrue(port(h, at, Direction.NORTH).fill(new FluidStack(Fluids.LAVA, 100), FluidAction.EXECUTE) == 0, "No lava");
-                h.assertTrue(port(h, at, Direction.NORTH).fill(hotSpringWater(chloride(h, 30), 1000, 303.15), FluidAction.EXECUTE) == 1000,
-                    "Water goes in at the back");
+                h.assertTrue(port(h, at, Direction.EAST) == null && port(h, at, Direction.WEST) == null && port(h, at, Direction.NORTH) == null,
+                    "The heater has one mouth");
+                h.assertTrue(feed(h, tank, new FluidStack(Fluids.LAVA, 100)) == 0, "No lava");
+                h.assertTrue(((SteamSource) boiler).hotSprings$free(4) == 0, "An empty boiler gives no steam");
+                h.assertTrue(feed(h, tank, hotSpringWater(chloride(h, 30), 1500, 303.15)) == 1000 && held(h, tank).getAmount() == 1000,
+                    "Water is pumped into the tank and stays, as much as the heater works with");
+                h.assertTrue(port(h, tank, Direction.UP).drain(1000, FluidAction.SIMULATE).isEmpty(), "Only the heater takes it out");
                 h.assertTrue(port(h, at, Direction.SOUTH).fill(hotSpringWater(chloride(h, 30), 1000, 303.15), FluidAction.EXECUTE) == 0,
                     "and not at the front");
             })
@@ -114,8 +126,8 @@ public class BathHeaterGameTests {
                 // One level is 418 joules a tick: 8.3 mB warmed by 12 degrees.
                 double joules = hot.getAmount() * 12 * 4.18;
                 h.assertTrue(joules > 418 * 50 && joules <= 418 * 62, "One burner's heat went into the water: " + joules + " J in 60 ticks");
-                near(h, WaterTemperature.kelvin(heater.cold()), 303.15, .01, "The rest waits as cold as it came");
-                h.assertTrue(heater.cold().getAmount() + hot.getAmount() == 1000, "No water is lost");
+                near(h, WaterTemperature.kelvin(held(h, tank)), 303.15, .01, "The rest waits as cold as it came");
+                h.assertTrue(held(h, tank).getAmount() + hot.getAmount() == 1000, "No water is lost");
                 h.assertTrue(hot.get(HSComponents.SPRING.get()).equals(chloride(h, 30)), "The minerals stay");
                 h.assertTrue(port(h, at, Direction.SOUTH).drain(1000, FluidAction.EXECUTE).getAmount() == hot.getAmount(), "It comes out at the front");
                 h.setBlock(tank.below(), Blocks.STONE);
@@ -125,9 +137,20 @@ public class BathHeaterGameTests {
             .thenExecute(() -> port(h, at, Direction.SOUTH).drain(1000, FluidAction.EXECUTE))
             .thenIdle(20)
             .thenExecute(() -> {
+                var saved = heater.saveWithoutMetadata(h.getLevel().registryAccess());
+                h.assertTrue(!saved.contains("Cold"), "The heater holds no cold water");
+                saved.put("Cold", hotSpringWater(chloride(h, 30), 300, 303.15).save(h.getLevel().registryAccess()));
+                int before = held(h, tank).getAmount();
+                heater.loadWithComponents(saved, h.getLevel().registryAccess());
+                heater.tick();
+                h.assertTrue(held(h, tank).getAmount() == before + 300, "What an older heater held goes into the tank");
+                var boiler = tank(h, tank).boiler;
+                boiler.read(boiler.write(), 4);
+                h.assertTrue(((SteamSource) boiler).hotSprings$heaters() == 1, "The heaters are saved with the boiler");
                 h.assertTrue(heater.hot().isEmpty(), "Without a fire nothing passes: " + heater.hot().getAmount());
                 h.setBlock(at, Blocks.AIR);
-                h.assertTrue(!((FluidTankBlockEntity) h.getBlockEntity(tank)).getControllerBE().boiler.isActive(), "Without its heater the tank is a tank");
+                h.assertTrue(!tank(h, tank).boiler.isActive(), "Without its heater the tank is a tank");
+                h.assertTrue(port(h, tank, Direction.UP).drain(1000, FluidAction.SIMULATE).getAmount() == held(h, tank).getAmount(), "that gives its water back");
             })
             .thenSucceed();
     }
@@ -140,15 +163,15 @@ public class BathHeaterGameTests {
         boiler(h, tank, 2, 2);
         var one = heater(h, new BlockPos(3, 1, 1), Direction.WEST, Direction.SOUTH);
         var two = heater(h, new BlockPos(3, 2, 2), Direction.WEST, Direction.SOUTH);
-        h.onEachTick(() -> feed(h, tank, 20));
+        var before = new int[1];
         h.startSequence()
             .thenIdle(12)
             .thenExecute(() -> {
-                port(h, new BlockPos(3, 1, 1), Direction.NORTH).fill(water(1000, 283.15), FluidAction.EXECUTE);
-                port(h, new BlockPos(3, 2, 2), Direction.NORTH).fill(water(1000, 283.15), FluidAction.EXECUTE);
+                h.assertTrue(feed(h, tank, water(5000, 283.15)) == 2000, "Eight tanks work with twice as much");
             })
             .thenIdle(40)
             .thenExecute(() -> {
+                h.assertTrue(held(h, tank).getAmount() + one.hot().getAmount() + two.hot().getAmount() == 2000, "Heaters boil no water off");
                 near(h, one.hot().getAmount(), two.hot().getAmount(), 8, "Two heaters get as much each");
                 double joules = (one.hot().getAmount() + two.hot().getAmount()) * 32 * 4.18;
                 h.assertTrue(joules > 836 * 34 && joules <= 836 * 42, "Two levels between them: " + joules);
@@ -159,6 +182,16 @@ public class BathHeaterGameTests {
                 h.assertTrue(boiler.boiler.attachedEngines == 1, "The engine is counted beside the heaters");
                 near(h, ((SteamSource) boiler.boiler).hotSprings$free(boiler.getTotalTankSize()), 1, 0, "An engine comes first");
                 h.assertTrue(boiler.boiler.getEngineEfficiency(boiler.getTotalTankSize()) == 1, "and runs as well as ever");
+                before[0] = held(h, tank).getAmount() + one.hot().getAmount() + two.hot().getAmount();
+            })
+            .thenIdle(20)
+            .thenExecute(() -> {
+                int boiled = before[0] - held(h, tank).getAmount() - one.hot().getAmount() - two.hot().getAmount();
+                h.assertTrue(boiled >= 190 && boiled <= 210, "The engine boils off its ten millibuckets a tick: " + boiled);
+                h.setBlock(new BlockPos(3, 1, 1), Blocks.AIR);
+                h.setBlock(new BlockPos(3, 2, 2), Blocks.AIR);
+                int left = held(h, tank).getAmount();
+                h.assertTrue(feed(h, tank, water(100, 283.15)) == 100 && held(h, tank).getAmount() == left, "Without a heater it is Create's boiler again");
             })
             .thenSucceed();
     }
@@ -173,10 +206,10 @@ public class BathHeaterGameTests {
         h.setBlock(tank, Blocks.AIR);
         boiler(h, tank, 1, 1);
         var heater = heater(h, at, Direction.NORTH, Direction.EAST);
-        h.onEachTick(() -> feed(h, tank, 10));
         h.startSequence()
             .thenIdle(12)
             .thenExecute(() -> {
+                feed(h, tank, water(500, 293.15));
                 var bath = spout(h);
                 bath.pour(hotSpringWater(chloride(h, 20), 1000, 293.15), FluidAction.EXECUTE);
                 heater.setCelsius(30);
@@ -190,6 +223,7 @@ public class BathHeaterGameTests {
             .thenIdle(120)
             .thenExecute(() -> {
                 near(h, spout(h).water().kelvin(), 303.15, .5, "It stops at the temperature it is set to");
+                h.assertTrue(!held(h, tank).isEmpty(), "The boiler does not run dry");
                 h.assertTrue(heater.power() < .3, "and leaves the steam alone then: " + heater.power());
             })
             .thenSucceed();
@@ -200,7 +234,8 @@ public class BathHeaterGameTests {
         var spring = chloride(h, 60);
         h.assertTrue(PipedWater.flowsOn(hotSpringWater(spring, 10, 330), hotSpringWater(spring, 900, 315)), "Cooler water of a spring is the same water");
         h.assertTrue(!PipedWater.flowsOn(hotSpringWater(spring, 10, 330), water(10, 330)), "Plain water is not");
-        h.assertTrue(!PipedWater.flowsOn(new FluidStack(Fluids.WATER, 5), water(10, 330)), "Water that was never in a bath is left to Create");
+        h.assertTrue(PipedWater.flowsOn(water(5, 320), water(10, 330)), "Warmed plain water runs on as well");
+        h.assertTrue(!PipedWater.flowsOn(new FluidStack(Fluids.WATER, 5), water(10, 330)), "Water that was never warmed or in a bath is left to Create");
         h.assertTrue(!PipedWater.flowsOn(new FluidStack(Fluids.LAVA, 5), FluidStack.EMPTY), "Nothing is no water");
         var blend = PipedWater.blend(hotSpringWater(spring, 300, 330.15), hotSpringWater(spring, 100, 310.15));
         h.assertTrue(blend.getAmount() == 400 && !blend.has(HSComponents.TREATMENT.get()), "Fresh spring water stays fresh when it mixes");
@@ -223,9 +258,34 @@ public class BathHeaterGameTests {
         return pos.south().east();
     }
 
+    /** One tank over one burner and a heater against the spout: plain water in, a warm bath out, and yunohana makes a hot spring of it. */
+    @GameTest(templateNamespace = NAMESPACE, template = "empty", batch = "bath_heater", timeoutTicks = 200)
+    public static void plainWaterFillsAWarmBath(GameTestHelper h) {
+        buildBath(h);
+        var at = SPOUT.west();
+        var tank = at.south();
+        burner(h, tank.below());
+        h.setBlock(tank, AllBlocks.FLUID_TANK.get());
+        heater(h, at, Direction.NORTH, Direction.EAST);
+        h.startSequence()
+            .thenIdle(12)
+            .thenExecute(() -> h.assertTrue(feed(h, tank, new FluidStack(Fluids.WATER, 1000)) == 1000, "Ordinary water goes into the tank"))
+            .thenIdle(100)
+            .thenExecute(() -> {
+                var bath = spout(h);
+                // 17 degrees take 71 joules each: 5.9 mB a tick.
+                h.assertTrue(bath.water().amount() > 450 && bath.water().amount() < 620, "One burner fills the bath: " + bath.water().amount());
+                h.assertTrue(bath.water().kelvin() > 312, "with warm water: " + bath.water().kelvin());
+                h.assertTrue(bath.water().analysis().isEmpty() && bath.labels().contains(BathSpoutBlockEntity.Label.HEATED), "that is only heated water");
+                bath.stirIn(net.createhotsprings.bath.CloudyMineral.IRON);
+                h.assertTrue(bath.conditions().healing(), "until yunohana makes a hot spring of it");
+            })
+            .thenSucceed();
+    }
+
     /**
-     * From the drain through the filter and the heater back to the spout, with pipes and pumps as one would build it. The filter stands against
-     * the heater, and its water needs no pump between them.
+     * From the drain through the filter and the boiler back to the spout, with pipes and pumps as one would build it. The filter stands against
+     * the tank, and its water needs no pump between them.
      */
     @GameTest(templateNamespace = NAMESPACE, template = "empty", batch = "bath_circulation", timeoutTicks = 700)
     public static void aCirculationKeepsTheBathCleanAndWarm(GameTestHelper h) {
@@ -235,14 +295,15 @@ public class BathHeaterGameTests {
         pipe(h, new BlockPos(4, 0, 2), Direction.WEST, Direction.EAST);
         var first = pump(h, new BlockPos(5, 0, 2));
         pipe(h, new BlockPos(6, 0, 2), Direction.WEST, Direction.UP);
-        pipe(h, new BlockPos(6, 1, 2), Direction.DOWN, Direction.EAST);
-        var filter = new BlockPos(7, 1, 2);
+        pipe(h, new BlockPos(6, 1, 2), Direction.DOWN, Direction.NORTH);
+        pipe(h, new BlockPos(6, 1, 1), Direction.SOUTH, Direction.EAST);
+        var filter = new BlockPos(7, 1, 1);
         h.setBlock(filter, HSBlocks.BATH_FILTER.get().defaultBlockState().setValue(BathFilterBlock.FACING, Direction.EAST));
         var tank = new BlockPos(8, 1, 0);
         h.setBlock(tank.below(), Blocks.AIR);
         boiler(h, tank, 1, 1);
-        var at = filter.east();
-        var heater = heater(h, at, Direction.SOUTH, Direction.EAST);
+        var at = new BlockPos(8, 1, 2);
+        heater(h, at, Direction.SOUTH, Direction.EAST);
         var second = pump(h, new BlockPos(9, 1, 2));
         pipe(h, new BlockPos(10, 1, 2), Direction.WEST, Direction.UP);
         pipe(h, new BlockPos(10, 2, 2), Direction.DOWN, Direction.UP);
@@ -251,7 +312,6 @@ public class BathHeaterGameTests {
             pipe(h, new BlockPos(x, 3, 2), Direction.EAST, Direction.WEST);
         }
         pipe(h, new BlockPos(1, 3, 2), Direction.EAST, Direction.DOWN);
-        h.onEachTick(() -> feed(h, tank, 10));
         var before = new long[1];
         h.startSequence()
             .thenIdle(6)

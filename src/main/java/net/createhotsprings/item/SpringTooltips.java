@@ -18,7 +18,8 @@ final class SpringTooltips {
     }
 
     static void origin(SpringData spring, List<Component> tooltip) {
-        tooltip.add(Component.translatable(KEY + "origin", spring.chunkX(), spring.chunkZ()).withStyle(ChatFormatting.GRAY));
+        tooltip.add((spring.stirred() ? Component.translatable(KEY + "stirred")
+            : Component.translatable(KEY + "origin", spring.chunkX(), spring.chunkZ())).withStyle(ChatFormatting.GRAY));
     }
 
     /** The spring type, the temperature and pH, and the table of what each kilogram holds, as a real analysis sheet lists them. */

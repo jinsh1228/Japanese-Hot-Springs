@@ -441,7 +441,7 @@ public final class BathPonderScenes {
         scene.idle(10);
         scene.world().modifyBlockEntity(SPOUT, BathSpoutBlockEntity.class, spout -> spout.setLook(null, ItemStack.EMPTY));
         scene.overlay().showText(80)
-            .text("A wrench takes the block off again and gives it back.")
+            .text("A wrench or a Flume Wrench, used on a side without the mouth, takes the block off again and gives it back.")
             .pointAt(top).placeNearTarget().attachKeyFrame();
         scene.idle(90);
         look(scene, boulder);
@@ -452,6 +452,14 @@ public final class BathPonderScenes {
             .text("With a pipe or a block on top, the mouth sits in the front of the rim instead.")
             .pointAt(util.vector().blockSurface(SPOUT, Direction.EAST)).placeNearTarget().attachKeyFrame();
         scene.idle(120);
+        scene.overlay().showControls(util.vector().blockSurface(SPOUT, Direction.EAST), Pointing.UP, 50).rightClick()
+            .withItem(new ItemStack(net.createhotsprings.registry.HSItems.FLUME_WRENCH.get()));
+        scene.idle(10);
+        scene.world().modifyBlockEntity(SPOUT, BathSpoutBlockEntity.class, spout -> spout.setMouthless(true));
+        scene.overlay().showText(120)
+            .text("Used on the side with the mouth, the wrench takes the mouth off and leaves only the rim. Water still comes in. Use it again to set the mouth back.")
+            .pointAt(util.vector().blockSurface(SPOUT, Direction.EAST)).placeNearTarget().attachKeyFrame();
+        scene.idle(130);
         scene.markAsFinished();
     }
 
@@ -462,7 +470,6 @@ public final class BathPonderScenes {
     public static void boiler(SceneBuilder builder, SceneBuildingUtil util) {
         var spout = new BlockPos(4, 2, 2);
         var heater = new BlockPos(2, 2, 2);
-        var tanks = util.select().fromTo(1, 1, 3, 2, 2, 4);
         var scene = new CreateSceneBuilder(builder);
         scene.title("bath_boiler", "Heating a bath with a boiler");
         scene.configureBasePlate(0, 0, 9);
@@ -471,41 +478,42 @@ public final class BathPonderScenes {
         scene.world().showSection(util.select().fromTo(4, 1, 1, 8, 2, 5), Direction.DOWN);
         scene.idle(10);
         pour(scene, spout, 9000);
-        scene.world().showSection(tanks, Direction.DOWN);
-        scene.world().showSection(util.select().fromTo(1, 3, 4, 1, 4, 4), Direction.DOWN);
+        scene.world().showSection(util.select().fromTo(1, 1, 3, 2, 2, 4), Direction.DOWN);
         scene.idle(15);
         scene.world().showSection(util.select().position(heater), Direction.SOUTH);
         scene.idle(10);
-        scene.overlay().showText(130)
-            .text("Four or more Fluid Tanks over lit Blaze Burners, fed with water, can be a boiler. A Bath Heater on any side of them turns them into one, as a Steam Engine does.")
+        scene.overlay().showText(110)
+            .text("Set Fluid Tanks over lit Blaze Burners and put a Bath Heater on them. It turns them into a boiler, as a Steam Engine does.")
             .pointAt(util.vector().centerOf(heater)).placeNearTarget().attachKeyFrame();
-        scene.idle(140);
-        scene.overlay().showText(100)
-            .text("Water goes in at the blue end and out at the red one. A wrench turns the pipe a quarter.")
-            .pointAt(util.vector().blockSurface(heater, Direction.EAST)).placeNearTarget().attachKeyFrame();
-        scene.idle(110);
-        scene.overlay().showControls(util.vector().blockSurface(heater, Direction.NORTH), Pointing.DOWN, 60).rightClick();
-        scene.overlay().showText(130)
-            .text("Hold right-click on the dial to set the temperature, 30 to 95 °C. Water passes only once it is that warm; with little steam the flow drops, not the temperature.")
-            .pointAt(util.vector().blockSurface(heater, Direction.NORTH)).placeNearTarget().attachKeyFrame();
-        scene.idle(140);
-        var line = util.select().fromTo(0, 1, 2, 1, 2, 2).add(util.select().fromTo(3, 1, 2, 3, 2, 2));
-        scene.world().showSection(line, Direction.SOUTH);
+        scene.idle(120);
+        scene.world().showSection(util.select().position(3, 1, 2), Direction.DOWN);
+        scene.world().showSection(util.select().fromTo(0, 1, 2, 0, 2, 3), Direction.SOUTH);
         scene.idle(10);
         scene.world().setKineticSpeed(util.select().position(3, 1, 2), 64);
         scene.world().setKineticSpeed(util.select().position(3, 0, 2).add(util.select().position(3, 2, 2)), -64);
+        scene.overlay().showText(110)
+            .text("Pump water into the tank with a Mechanical Pump: from a bath drain, from a spring, or plain water.")
+            .pointAt(util.vector().blockSurface(new BlockPos(1, 2, 3), Direction.WEST)).placeNearTarget().attachKeyFrame();
+        scene.idle(120);
+        scene.world().showSection(util.select().position(3, 2, 2), Direction.SOUTH);
+        scene.idle(10);
         scene.world().modifyBlockEntity(heater, net.createhotsprings.boiler.BathHeaterBlockEntity.class, block -> block.preview(1, 32));
         run(scene, spout, 160);
+        scene.overlay().showText(120)
+            .text("The warmed water leaves by the red mouth of the heater. Pump it to the spout. A wrench turns the mouth a quarter.")
+            .pointAt(util.vector().blockSurface(heater, Direction.EAST)).placeNearTarget().attachKeyFrame();
+        scene.idle(130);
+        scene.overlay().showControls(util.vector().blockSurface(heater, Direction.NORTH), Pointing.DOWN, 60).rightClick();
         scene.overlay().showText(130)
-            .text("Pump water from the drain through the heater and back to the spout to keep the bath warm. At 60 °C or more the water that comes back holds no bacteria.")
-            .pointAt(util.vector().blockSurface(spout, Direction.UP)).placeNearTarget().attachKeyFrame();
+            .text("Hold right-click on the dial to set the temperature, 30 to 95 °C. Water comes out only once it is that warm; with little steam the flow drops, not the temperature.")
+            .pointAt(util.vector().blockSurface(heater, Direction.NORTH)).placeNearTarget().attachKeyFrame();
         scene.idle(140);
         scene.overlay().showText(130)
-            .text("Each heat level of the boiler gives 418 J/tick, and needs four tanks and 10 mB/tick of water. Steam Engines on the same boiler take their share first.")
+            .text("Each heat level of the boiler gives 418 J/tick. Every four tanks and every burner allow one more level. Steam Engines on the same boiler take their share first.")
             .pointAt(util.vector().centerOf(1, 2, 3)).placeNearTarget().attachKeyFrame();
         scene.idle(140);
         scene.overlay().showText(120)
-            .text("Set two blocks under the spout, with one wall block between, the heater warms the standing bath without any pipes and stops at its temperature.")
+            .text("Set two blocks under the spout, with one wall block between, the heater warms the standing bath directly and stops at its temperature. Keep water in the tank.")
             .pointAt(util.vector().centerOf(spout.below(2))).placeNearTarget().attachKeyFrame();
         scene.idle(130);
         scene.markAsFinished();

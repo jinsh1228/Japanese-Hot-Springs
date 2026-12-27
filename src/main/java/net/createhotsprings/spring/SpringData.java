@@ -8,6 +8,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import io.netty.buffer.ByteBuf;
+import net.createhotsprings.CreateHotSprings;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -23,6 +24,9 @@ import net.minecraft.world.level.Level;
 public record SpringData(ResourceKey<Level> dimension, int chunkX, int chunkZ, float sourceKelvin, float ph, Map<Constituent, Float> constituents) {
     /** Analyses give amounts to two decimals. */
     public static final float PRECISION = 0.01f;
+
+    /** Stands for the place of water that no spring gave its minerals: plain water with yunohana in it. */
+    public static final ResourceKey<Level> YUNOHANA = ResourceKey.create(Registries.DIMENSION, CreateHotSprings.id("yunohana"));
 
     private static final Codec<Map<Constituent, Float>> CONSTITUENTS_CODEC = Codec.unboundedMap(Constituent.CODEC, Codec.FLOAT);
 
@@ -62,6 +66,11 @@ public record SpringData(ResourceKey<Level> dimension, int chunkX, int chunkZ, f
         sourceKelvin = round(sourceKelvin);
         ph = round(ph);
         constituents = Collections.unmodifiableMap(rounded);
+    }
+
+    /** Whether yunohana gave the water its minerals, so that it rises nowhere. */
+    public boolean stirred() {
+        return dimension.equals(YUNOHANA);
     }
 
     public ChunkPos chunk() {

@@ -29,9 +29,13 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public class SpoutLookGameTests {
     private static void use(GameTestHelper h, Player player, ItemStack stack) {
+        use(h, player, stack, Direction.WEST);
+    }
+
+    private static void use(GameTestHelper h, Player player, ItemStack stack, Direction side) {
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
         var pos = h.absolutePos(SPOUT);
-        var hit = new BlockHitResult(Vec3.atCenterOf(pos).add(0, .5, 0), Direction.UP, pos, false);
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos).relative(side, .5), side, pos, false);
         h.getLevel().getBlockState(pos).useItemOn(stack, h.getLevel(), player, InteractionHand.MAIN_HAND, hit);
     }
 
@@ -73,6 +77,14 @@ public class SpoutLookGameTests {
             use(h, player, new ItemStack(HSItems.FLUME_WRENCH.get()));
             use(h, player, new ItemStack(Items.GLOWSTONE));
             h.assertTrue(level.getBlockState(pos).getLightEmission(level, pos) == 15, "Glowstone shines");
+            use(h, player, new ItemStack(HSItems.FLUME_WRENCH.get()), Direction.UP);
+            h.assertTrue(spout.mouthless() && spout.look() != null, "On the side with the mouth a wrench takes the mouth alone");
+            var bare = spout.saveWithoutMetadata(level.registryAccess());
+            spout.setMouthless(false);
+            spout.loadWithComponents(bare, level.registryAccess());
+            h.assertTrue(spout.mouthless(), "which is saved");
+            use(h, player, new ItemStack(HSItems.FLUME_WRENCH.get()), Direction.UP);
+            h.assertTrue(!spout.mouthless(), "and sets it back");
             use(h, player, new ItemStack(HSItems.FLUME_WRENCH.get()));
             use(h, player, new ItemStack(HSDecor.get("bath_boulder")));
             h.assertTrue(spout.look() != null && spout.look().is(HSDecor.get("bath_boulder")), "The boulder of an open-air bath fits");
@@ -97,6 +109,11 @@ public class SpoutLookGameTests {
                 var stream = spout(h).spoutStream();
                 h.assertTrue(spout(h).raised() && stream != null && !stream.drowned(), "It falls from the raised mouth");
                 near(h, stream.lip(), h.absolutePos(SPOUT).getY() + 19 / 16.0, .001, "above the rim");
+                spout(h).setMouthless(true);
+                int before = spout(h).water().amount();
+                inlet(h, Direction.WEST).fill(hotSpringWater(chloride(h, 60), 8, 333.15), IFluidHandler.FluidAction.EXECUTE);
+                h.assertTrue(spout(h).spoutStream() == null && spout(h).water().amount() == before + 8, "Without its mouth no stream falls, but water comes in");
+                spout(h).setMouthless(false);
                 h.setBlock(SPOUT.above(), Blocks.STONE);
                 h.assertTrue(!spout(h).raised(), "Under a block the mouth sits in the front");
                 running[0] = false;

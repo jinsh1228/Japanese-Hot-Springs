@@ -39,7 +39,7 @@ public class BathHeaterBlock extends DirectionalBlock implements IWrenchable, IB
     public static final MapCodec<BathHeaterBlock> CODEC = simpleCodec(BathHeaterBlock::new);
     /** Quarter turns of the pipe about the axis away from the tank. */
     public static final IntegerProperty TURN = IntegerProperty.create("turn", 0, 3);
-    private static final VoxelShape STANDING = Shapes.or(Block.box(2, 0, 2, 14, 2, 14), Block.box(0, 3, 3, 16, 14, 13));
+    private static final VoxelShape STANDING = Shapes.or(Block.box(2, 0, 2, 14, 2, 14), Block.box(1, 3, 3, 16, 14, 13));
     private static final Map<BlockState, VoxelShape> SHAPES = new java.util.concurrent.ConcurrentHashMap<>();
 
     public BathHeaterBlock(Properties properties) {
@@ -57,7 +57,7 @@ public class BathHeaterBlock extends DirectionalBlock implements IWrenchable, IB
         builder.add(FACING, TURN);
     }
 
-    /** The side the heated water leaves on. The cold water comes in on the opposite one. */
+    /** The side the heated water leaves on. */
     public static Direction outlet(BlockState state) {
         // Standing on the tank, the turns go round east, south, west and north.
         var standing = Direction.from2DDataValue((state.getValue(TURN) + 3) % 4);

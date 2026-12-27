@@ -73,7 +73,16 @@
     "setblock 18 -60 9 create:mechanical_pump[facing=east]",
     "setblock 17 -60 9 create:creative_fluid_tank{TankContent:{Fluid:{id:\"japanese_hot_springs:hot_spring_water\",amount:8000,components:{\"japanese_hot_springs:temperature_k\":316.15d,\"japanese_hot_springs:spring\":{dimension:\"minecraft:overworld\",chunk_x:0,chunk_z:0,source_kelvin:341.0f,ph:7.4f,constituents:{sodium:2400.0f,chloride:3600.0f}}}}},Size:1,Height:1}",
     "setblock 18 -60 8 create:cogwheel[axis=x]",
-    "setblock 17 -60 8 create:creative_motor[facing=east]{ScrollValue:32}"
+    "setblock 17 -60 8 create:creative_motor[facing=east]{ScrollValue:32}",
+    "fill 24 -61 -4 34 -61 6 minecraft:grass_block",
+    "fill 27 -61 0 31 -61 4 minecraft:smooth_stone",
+    "fill 27 -60 0 31 -60 4 minecraft:stone_bricks",
+    "fill 28 -60 1 30 -60 3 minecraft:air",
+    "setblock 27 -60 2 japanese_hot_springs:bath_spout[facing=east]{mouthless:1b,look:{Name:\"minecraft:stone_bricks\"},look_item:{id:\"minecraft:stone_bricks\",count:1}}",
+    "setblock 26 -60 2 create:mechanical_pump[facing=east]",
+    "setblock 25 -60 2 create:creative_fluid_tank{TankContent:{Fluid:{id:\"japanese_hot_springs:hot_spring_water\",amount:8000,components:{\"japanese_hot_springs:temperature_k\":316.15d,\"japanese_hot_springs:spring\":{dimension:\"minecraft:overworld\",chunk_x:0,chunk_z:0,source_kelvin:341.0f,ph:7.4f,constituents:{sodium:2400.0f,chloride:3600.0f}}}}},Size:1,Height:1}",
+    "setblock 26 -60 1 create:cogwheel[axis=x]",
+    "setblock 25 -60 1 create:creative_motor[facing=east]{ScrollValue:32}"
   ],
   "setupWait": 100,
   "baths": [
@@ -136,6 +145,16 @@
       "celsius": 42,
       "amount": 8900,
       "analyzed": true
+    },
+    {
+      "spout": [
+        27,
+        -60,
+        2
+      ],
+      "celsius": 42,
+      "amount": 8900,
+      "analyzed": true
     }
   ],
   "shots": [
@@ -172,6 +191,25 @@
       "width": 800
     },
     {
+      "name": "spout-bare",
+      "camera": [
+        29.8,
+        -58.0,
+        0.6,
+        60,
+        28
+      ],
+      "wait": 30,
+      "output": "docs/images/spout-bare.png",
+      "crop": [
+        240,
+        100,
+        800,
+        500
+      ],
+      "width": 800
+    },
+    {
       "name": "ponder-spout-look",
       "ponder": {
         "id": "japanese_hot_springs:bath_spout",
@@ -188,6 +226,18 @@
       "openWait": 40,
       "wait": 160,
       "output": "docs/images/ponder-spout-look.png",
+      "width": 800
+    },
+    {
+      "name": "ponder-spout-bare",
+      "ponder": {
+        "id": "japanese_hot_springs:bath_spout",
+        "time": 680,
+        "scene": 6
+      },
+      "openWait": 40,
+      "wait": 10,
+      "output": "docs/images/ponder-spout-bare.png",
       "width": 800
     }
   ]

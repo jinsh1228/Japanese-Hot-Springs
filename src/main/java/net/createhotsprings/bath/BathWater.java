@@ -13,6 +13,7 @@ import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.registry.HSComponents;
 import net.createhotsprings.registry.HSFluids;
 import net.createhotsprings.spring.Constituent;
+import net.createhotsprings.spring.SpringClassification;
 import net.createhotsprings.spring.SpringData;
 import net.createhotsprings.spring.SpringSource;
 import net.createhotsprings.spring.WaterTemperature;
@@ -73,6 +74,10 @@ public final class BathWater {
             var spring = stack.get(HSComponents.SPRING.get());
             if (spring == null || !HSFluids.spring(stack.getFluid())) {
                 return Optional.empty();
+            }
+            if (treatment == null && spring.stirred()) {
+                // Only a sample or a creative hand can leave out that this was plain water.
+                return Optional.of(new Incoming(Optional.of(spring), kelvin, 1, kelvin > PLAIN_WATER_HEATED_KELVIN ? 1 : 0, false, 0, 0, 0, false, 1));
             }
             // Warmer than the spring rises at, or than it left a bath at: someone heated it.
             double heated = treatment == null ? (kelvin > spring.sourceKelvin() + HEATED_MARGIN ? 1 : 0) : rewarmed(treatment, kelvin);
@@ -236,7 +241,21 @@ public final class BathWater {
         additive = 1;
     }
 
+    /** Dissolves the minerals of a yunohana, in milligrams, as {@link #addSulfur} does its sulfur. */
+    void dissolve(Map<Constituent, Double> minerals) {
+        if (amount <= 0) {
+            return;
+        }
+        minerals.forEach((mineral, milligrams) -> constituents[mineral.ordinal()] += milligrams * 1000 / amount);
+        // Grams of hydrogen ions to the kilogram, over their molar mass, are moles to the litre.
+        acidity += minerals.getOrDefault(Constituent.HYDROGEN, 0.0) / amount / Constituent.HYDROGEN.molarMass();
+        analysis = null;
+        additive = 1;
+    }
+
     private static final double SULFUR_MOLAR_MASS = 32.06;
+    /** Metasilicic acid, mg/kg, that makes water a hot spring by the Hot Springs Act, however cool it rises. */
+    private static final double SILICA_MILLIGRAMS = 50;
 
     public BathHygiene.Quality quality() {
         return BathHygiene.Quality.of(dirt, bacteria);
@@ -329,16 +348,44 @@ public final class BathWater {
 
     /**
      * The bath water as an analysis would give it: the mixed constituents and pH, rising at the temperature its springs and the added water
-     * rise at, named after its main spring. Empty when no spring water is in the bath.
+     * rise at, named after its main spring. Plain water with yunohana in it has one too ({@link SpringData#stirred}). Empty when no spring
+     * water and no yunohana is in the bath.
      */
     public Optional<SpringData> analysis() {
-        if (springs.isEmpty() || amount <= 0) {
+        if (amount <= 0 || springs.isEmpty() && additive <= 0) {
             return Optional.empty();
         }
         if (analysis == null) {
-            analysis = Optional.of(analyse());
+            analysis = springs.isEmpty() ? analyseStirred() : Optional.of(analyse());
         }
         return analysis;
+    }
+
+    /** Whether bathing in it is bathing in a hot spring: some came from one, or yunohana made it as good as one. */
+    public boolean hotSpring() {
+        return !springs.isEmpty() || analysis().map(SpringClassification::of).filter(SpringClassification::therapeutic).isPresent();
+    }
+
+    private Optional<SpringData> analyseStirred() {
+        var amounts = amounts();
+        if (amounts.isEmpty()) {
+            return Optional.empty();
+        }
+        var cold = new SpringData(SpringData.YUNOHANA, 0, 0, (float) PLAIN_WATER_SOURCE_KELVIN, (float) ph(), amounts);
+        // Rich enough to be a hot spring, it counts as one that rises at the 25 °C that make any water one.
+        return Optional.of(SpringClassification.of(cold).therapeutic() || amount(Constituent.METASILICIC_ACID) >= SILICA_MILLIGRAMS
+            ? new SpringData(SpringData.YUNOHANA, 0, 0, (float) SpringClassification.THERAPEUTIC_KELVIN, (float) ph(), amounts) : cold);
+    }
+
+    private Map<Constituent, Float> amounts() {
+        var amounts = new EnumMap<Constituent, Float>(Constituent.class);
+        for (var constituent : CONSTITUENTS) {
+            double value = constituents[constituent.ordinal()];
+            if (value != 0) {
+                amounts.put(constituent, (float) value);
+            }
+        }
+        return amounts;
     }
 
     /** The colour of the water, worked out anew only when its analysis, its quality or what clouds it has changed. */
@@ -351,15 +398,8 @@ public final class BathWater {
         for (var share : springs) {
             source += share.share() * share.spring().sourceKelvin();
         }
-        var amounts = new EnumMap<Constituent, Float>(Constituent.class);
-        for (var constituent : CONSTITUENTS) {
-            double value = constituents[constituent.ordinal()];
-            if (value != 0) {
-                amounts.put(constituent, (float) value);
-            }
-        }
         var spring = springs.getFirst().spring();
-        return new SpringData(spring.dimension(), spring.chunkX(), spring.chunkZ(), (float) source, (float) ph(), amounts);
+        return new SpringData(spring.dimension(), spring.chunkX(), spring.chunkZ(), (float) source, (float) ph(), amounts());
     }
 
     /**
@@ -489,7 +529,7 @@ public final class BathWater {
 
     /**
      * {@code size} millibuckets of this water as a fluid stack for a pipe: hot spring water carrying the bath's analysis (acidic hot spring
-     * water below pH 3), or plain water when no spring water is in it. Rounded so that water drained a moment apart stacks.
+     * water below pH 3), or plain water when neither spring water nor yunohana is in it. Rounded so that water drained a moment apart stacks.
      */
     public FluidStack stack(int size) {
         if (size <= 0 || amount <= 0) {

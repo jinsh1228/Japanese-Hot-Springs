@@ -693,8 +693,8 @@ def tank_tag(x, y, z, corner, size, height, millibuckets=0):
 
 
 def bath_boiler():
-    """A 3x3 bath whose water a pump draws from the drain, under the floor to the front and up into a Bath Heater; a second pump brings it back
-    to the spout. The heater sits on the near side of four Create tanks with kindled Blaze Burners under them and a feed pipe on top."""
+    """A 3x3 bath whose water a pump draws from the drain, under the floor and up into four Create tanks with
+    kindled Blaze Burners under them; the Bath Heater on their near side gives it to a second pump, which brings it back to the spout."""
     s = Structure(9, 5, 7)
     line = {(x, 0, 2) for x in range(6)}
     for x in range(9):
@@ -716,17 +716,15 @@ def bath_boiler():
     pipe(s, 1, 0, 2, "east", "west")
     pipe(s, 0, 0, 2, "east", "up")
     pipe(s, 0, 1, 2, "down", "up")
-    pipe(s, 0, 2, 2, "down", "east")
-    pipe(s, 1, 2, 2, "west", "east")
+    pipe(s, 0, 2, 2, "down", "south")
+    pipe(s, 0, 2, 3, "north", "east")
     s.block(2, 2, 2, "japanese_hot_springs:bath_heater", facing="north", turn="0")
     s.block(3, 2, 2, "create:mechanical_pump", facing="east", waterlogged="false")
     s.tags = {}
     for x, z, shape in ((1, 3, "window_nw"), (2, 3, "window_ne"), (1, 4, "window_sw"), (2, 4, "window_se")):
         s.block(x, 1, z, "create:blaze_burner", blaze="kindled")
         s.block(x, 2, z, "create:fluid_tank", bottom="true", top="true", shape=shape)
-        s.tags[x, 2, z] = tank_tag(x, 2, z, (1, 2, 3), 2, 1, 24000)
-    pipe(s, 1, 3, 4, "down", "up")
-    pipe(s, 1, 4, 4, "down", "up")
+        s.tags[x, 2, z] = tank_tag(x, 2, z, (1, 2, 3), 2, 1, 800)
     return s
 
 

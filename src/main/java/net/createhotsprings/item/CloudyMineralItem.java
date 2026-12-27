@@ -5,6 +5,7 @@ import java.util.List;
 import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.bath.BathSpoutBlockEntity;
 import net.createhotsprings.bath.CloudyMineral;
+import net.createhotsprings.spring.SpringClassification;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.Component;
@@ -57,7 +58,10 @@ public class CloudyMineralItem extends Item {
     public boolean stir(ServerLevel level, Player player, ItemStack stack, BathSpoutBlockEntity bath, Vec3 at) {
         var result = bath.stirIn(mineral);
         player.displayClientMessage(switch (result) {
-            case STIRRED -> Component.translatable(KEY + "stirred", stack.getHoverName(), Math.round(bath.water().cloud().strength() * 100));
+            case STIRRED -> bath.water().mainSpring().isEmpty() && bath.water().hotSpring()
+                ? Component.translatable(KEY + "dissolved", stack.getHoverName(), SpringClassification.of(bath.water().analysis().orElseThrow()).name(),
+                    Math.round(bath.water().cloud().strength() * 100))
+                : Component.translatable(KEY + "stirred", stack.getHoverName(), Math.round(bath.water().cloud().strength() * 100));
             case NO_WATER -> Component.translatable(CreateHotSprings.MOD_ID + ".bath.no_water");
             case OTHER_SPRING -> Component.translatable(KEY + "other_spring", stack.getHoverName(), mineral.springs());
             case FULL -> Component.translatable(KEY + "full");
@@ -74,6 +78,6 @@ public class CloudyMineralItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable(KEY + "tooltip", mineral.springs()).withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable(KEY + "tooltip", mineral.springs(), mineral.dissolved()).withStyle(ChatFormatting.GRAY));
     }
 }

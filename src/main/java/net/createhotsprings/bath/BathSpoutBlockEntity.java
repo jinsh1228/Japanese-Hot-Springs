@@ -581,7 +581,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         return stirIn(CloudyMineral.SULFUR) == Stirred.STIRRED;
     }
 
-    /** Clouds the water with one yunohana of any kind. That of sulfur also dissolves, however cloudy the water is. */
+    /** Clouds the water with one yunohana of any kind. That of sulfur also dissolves, however cloudy the water is, and in plain water they all do. */
     public Stirred stirIn(CloudyMineral mineral) {
         if (!shape.whole() || water.isEmpty()) {
             return Stirred.NO_WATER;
@@ -593,6 +593,8 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         boolean clouded = !shape.muddy() && water.addCloud(mineral);
         if (mineral == CloudyMineral.SULFUR) {
             water.addSulfur(YunohanaItem.SULFUR_PER_ITEM);
+        } else if (water.mainSpring().isEmpty()) {
+            water.dissolve(mineral.minerals());
         } else if (!clouded) {
             return Stirred.FULL;
         }
@@ -609,9 +611,15 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         dirty = true;
     }
 
-    /** Whether the analysis of the bath's main spring is posted at the spout, which lets the goggles name the bath water. */
+    /**
+     * Whether the kind of the bath's water is known, which lets the goggles name it: the analysis of its main spring is posted at the spout, or
+     * all its minerals came out of the hand of whoever stirred the yunohana in.
+     */
     public boolean analyzed() {
         var main = water.mainSpring();
+        if (main.isEmpty() && water.analysis().isPresent()) {
+            return true;
+        }
         return main.isPresent() && posted.isPresent() && posted.get().dimension().equals(main.get().dimension())
             && posted.get().chunkX() == main.get().chunkX() && posted.get().chunkZ() == main.get().chunkZ();
     }
@@ -1688,7 +1696,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
     /** The stream falling from the mouth now, for drawing and sound; null when none runs. */
     @org.jetbrains.annotations.Nullable
     public PipeStream spoutStream() {
-        if (spoutFlow <= 0 || level == null || !shape.whole()) {
+        if (mouthless || spoutFlow <= 0 || level == null || !shape.whole()) {
             return null;
         }
         if (spoutStream == null || spoutStream.side() != facing()) {
@@ -1697,6 +1705,21 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         var front = worldPosition.relative(facing());
         float surface = (float) (water.isEmpty() ? shape.bottomY(front) : Math.max(shape.bottomY(front), shape.surface(water.amount())));
         return spoutStream.mouth(raised() ? RAISED_MOUTH : LOW_MOUTH, MOUTH_HALF, MOUTH_OUT).preview(spoutKelvin, spoutFlow, surface).tint(spoutColor);
+    }
+
+    /** Whether the fitting was taken off, which leaves only the block of the rim. The water comes in all the same, without a fall. */
+    private boolean mouthless;
+
+    public boolean mouthless() {
+        return mouthless;
+    }
+
+    public void setMouthless(boolean off) {
+        mouthless = off;
+        if (level != null && !level.isClientSide) {
+            setChanged();
+            sync();
+        }
     }
 
     /** The block the spout looks like (null for its own stone) and the item it was set with. */
@@ -1741,6 +1764,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
 
     private void readLook(CompoundTag tag, HolderLookup.Provider registries) {
         var before = look;
+        mouthless = tag.getBoolean("mouthless");
         look = tag.contains("look") ? net.minecraft.nbt.NbtUtils.readBlockState(level == null
             ? net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup() : level.holderLookup(net.minecraft.core.registries.Registries.BLOCK),
             tag.getCompound("look")) : null;
@@ -2102,7 +2126,7 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         var near = shape.whole() && !water.isEmpty() ? server.getEntitiesOfClass(LivingEntity.class, shape.bounds()) : List.<LivingEntity>of();
         if (!near.isEmpty()) {
             double surface = shape.surface(water.amount());
-            boolean springBath = water.mainSpring().isPresent() && water.quality() != BathHygiene.Quality.ROTTEN;
+            boolean springBath = water.hotSpring() && water.quality() != BathHygiene.Quality.ROTTEN;
             boolean herbs = springBath && herbal(server, surface);
             var bathers = new ArrayList<Player>();
             boolean company = false;
@@ -2323,6 +2347,9 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
             if (supplyChunk != null) {
                 tag.putLong("town_supply", supplyChunk.toLong());
             }
+        }
+        if (mouthless) {
+            tag.putBoolean("mouthless", true);
         }
         if (look != null) {
             tag.put("look", net.minecraft.nbt.NbtUtils.writeBlockState(look));

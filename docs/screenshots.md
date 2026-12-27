@@ -187,7 +187,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 
 ### 湯沸かし器と湯口の見た目
 
-`docs/shots/bath-heater.json` で、ろ過器と湯沸かし器を通す循環の全景、湯沸かし器のゴーグル、Ponder「ボイラーで湯を温める」を撮ります。ポンプとボイラーを実際に動かすので、湯が流れるまで `setupWait` で待ちます。`docs/shots/spout-look.json` で、縁と同じ素材にした湯口6種と、Ponder「湯口の見た目を変える」を撮ります。
+`docs/shots/bath-heater.json` で、ろ過器・タンク・湯沸かし器を通す循環の全景、水から湯を張る小さなボイラー、湯沸かし器のゴーグル、Ponder「ボイラーで湯を温める」を撮ります。ポンプとボイラーを実際に動かすので、湯が流れるまで `setupWait` で待ちます。`docs/shots/spout-look.json` で、縁と同じ素材にした湯口6種、口を外した湯口、Ponder「湯口の見た目を変える」を撮ります。
 
 ### バイブラ
 

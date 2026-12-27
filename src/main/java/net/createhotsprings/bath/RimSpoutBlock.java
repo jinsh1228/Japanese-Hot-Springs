@@ -46,7 +46,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * The spout one builds into the rim of a bath: a block of the rim with a copper mouth. Using a full block on it gives the rim the look of that
- * block, like a copycat, and a wrench takes it off again. The mouth stays as it is.
+ * block, like a copycat, and a wrench takes it off again. On the side the mouth is on, the wrench
+ * takes off the mouth instead, or sets it back.
  */
 public class RimSpoutBlock extends BathSpoutBlock {
     public static final MapCodec<RimSpoutBlock> CODEC = simpleCodec(RimSpoutBlock::new);
@@ -82,7 +83,15 @@ public class RimSpoutBlock extends BathSpoutBlock {
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
         BlockHitResult hit) {
         if (level.getBlockEntity(pos) instanceof BathSpoutBlockEntity spout) {
-            if (spout.look() != null && wrench(stack)) {
+            if (wrench(stack) && (spout.look() == null || hit.getDirection() == (spout.raised() ? Direction.UP : spout.facing()))) {
+                if (!level.isClientSide) {
+                    spout.setMouthless(!spout.mouthless());
+                    player.displayClientMessage(Component.translatable(getDescriptionId() + (spout.mouthless() ? ".mouth_off" : ".mouth_on")), true);
+                    level.playSound(null, pos, SoundEvents.COPPER_HIT, SoundSource.BLOCKS, 1, spout.mouthless() ? .8f : 1.2f);
+                }
+                return ItemInteractionResult.sidedSuccess(level.isClientSide);
+            }
+            if (wrench(stack)) {
                 if (!level.isClientSide) {
                     level.levelEvent(2001, pos, Block.getId(spout.look()));
                     var back = spout.setLook(null, ItemStack.EMPTY);

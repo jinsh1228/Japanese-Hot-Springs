@@ -87,7 +87,7 @@ public class BathSpoutRenderer implements BlockEntityRenderer<BathSpoutBlockEnti
         if (spout.getLevel() == null) {
             return;
         }
-        if (!far && spout.getBlockState().is(net.createhotsprings.registry.HSBlocks.BATH_SPOUT.get())) {
+        if (!far && !spout.mouthless() && spout.getBlockState().is(net.createhotsprings.registry.HSBlocks.BATH_SPOUT.get())) {
             SpoutMouth.draw(spout, partialTick, poseStack, buffers);
         }
         // Hot gravel open to the river has no pool, yet its water shows on the river.

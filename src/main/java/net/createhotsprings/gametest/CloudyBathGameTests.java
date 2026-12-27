@@ -36,7 +36,7 @@ public class CloudyBathGameTests {
             var bath = BathGameTests.spout(h);
             h.assertTrue(bath.stirIn(CloudyMineral.LIME) == Stirred.NO_WATER, "An empty bath takes nothing");
             bath.pour(BathGameTests.water(CAPACITY, WARM), IFluidHandler.FluidAction.EXECUTE);
-            h.assertTrue(bath.stirIn(CloudyMineral.LIME) == Stirred.OTHER_SPRING, "Lime does not suit plain water");
+            h.assertTrue(bath.stirIn(CloudyMineral.LIME) == Stirred.STIRRED, "Plain water takes any kind");
             bath.drain(CAPACITY, IFluidHandler.FluidAction.EXECUTE);
             bath.pour(BathGameTests.hotSpringWater(spring, CAPACITY, WARM), IFluidHandler.FluidAction.EXECUTE);
             for (var mineral : new CloudyMineral[] { CloudyMineral.IRON, CloudyMineral.ALUM, CloudyMineral.SILICA }) {
