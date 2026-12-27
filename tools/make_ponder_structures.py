@@ -105,9 +105,8 @@ def noren():
 
 def sliding(s, x, y, z, name, hinge, facing="south"):
     """A sliding door; the groove it opens into follows from the place, as when a player sets it (SlidingDoorBlock)."""
-    rear = ((x + z) % 2 == 1) != (facing in ("south", "west"))
     for dy, half in enumerate(("lower", "upper")):
-        s.block(x, y + dy, z, HS + name, facing=facing, half=half, hinge=hinge, open="false", powered="false", rear=str(rear).lower())
+        s.block(x, y + dy, z, HS + name, facing=facing, half=half, hinge=hinge, open="false", powered="false")
 
 
 def sliding_doors():

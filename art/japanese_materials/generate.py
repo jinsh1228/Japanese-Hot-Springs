@@ -207,23 +207,24 @@ def door(name, japanese, english):
     variants = {}
     for right in (False, True):
         for opened in (False, True):
-            for rear in (False, True):
-                boxes = mirrored(whole) if right else whole
-                # An open leaf stands beside its frame, two pixels of it still showing.
-                shift = (14 if right else -14) if opened else 0
-                for half, part in zip(('lower', 'upper'), halves(boxes)):
-                    track = [rail(0, 0, 5, 16, 1, 11)] if half == 'lower' else [rail(0, 15, 5, 16, 16, 11)]
-                    # Shut leaves stand in one plane in the middle; only an open one moves into a groove beside it.
-                    groove = opened and rear
+            boxes = mirrored(whole) if right else whole
+            # An open leaf stands beside its frame, two pixels of it still showing.
+            shift = (14 if right else -14) if opened else 0
+            for half, part in zip(('lower', 'upper'), halves(boxes)):
+                track = [rail(0, 0, 5, 16, 1, 11)] if half == 'lower' else [rail(0, 15, 5, 16, 16, 11)]
+                for side, y in TURN.items():
+                    # Shut leaves stand in one plane in the middle; an open one moves into the groove on one side in space, the same for
+                    # the leaves turned half way round (SlidingDoorBlock).
+                    rear = opened and side in ('south', 'west')
                     depth = (10 if rear else 6) if opened else 8
-                    model = f'{name}_{half}_{"right" if right else "left"}' + ('_open' if opened else '') + ('_rear' if groove else '')
+                    if opened and right:
+                        depth += .02  # two leaves slid across each other do not flicker
+                    model = f'{name}_{half}_{"right" if right else "left"}' + ('_open' if opened else '') + ('_rear' if rear else '')
                     art.model(model, track + moved(part, dx=shift, dz=depth), render, ao=not opened, keep=not (right or opened))
-                    for side, y in TURN.items():
-                        entry = {'model': ref(model)}
-                        if y:
-                            entry['y'] = y
-                        variants[f'facing={side},half={half},hinge={"right" if right else "left"},open={str(opened).lower()},'
-                                 f'rear={str(rear).lower()}'] = entry
+                    entry = {'model': ref(model)}
+                    if y:
+                        entry['y'] = y
+                    variants[f'facing={side},half={half},hinge={"right" if right else "left"},open={str(opened).lower()}'] = entry
     state(name, variants)
     art.model(name, moved(whole, dz=8), render, view(.42, -3.2), item=True)
     drops(name, half='lower')

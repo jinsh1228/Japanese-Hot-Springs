@@ -417,8 +417,16 @@ public final class TownPieces {
         }
 
         Building(StructureTemplateManager templates, CompoundTag tag) {
-            super(BUILDING.get(), tag, templates, name -> settings(Rotation.valueOf(tag.getString("rotation")), tag.getCompound("line")));
+            super(BUILDING.get(), renamed(tag), templates, name -> settings(Rotation.valueOf(tag.getString("rotation")), tag.getCompound("line")));
             line = tag.getCompound("line");
+        }
+
+        /** Towns begun up to 0.6.234 may still name the steam bath, whose place and size the courtyard bath has taken over. */
+        static CompoundTag renamed(CompoundTag tag) {
+            if (tag.getString("Template").equals(CreateHotSprings.MOD_ID + ":town/steam_bath")) {
+                tag.putString("Template", TownBuilding.COURTYARD_BATH.template().toString());
+            }
+            return tag;
         }
 
         private static CompoundTag line(TownPlanner.Lot lot, List<TownPlanner.Spring> springs) {
