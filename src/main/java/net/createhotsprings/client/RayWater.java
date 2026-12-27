@@ -1,5 +1,6 @@
 package net.createhotsprings.client;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -26,6 +27,12 @@ public final class RayWater {
     private static final String LIMIT = " depth0 = max(depth0, " + NEAREST + ");";
     private static final String DECODE = "    materialId = int(round(unpack2x8(d.a).x * UNORM8_MAX));";
     private static final String SCATTER = "        behind = behind * T + inscatter;";
+
+    private static final List<String> MIRROR = List.of(
+        "    bool washMirror = estimated && surfaceBlockId == BLOCK_WASH_MIRROR;",
+        "    if (washMirror) {",
+        "        sp.smoothness = 1.0;",
+        "        sp.f0 = 1.0;");
 
     // Only mineral water uses RGB565 in the low bits of the two normals and the two light levels.
     private static final String ENCODE = """
@@ -68,7 +75,8 @@ public final class RayWater {
                 + "\n        vec3 lamp = blockLightmapFallback(sqrt(p.lightmap.x));"
                 + "\n        block = max(block, mix(lamp, vec3(lamp.r), 0.25));"
                 + "\n    } else if (springLayer == " + VAPOUR + ") {"
-                + "\n        block = applySaturation(block, 0.10);\n    }\n#endif",
+                + "\n        float fill = 0.20 * sqr(p.lightmap.x) * BLOCKLIGHT_ILLUMINANCE * BLOCKLIGHT_BRIGHTNESS;"
+                + "\n        block = max(applySaturation(block, 0.10), vec3(fill));\n    }\n#endif",
             // Fade after the alpha test so the thin edges of each puff survive.
             COLOR, "#ifdef GBUF_WATER\n    if (springLayer == " + VAPOUR + ") {"
                 + "\n        albedo.a *= mix(0.14, 1.0, smoothstep(0.25, 2.0, -viewPos.z));\n    }\n#endif\n" + COLOR,
@@ -118,6 +126,16 @@ public final class RayWater {
     }
 
     public static ImmutableList<String> adapt(String path, ImmutableList<String> lines) {
+        if (path.equals("/program/surface/gbuffers_solid.fsh")) {
+            // Only the spring edition estimates a perfect metal here. Keep the gloss and let the paint catch diffuse light.
+            int start = Collections.indexOfSubList(lines, MIRROR);
+            if (start < 0) {
+                return lines;
+            }
+            int f0 = start + MIRROR.size() - 1;
+            return ImmutableList.<String>builderWithExpectedSize(lines.size())
+                .addAll(lines.subList(0, f0)).add("        sp.f0 = 0.35;").addAll(lines.subList(f0 + 1, lines.size())).build();
+        }
         var changes = FILES.get(path);
         if (changes == null) {
             return lines;
