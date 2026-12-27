@@ -1,0 +1,194 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "setup": [
+    "fill -6 -61 -1 6 -61 9 japanese_hot_springs:hexagon_tile",
+    "fill -6 -60 -1 6 -56 -1 japanese_hot_springs:mosaic_tile",
+    "fill -6 -57 -1 6 -56 -1 japanese_hot_springs:shikkui",
+    "fill -6 -60 8 6 -56 8 japanese_hot_springs:shikkui",
+    "fill -6 -60 8 6 -60 8 japanese_hot_springs:hinoki_planks",
+    "fill -5 -60 0 -5 -56 7 japanese_hot_springs:hinoki_planks",
+    "fill 5 -60 0 5 -56 7 japanese_hot_springs:hinoki_planks",
+    "fill -5 -56 8 5 -56 8 japanese_hot_springs:hinoki_planks",
+    "fill -4 -60 3 4 -60 7 japanese_hot_springs:mikage_bath_rim",
+    "fill -3 -61 4 3 -61 6 japanese_hot_springs:green_mosaic_tile",
+    "fill -3 -60 4 3 -60 6 minecraft:air",
+    "setblock -4 -60 5 japanese_hot_springs:bath_spout[facing=east]",
+    "fill -1 -60 8 -1 -56 8 minecraft:stripped_spruce_log",
+    "fill 1 -60 8 1 -56 8 minecraft:stripped_spruce_log",
+    "setblock 0 -57 7 japanese_hot_springs:onsen_sign[facing=north]",
+    "setblock -3 -58 7 japanese_hot_springs:red_chochin[facing=north,mount=wall]",
+    "setblock 3 -58 7 japanese_hot_springs:red_chochin[facing=north,mount=wall]",
+    "setblock -3 -58 0 japanese_hot_springs:red_chochin[facing=south,mount=wall]",
+    "setblock 3 -58 0 japanese_hot_springs:red_chochin[facing=south,mount=wall]",
+    "setblock -1 -59 0 japanese_hot_springs:wash_mirror[facing=south]",
+    "setblock 0 -59 0 japanese_hot_springs:wash_mirror[facing=south]",
+    "setblock 1 -59 0 japanese_hot_springs:wash_mirror[facing=south]",
+    "setblock -1 -60 0 japanese_hot_springs:wash_faucet[facing=south]",
+    "setblock 0 -60 0 japanese_hot_springs:wash_faucet[facing=south]",
+    "setblock 1 -60 0 japanese_hot_springs:wash_faucet[facing=south]",
+    "fill -4 -61 1 -4 -61 2 minecraft:water",
+    "time set 6000",
+    "setblock -2 -58 1 minecraft:lantern",
+    "setblock 2 -58 1 minecraft:lantern"
+  ],
+  "springs": [
+    {
+      "block": [
+        -4,
+        5
+      ],
+      "archetype": "iron",
+      "celsius": 68,
+      "yield": 5,
+      "seed": 3
+    }
+  ],
+  "setupWait": 80,
+  "baths": [
+    {
+      "spout": [
+        -4,
+        -60,
+        5
+      ],
+      "celsius": 52,
+      "cloud": {
+        "mineral": "iron",
+        "count": 5
+      },
+      "amount": 21000,
+      "analyzed": true
+    }
+  ],
+  "shots": [
+    {
+      "name": "mirror-dew-dry",
+      "shaderPack": "Ray-0.1.0a0-5527c06-nightly.zip",
+      "camera": [
+        0.5,
+        -60,
+        0.74,
+        180,
+        4
+      ],
+      "wait": 100
+    },
+    {
+      "name": "mirror-dew-left",
+      "shaderPack": "Ray-0.1.0a0-5527c06-nightly.zip",
+      "camera": [
+        0.5,
+        -60,
+        0.74,
+        180,
+        4
+      ],
+      "wait": 42,
+      "commands": [
+        "particle japanese_hot_springs:steam 0.13 -58.19 0.22 0.035 0.05 0.04 0.001 5 force"
+      ]
+    },
+    {
+      "name": "mirror-dew-rest",
+      "shaderPack": "Ray-0.1.0a0-5527c06-nightly.zip",
+      "camera": [
+        0.5,
+        -60,
+        0.74,
+        180,
+        4
+      ],
+      "wait": 175
+    },
+    {
+      "name": "mirror-dew-right",
+      "shaderPack": "Ray-0.1.0a0-5527c06-nightly.zip",
+      "camera": [
+        0.5,
+        -60,
+        0.74,
+        180,
+        4
+      ],
+      "wait": 42,
+      "commands": [
+        "particle japanese_hot_springs:steam 0.87 -58.68 0.22 0.035 0.05 0.04 0.001 5 force"
+      ]
+    },
+    {
+      "name": "mirror-dew-light",
+      "shaderPack": "Ray-0.1.0a0-5527c06-nightly.zip",
+      "camera": [
+        0.5,
+        -60,
+        0.74,
+        180,
+        4
+      ],
+      "wait": 165,
+      "commands": [
+        "fill -5 -55 -1 5 -55 8 minecraft:spruce_planks"
+      ]
+    },
+    {
+      "name": "mirror-dew-heavy",
+      "shaderPack": "Ray-0.1.0a0-5527c06-nightly.zip",
+      "camera": [
+        0.5,
+        -60,
+        0.74,
+        180,
+        4
+      ],
+      "wait": 260
+    },
+    {
+      "name": "mirror-dew-moving",
+      "shaderPack": "Yukemuri-JHS.zip",
+      "camera": [
+        0.5,
+        -60,
+        0.74,
+        180,
+        4
+      ],
+      "wait": 115,
+      "frames": 152,
+      "crop": [
+        337,
+        108,
+        606,
+        514
+      ],
+      "output": "docs/images/mirror-dew.webp"
+    },
+    {
+      "name": "mirror-dew-aired",
+      "shaderPack": "Yukemuri-JHS.zip",
+      "camera": [
+        0.5,
+        -60,
+        0.74,
+        180,
+        4
+      ],
+      "wait": 325,
+      "commands": [
+        "setblock -4 -56 -1 japanese_hot_springs:ventilation_fan[facing=south]"
+      ]
+    },
+    {
+      "name": "mirror-dew-off",
+      "shaderPack": "",
+      "camera": [
+        0.5,
+        -60,
+        0.74,
+        180,
+        4
+      ],
+      "wait": 40
+    }
+  ]
+}

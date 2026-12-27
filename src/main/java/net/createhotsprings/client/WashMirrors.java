@@ -40,8 +40,8 @@ import org.lwjgl.opengl.GL11;
 
 /** Capture the reflected room outside Iris, then let Ray light it alongside the world in the next frame. */
 final class WashMirrors {
-    private static final float WIDTH = 6 / 16f;
-    private static final float HEIGHT = 5 / 16f;
+    static final float WIDTH = 6 / 16f;
+    static final float HEIGHT = 5 / 16f;
     private static final int LIMIT = 6;
     private static final Vector3f UP = new Vector3f(0, 1, 0);
     private static final List<Mirror> VISIBLE = new ArrayList<>();
@@ -142,6 +142,7 @@ final class WashMirrors {
             for (int i = 0; i < Math.min(LIMIT, VISIBLE.size()); i++) {
                 if (VIEWS[i] == null) {
                     VIEWS[i] = new TextureTarget(image.width * 4, image.height, false, Minecraft.ON_OSX);
+                    VIEWS[i].setFilterMode(GL11.GL_LINEAR);
                 }
                 reflect(mc, eye, VISIBLE.get(i), partial, VIEWS[i]);
             }
@@ -206,6 +207,15 @@ final class WashMirrors {
         players.endBatch();
         room.water(view, projection);
 
+        Vec3 centre = mirror.centre();
+        var dew = mirror.dew().sample(mirror, mc.level.getGameTime());
+        CAMERA.aim(from.add(origin), centre);
+        var puffs = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
+        CLIP.set(view.set(transform).translate((float) from.x, (float) from.y, (float) from.z), false);
+        SteamLayer.reflect(puffs, CAMERA, CLIP, partial, dew);
+        room.plumes(puffs, CAMERA, CLIP, pose, partial, dew);
+        var data = puffs.build();
+
         // Material, geometry, condensation and suspended steam share the terrain sampler.
         target.bindWrite(true);
         RenderSystem.disableDepthTest();
@@ -215,9 +225,7 @@ final class WashMirrors {
         RenderSystem.setShaderTexture(1, image.getDepthTextureId());
         RenderSystem.setShader(() -> pack);
         pack.getUniform("InverseView").set(transform.invert());
-        Vec3 centre = mirror.centre();
-        pack.getUniform("Glass").set((float) ((Mth.floor(centre.x) + Mth.floor(centre.z) * 13) & 255),
-            (float) (Mth.floor(centre.y) & 255), mirror.mist().amount(partial));
+        mirror.dew().apply(pack, mc.level.getGameTime(), partial);
         var corners = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
         corners.addVertex(-1, -1, 0);
         corners.addVertex(1, -1, 0);
@@ -225,12 +233,6 @@ final class WashMirrors {
         corners.addVertex(-1, 1, 0);
         BufferUploader.drawWithShader(corners.buildOrThrow());
 
-        CAMERA.aim(from.add(origin), centre);
-        var puffs = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
-        CLIP.set(projection.mul(view, transform).translate((float) from.x, (float) from.y, (float) from.z), false);
-        SteamLayer.reflect(puffs, CAMERA, CLIP, partial);
-        room.plumes(puffs, CAMERA, CLIP, pose, partial);
-        var data = puffs.build();
         if (data != null) {
             RenderSystem.viewport(3 * image.width, 0, image.width, image.height);
             RenderSystem.enableBlend();

@@ -54,6 +54,11 @@ final class SteamParticle extends WaterParticle {
         friction = .96f;
     }
 
+    float moisture(float partial, float near) {
+        float t = (age + partial) / lifetime;
+        return opacity * near * Math.min(1, 7 * t) * (1 - t * t);
+    }
+
     boolean visible(boolean packs) {
         return packs ? Vapour.shows(alpha) : alpha >= .004f;
     }
@@ -132,10 +137,9 @@ final class SteamParticle extends WaterParticle {
         super.tick();
         oRoll = roll;
         roll += spin;
-        float t = age / (float) lifetime;
         var eye = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         float near = Mth.clamp(((float) eye.distanceToSqr(x, y, z) / (radius * radius) - .8f) / 4, 0, 1);
-        alpha = opacity * near * Math.min(1, 7 * t) * (1 - t * t);
+        alpha = moisture(0, near);
     }
 
     @Override

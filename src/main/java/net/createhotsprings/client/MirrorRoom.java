@@ -1,6 +1,7 @@
 package net.createhotsprings.client;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -46,13 +47,13 @@ final class MirrorRoom {
     private static final Direction[] SIDES = Direction.values();
     private static final ResourceLocation STILL = ResourceLocation.withDefaultNamespace("block/water_still");
 
-    record Mirror(Vec3 centre, Vec3 normal, Vec3 right, AABB box, IndoorSteam.MirrorMist mist) { }
+    record Mirror(Vec3 centre, Vec3 normal, Vec3 right, AABB box, MirrorDew dew) { }
 
     private ClientLevel level;
     private BlockPos origin;
     private int generation;
     private int stamp;
-    private final List<Mirror> mirrors = new ArrayList<>();
+    private Long2ObjectOpenHashMap<Mirror> mirrors = new Long2ObjectOpenHashMap<>();
     private final Long2ObjectOpenHashMap<Tile> tiles = new Long2ObjectOpenHashMap<>();
     private final List<Tile> visible = new ArrayList<>();
     private final Matrix4f local = new Matrix4f();
@@ -64,11 +65,14 @@ final class MirrorRoom {
 
     private record Surface(Overflow.Pool pool, int colour) { }
 
-    List<Mirror> nearby(ClientLevel world, Vec3 eye) {
+    Collection<Mirror> nearby(ClientLevel world, Vec3 eye) {
         int now = ClientBlocks.generation();
+        if (world != level) {
+            mirrors.clear();
+        }
         boolean moved = world != level || !origin.closerToCenterThan(eye, 4);
         if (!moved && now == generation) {
-            return mirrors;
+            return mirrors.values();
         }
         generation = now;
         if (moved) {
@@ -90,11 +94,12 @@ final class MirrorRoom {
         int z = origin.getZ();
         int changed = ClientBlocks.areaStamp(x - REACH - 1, y - REACH - 1, z - REACH - 1, x + REACH + 1, y + REACH + 1, z + REACH + 1);
         if (!moved && changed == stamp) {
-            return mirrors;
+            return mirrors.values();
         }
         stamp = changed;
         built = false;
-        mirrors.clear();
+        var previous = mirrors;
+        mirrors = new Long2ObjectOpenHashMap<>();
         var mirror = HSDecor.get("wash_mirror");
         for (int cx = (x - REACH) >> 4; cx <= (x + REACH) >> 4; cx++) {
             for (int cz = (z - REACH) >> 4; cz <= (z + REACH) >> 4; cz++) {
@@ -104,15 +109,20 @@ final class MirrorRoom {
                         if (pos.distSqr(origin) <= REACH * REACH) {
                             Direction facing = state.getValue(BlockStateProperties.HORIZONTAL_FACING);
                             Vec3 normal = Vec3.atLowerCornerOf(facing.getNormal());
+                            var kept = previous.get(pos.asLong());
+                            if (kept != null && kept.normal().equals(normal)) {
+                                mirrors.put(pos.asLong(), kept);
+                                return;
+                            }
                             Vec3 centre = Vec3.atCenterOf(pos).add(0, .0625, 0).subtract(normal.scale(.4375));
-                            mirrors.add(new Mirror(centre, normal, new Vec3(-normal.z, 0, normal.x), new AABB(pos),
-                                new IndoorSteam.MirrorMist(pos.relative(facing))));
+                            mirrors.put(pos.asLong(), new Mirror(centre, normal, new Vec3(-normal.z, 0, normal.x), new AABB(pos),
+                                new MirrorDew(pos, facing)));
                         }
                     });
                 }
             }
         }
-        return mirrors;
+        return mirrors.values();
     }
 
     Vec3 origin() {
@@ -145,7 +155,7 @@ final class MirrorRoom {
         }
     }
 
-    void plumes(VertexConsumer out, Camera camera, FrustumIntersection clip, PoseStack pose, float partial) {
+    void plumes(VertexConsumer out, Camera camera, FrustumIntersection clip, PoseStack pose, float partial, MirrorDew dew) {
         for (var surface : surfaces) {
             var pool = surface.pool();
             if (pool.shape().columns().size() > 256 && !pool.bath().isRemoved()) {
@@ -153,7 +163,7 @@ final class MirrorRoom {
                 var eye = camera.getPosition();
                 pose.pushPose();
                 pose.translate(pos.getX() - eye.x, pos.getY() - eye.y, pos.getZ() - eye.z);
-                LakeSteam.draw(pool.bath(), pool.top(), partial, pose, camera, out, clip);
+                LakeSteam.draw(pool.bath(), pool.top(), partial, pose, camera, out, clip, dew);
                 pose.popPose();
             }
         }

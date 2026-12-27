@@ -139,11 +139,11 @@ final class LakeSteam {
     }
 
     static void draw(BathSpoutBlockEntity pool, double surface, float partial, PoseStack pose) {
-        draw(pool, surface, partial, pose, Minecraft.getInstance().gameRenderer.getMainCamera(), null, null);
+        draw(pool, surface, partial, pose, Minecraft.getInstance().gameRenderer.getMainCamera(), null, null, null);
     }
 
     static void draw(BathSpoutBlockEntity pool, double surface, float partial, PoseStack pose, Camera viewCamera, VertexConsumer reflection,
-            FrustumIntersection clip) {
+            FrustumIntersection clip, MirrorDew dew) {
         float steamDensity = SteamLook.density();
         if (steamDensity <= 0f) {
             return;
@@ -252,6 +252,14 @@ final class LakeSteam {
                 opacity *= steamDensity;
                 if (opacity < 1f) {
                     continue;
+                }
+                if (dew != null) {
+                    double px = origin.getX() + (double) cx;
+                    double py = origin.getY() + (double) cy;
+                    double pz = origin.getZ() + (double) cz;
+                    if (dew.near(px, py, pz)) {
+                        dew.puff(px, py, pz, span, height, opacity / 255f);
+                    }
                 }
                 double rx = cx + origin.getX() - camera.x;
                 double ry = cy + origin.getY() - camera.y;

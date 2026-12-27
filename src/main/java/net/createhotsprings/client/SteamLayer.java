@@ -138,20 +138,29 @@ final class SteamLayer {
         return Vapour.buffer(BUFFER, submerged);
     }
 
-    static void reflect(VertexConsumer out, Camera camera, FrustumIntersection clip, float partial) {
-        if (SteamLook.density() <= 0f) {
+    static void reflect(VertexConsumer out, Camera camera, FrustumIntersection clip, float partial, MirrorDew dew) {
+        float density = SteamLook.density();
+        if (density <= 0f) {
             return;
         }
         double range = 96.0 * SteamLook.range();
         var eye = camera.getPosition();
         for (var particle : PARTICLES) {
-            if (!particle.visible(true)) {
+            boolean visible = particle.visible(true);
+            if (!visible && dew == null) {
                 continue;
             }
-            double x = particle.renderX(partial) - eye.x;
-            double y = particle.renderY(partial) - eye.y;
-            double z = particle.renderZ(partial) - eye.z;
-            if (x * x + y * y + z * z <= range * range && clip.testSphere((float) x, (float) y, (float) z, particle.cullRadius())) {
+            double x = particle.renderX(partial);
+            double y = particle.renderY(partial);
+            double z = particle.renderZ(partial);
+            if (dew != null && dew.near(x, y, z)) {
+                float radius = particle.getQuadSize(partial);
+                dew.puff(x, y, z, radius, radius, particle.moisture(partial, 1) * density);
+            }
+            x -= eye.x;
+            y -= eye.y;
+            z -= eye.z;
+            if (visible && x * x + y * y + z * z <= range * range && clip.testSphere((float) x, (float) y, (float) z, particle.cullRadius())) {
                 particle.soft = true;
                 particle.render(out, camera, partial);
             }

@@ -73,9 +73,13 @@ public final class RayWater {
                     ivec2 size = textureSize(gtexture, 0);
                     size.x /= 4;
                     ivec2 at = clamp(ivec2(texcoord * vec2(size)), ivec2(0), size - 1);
+                    vec2 halfPixel = 0.5 / vec2(size);
+                    vec2 glass = clamp(texcoord, halfPixel, 1.0 - halfPixel);
+                    vec4 film = textureLod(gtexture, vec2(0.5 + glass.x * 0.25, glass.y), 0.0);
+                    vec2 slope = film.rg * 2.0 - 1.0;
+                    at = clamp(at - ivec2(round(slope * 6.0)), ivec2(0), size - 1);
                     vec4 surface = texelFetch(gtexture, at, 0);
                     vec4 shape = texelFetch(gtexture, at + ivec2(size.x, 0), 0);
-                    vec4 film = texelFetch(gtexture, at + ivec2(2 * size.x, 0), 0);
                     vec4 steam = texelFetch(gtexture, at + ivec2(3 * size.x, 0), 0);
                     vec3 N = octDecode(shape.xy);
                     vec3 pane = viewToPlayer(viewPos);
@@ -98,7 +102,18 @@ public final class RayWater {
                         GBufferData g = gbufferDefault();
                         g.smoothness = code == 255 ? 0.37 : mix(0.30, 0.57, max(N.y, 0.0));
                         g.f0 = 0.035;
-                        g.albedo = srgbToLinear(mix(surface.rgb, film.rgb, 0.16 + film.a * 0.75));
+                        if (film.a > 0.04) {
+                            float width = (0.65 + 5.5 * film.a) * (0.38 + 0.62 * smoothstep(0.25, 6.0, reach));
+                            const vec2 taps[4] = vec2[4](vec2(0.33, 0.0), vec2(0.0, 0.33), vec2(0.64), vec2(0.64, -0.64));
+                            vec3 soft = vec3(0.0);
+                            for (int i = 0; i < 4; i++) {
+                                ivec2 delta = ivec2(round(taps[i] * width));
+                                soft += texelFetch(gtexture, clamp(at + delta, ivec2(0), size - 1), 0).rgb;
+                                soft += texelFetch(gtexture, clamp(at - delta, ivec2(0), size - 1), 0).rgb;
+                            }
+                            surface.rgb = mix(surface.rgb, soft * 0.125, film.a * 0.93);
+                        }
+                        g.albedo = srgbToLinear(surface.rgb);
                         if (code == 255) g.albedo = min(g.albedo * 1.85, vec3(1.0));
                         Material m = decodeMaterial(g);
                         vec3 bounce = lights.celestial.irradiance * (max(lights.celestial.direction.y, 0.0)
@@ -125,7 +140,7 @@ public final class RayWater {
                     float grazing = 1.0 - abs(dot(front, dir));
                     vec2 edge = min(texcoord, 1.0 - texcoord) * vec2(1.2, 1.0);
                     float rim = 1.0 - smoothstep(0.0, 0.024, min(edge.x, edge.y));
-                    float haze = film.a * (0.36 + 0.16 * grazing);
+                    float haze = film.a * (0.45 + 0.16 * grazing);
                     vec3 lampFill = max(getBlockLightForward(pane, front, lmcoord.x), blockLightmapFallback(lmcoord.x) * 0.55);
                     vec3 light = getSkyIrradiance(front) * skylightCurve(lmcoord.y) + lampFill + minAmbientIrradiance();
                     vec3 scatter = mix(light, vec3(maxOf(light)), 0.55) * vec3(0.85, 0.94, 1.0) * RCP_PI;
@@ -142,6 +157,14 @@ public final class RayWater {
                         lit = mix(lit, mist * vec3(0.89, 0.94, 1.0), 0.88 * steam.a);
                     }
                     lit = mix(lit * vec3(0.86, 0.91, 0.94), scatter, haze);
+                    if (film.b > 0.0) {
+                        vec2 eye = vec2(dot(dir, vec3(-front.z, 0.0, front.x)), dir.y);
+                        vec2 spot = slope + eye * 0.32 - vec2(-0.22, 0.45);
+                        float glint = exp2(-13.0 * dot(spot, spot));
+                        float arc = smoothstep(0.22, 0.86, -slope.y) * (1.0 - abs(slope.x));
+                        lit *= 1.0 - film.b * (0.10 + 0.50 * dot(slope, slope));
+                        lit += scatter * film.b * (1.48 * glint + 0.55 * arc);
+                    }
                     lit *= 1.0 - rim * 0.30;
                     lit += scatter * (0.02 + 0.18 * sqr(grazing) + rim * smoothstep(0.1, 0.9, texcoord.y) * 0.32);
                     gl_FragDepth = gl_FragCoord.z;

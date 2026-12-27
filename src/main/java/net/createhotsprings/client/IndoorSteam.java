@@ -46,7 +46,6 @@ final class IndoorSteam {
     private static final class Cloud {
         SteamRoom room;
         float density;
-        float previous;
         boolean updated;
         double celsius;
 
@@ -187,7 +186,6 @@ final class IndoorSteam {
         }
         if (ticks++ % 20 == 0) {
             for (var cloud : CLOUDS.values()) {
-                cloud.previous = cloud.density;
                 cloud.updated = false;
             }
             DEW.begin();
@@ -264,32 +262,14 @@ final class IndoorSteam {
         return DEW.windows.wipe(pane, square);
     }
 
-    static final class MirrorMist {
-        private final BlockPos air;
-        private int sampled = -1;
-        private float previous;
-        private float density;
-
-        MirrorMist(BlockPos air) {
-            this.air = air;
-        }
-
-        float amount(float partial) {
-            int second = (ticks - 1) / 20;
-            if (second != sampled) {
-                sampled = second;
-                previous = 0;
-                density = 0;
-                for (var cloud : CLOUDS.values()) {
-                    if (cloud.room.contains(air)) {
-                        previous = Math.max(previous, cloud.previous);
-                        density = Math.max(density, cloud.density);
-                    }
-                }
+    static float mirrorDensity(BlockPos air) {
+        float density = 0;
+        for (var cloud : CLOUDS.values()) {
+            if (cloud.room.contains(air)) {
+                density = Math.max(density, cloud.density);
             }
-            float step = ((ticks - 1) % 20 + partial) / 20;
-            return Mth.clamp(Mth.lerp(step, previous, density) * SteamLook.density() * 1.5f, 0, 1);
         }
+        return density;
     }
 
     static float opacity() {

@@ -106,6 +106,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/noren.json` | 6種ののれんと長のれんを1〜3枚並べた様子、のれんのPonder（Createあり） |
 | `docs/shots/materials.json` | 和の建材で組んだ浴場の正面と夕景、3色の瓦屋根、和室、洗い場、岩風呂、建材のPonder4種。洗い場では蛇口と鏡を撮影（Createあり） |
 | `docs/shots/mirror-hall.json` | [Rayの準備](#影modでの撮影)をして、広い浴室の鏡を正面と左右から撮影。通常版と温泉対応版で遠い壁の映り方を確認し、背後に湯気を出したときと板壁で遮ったときを比べる。 |
+| `docs/shots/mirror-dew.json` | 洗い場の鏡を接写。通常版Rayで左右に湯気を出し、屋根を付けて曇り方を比較。温泉対応版で水滴が流れる様子を152枚続けて撮影し、換気後と見比べる。[準備](#影modでの撮影) |
 | `docs/shots/wash-mirror.json` | SodiumとIrisで洗い場の鏡を正面と斜めから撮影。通常版の `Ray-0.1.0a0-5527c06-nightly.zip` と温泉対応版の `Yukemuri-JHS.zip` を用意し、昼の屋外、夜の赤提灯、換気扇を付ける前後の曇り、装備、本棚による遮蔽とシェーダー無効時を確認。[準備](#影modでの撮影) |
 | `docs/shots/spring-entry.json` | 歩行・ダッシュ・ジャンプ・高所からの着水と、湯の中での移動・普通の水・温泉の川で鳴った入水音を照合。入浴のPonderも撮影（Createあり） |
 | `docs/shots/bath.json` | 浴槽と湯口、ゴーグル、入浴中と湯上がりの効果、浴槽と入浴のPonder |
