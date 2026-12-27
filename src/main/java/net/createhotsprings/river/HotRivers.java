@@ -265,7 +265,7 @@ public final class HotRivers {
         return candidate(level.getSeed(), chunk) && plan(level, chunk).basin(chunk).isPresent();
     }
 
-    /** Digs the chunk's part before anything grows, and leaves the record of its water with the chunk. */
+    /** Digs the chunk's part before anything grows or is built ({@link RiverCrossing#mend} follows once it is), and leaves the record of its water with the chunk. */
     public static boolean generate(WorldGenLevel level, ChunkPos chunk) {
         var plan = plan(level.getLevel(), chunk);
         if (plan.columns(chunk).isEmpty()) {
@@ -329,6 +329,9 @@ public final class HotRivers {
                 }
             }
             int original = Overgrowth.ground(level, column.x(), column.z(), top);
+            if (column.kind() == Kind.BANK && blocked.test(surface.atY(original))) {
+                continue;
+            }
             var ground = level.getBlockState(surface.atY(original));
             boolean flooded = !ground.getFluidState().isEmpty() && !ground.is(HSBlocks.HOT_STREAM.get());
             // A lake may stand higher than the surveyed pool. Keep the lake below the
@@ -370,7 +373,7 @@ public final class HotRivers {
         }
     }
 
-    private static void set(LevelAccessor level, BlockPos pos, BlockState state) {
+    static void set(LevelAccessor level, BlockPos pos, BlockState state) {
         level.setBlock(pos, state, Block.UPDATE_CLIENTS);
     }
 
@@ -478,7 +481,7 @@ public final class HotRivers {
     }
 
     /** Sinter where the water is hot, ochre where it carries iron, stones and gravel where it has cooled. */
-    private static BlockState floor(Column column, HotRiverPlan plan) {
+    static BlockState floor(Column column, HotRiverPlan plan) {
         var reach = plan.reaches().get(column.reach());
         double celsius = reach.kelvin() - 273.15;
         if (column.kind() == Kind.BASIN) {

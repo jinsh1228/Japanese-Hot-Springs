@@ -1,0 +1,44 @@
+{
+  "language": "ja_jp",
+  "guiScale": 2,
+  "normalWorld": true,
+  "seed": 1,
+  "setup": [
+    "time set 1200",
+    "weather clear",
+    "gamemode spectator @p",
+    "tp @p 3390 125 13165"
+  ],
+  "setupWait": 600,
+  "shots": [
+    {
+      "name": "hot-river-village",
+      "camera": [
+        3388,
+        128,
+        13164,
+        -28,
+        38
+      ],
+      "commandWait": 50,
+      "wait": 50,
+      "width": 1080,
+      "output": "docs/images/hot-river-village.png"
+    },
+    {
+      "name": "hot-river-village-falls",
+      "camera": [
+        -1762,
+        125,
+        4752,
+        115,
+        50
+      ],
+      "commandWait": 700,
+      "wait": 50,
+      "width": 1080,
+      "output": "docs/images/hot-river-village-falls.png"
+    }
+  ],
+  "structures": true
+}

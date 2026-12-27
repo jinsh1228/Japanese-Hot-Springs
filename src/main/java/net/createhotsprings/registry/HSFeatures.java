@@ -31,6 +31,9 @@ public final class HSFeatures {
     public static final Supplier<net.createhotsprings.river.RiverSpringFeature> RIVER_SPRING = FEATURES.register("river_spring",
         net.createhotsprings.river.RiverSpringFeature::new);
 
+    public static final Supplier<net.createhotsprings.river.RiverMendingFeature> RIVER_MENDING = FEATURES.register("river_mending",
+        net.createhotsprings.river.RiverMendingFeature::new);
+
     private HSFeatures() { }
 
     public static void register(IEventBus bus) {
