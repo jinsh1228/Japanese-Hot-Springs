@@ -9,6 +9,7 @@ import com.google.common.collect.ImmutableList;
 /** Ray sees the bath in the image, but its voxel map has only the floor beneath it. */
 public final class RayWater {
     static final byte PLAIN = 1;
+    static final byte VAPOUR = 60;
     static final byte SURFACE = 61;
     static final byte FOAM = 62;
     static final byte CLOUD = 63;
@@ -17,6 +18,7 @@ public final class RayWater {
     private static final String MARK = "decodeId8(unpack2x8(texelFetch(colortex5, %s, 0).a).y) >= " + SURFACE;
     private static final String TOP = "    if (blockId == BLOCK_WATER && isEyeInWater <= 1) {";
     private static final String LIGHT = "    vec3 block = getBlockLightForward(p.playerPos, p.normal, p.lightmap.x);";
+    private static final String COLOR = "    outColor = vec4(color, albedo.a);";
     private static final String LAYER = "        outData = encodeTranslucentDataTint(normal, lmcoord, MAT_WATER, 0);";
     private static final String FOCUS = "        if (glassHit || isFocusTranslucent(mat)) d = d0;";
     private static final String DEPTH = "    int mat = int(data & 255u);";
@@ -64,7 +66,12 @@ public final class RayWater {
             "flat in int blockId;", "flat in int blockId;\n#ifdef GBUF_WATER\nflat in int springLayer;\n#endif",
             LIGHT, LIGHT + "\n#ifdef GBUF_WATER\n    if (springLayer == " + FOAM + ") {"
                 + "\n        vec3 lamp = blockLightmapFallback(sqrt(p.lightmap.x));"
-                + "\n        block = max(block, mix(lamp, vec3(lamp.r), 0.25));\n    }\n#endif",
+                + "\n        block = max(block, mix(lamp, vec3(lamp.r), 0.25));"
+                + "\n    } else if (springLayer == " + VAPOUR + ") {"
+                + "\n        block = applySaturation(block, 0.10);\n    }\n#endif",
+            // Fade after the alpha test so the thin edges of each puff survive.
+            COLOR, "#ifdef GBUF_WATER\n    if (springLayer == " + VAPOUR + ") {"
+                + "\n        albedo.a *= mix(0.14, 1.0, smoothstep(0.25, 2.0, -viewPos.z));\n    }\n#endif\n" + COLOR,
             LAYER, LAYER.replace("MAT_WATER, 0", "MAT_WATER, springLayer == " + SURFACE + " ? " + SURFACE + " : 0") + "\n" + ENCODE,
             "        outWaterBehind = vec4(0.0);", "        if (springLayer == " + CLOUD + ") albedo.a *= 1.0 - smoothstep(0.4, 0.65, glcolor.a);\n        outWaterBehind = vec4(0.0);"),
         "/lib/common/gbuffer.glsl", Map.of(

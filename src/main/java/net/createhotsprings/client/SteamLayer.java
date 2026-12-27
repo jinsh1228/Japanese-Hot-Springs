@@ -133,8 +133,8 @@ final class SteamLayer {
     }
 
     /** Where to put vapour while a shader pack is in use, with a place in {@link Vapour} and full opacity. */
-    static VertexConsumer buffer() {
-        return Vapour.buffer(BUFFER);
+    static VertexConsumer buffer(boolean submerged) {
+        return Vapour.buffer(BUFFER, submerged);
     }
 
     static void finish(RenderLevelStageEvent event) {
@@ -186,7 +186,7 @@ final class SteamLayer {
                     continue;
                 }
                 if (out == null) {
-                    out = packs ? buffer() : BUFFER.getBuffer(QUADS);
+                    out = packs ? buffer(false) : BUFFER.getBuffer(QUADS);
                 }
                 particle.soft = packs;
                 particle.render(out, camera, partial);

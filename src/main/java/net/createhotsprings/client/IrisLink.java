@@ -141,13 +141,13 @@ public final class IrisLink {
         }
     }
 
-    static boolean markWater(BufferBuilder builder, boolean foam, byte layer) {
+    static boolean markWater(BufferBuilder builder, boolean overlay, byte layer) {
         var ids = waterIds();
         var out = (BlockSensitiveBufferBuilder) builder;
-        if (foam && layer == RayWater.PLAIN) {
+        if (overlay && layer == RayWater.PLAIN) {
             out.endBlock();
         } else {
-            out.beginBlock(foam ? -1 : ids.surface(), ids.rayOverlay() ? layer : RayWater.PLAIN, (byte) 0, 0, 0, 0);
+            out.beginBlock(overlay ? -1 : ids.surface(), ids.rayOverlay() ? layer : RayWater.PLAIN, (byte) 0, 0, 0, 0);
         }
         return ids.tinted() || layer == RayWater.CLOUD;
     }

@@ -5,6 +5,7 @@ import java.io.IOException;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.platform.TextureUtil;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -50,16 +51,22 @@ public final class Vapour extends AbstractTexture {
     private Vapour() { }
 
     /** Where to put vapour. Every vertex has to end with its light. */
-    static VertexConsumer buffer(MultiBufferSource buffers) {
+    static VertexConsumer buffer(MultiBufferSource buffers, boolean submerged) {
         thinned = ShaderPacks.thinsParticles();
         if (LateVapour.ready() && ShaderPacks.spoilsVapour()) {
             return LateVapour.buffer();
         }
-        if (!ShaderPacks.solidParticles()) {
+        boolean marked = RayWater.loaded() && ShaderPacks.rayOverlay();
+        if (!marked && !ShaderPacks.solidParticles()) {
             return buffers.getBuffer(PARTICLES);
         }
-        overlay = ShaderPacks.rayOverlay();
-        return ShaderWater.lit(buffers.getBuffer(GLASS), overlay ? null : MARKS.getBuffer(DEPTH));
+        overlay = marked || ShaderPacks.rayOverlay();
+        var out = buffers.getBuffer(GLASS);
+        if (marked && out instanceof BufferBuilder builder) {
+            // The underwater veil shares the sheet, but must keep its colour and density.
+            ShaderPacks.markWater(builder, true, submerged ? RayWater.PLAIN : RayWater.VAPOUR);
+        }
+        return ShaderWater.lit(out, overlay ? null : MARKS.getBuffer(DEPTH));
     }
 
     static void finish(MultiBufferSource.BufferSource buffers) {

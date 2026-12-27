@@ -79,7 +79,7 @@ final class LakeSteam {
         pose.mulPose(camera.rotation());
         if (ShaderPacks.active()) {
             // Use the particle atlas for the near layer too when a pack replaces the colour shader.
-            var buffer = SteamLayer.buffer();
+            var buffer = SteamLayer.buffer(water != 0);
             float alpha = water == 0 ? density : .6f + .4f * Haze.thickness(water >>> 24);
             if (Vapour.shows(alpha * .36f)) {
                 var level = Minecraft.getInstance().level;
@@ -180,7 +180,7 @@ final class LakeSteam {
             light = 40 + (int) (200 * CavernSteam.brightness(mc.level, origin.relative(pool.facing(), 3).above(2)));
         }
         // Shader packs replace the plain colour pipeline, so they get soft sprite billboards through the particle pipeline instead.
-        var out = packs ? SteamLayer.buffer() : VAPOUR.getBuffer(MIST);
+        var out = packs ? SteamLayer.buffer(false) : VAPOUR.getBuffer(MIST);
         var columns = shape.columns();
         var right = viewCamera.getLeftVector();
         var up = viewCamera.getUpVector();
