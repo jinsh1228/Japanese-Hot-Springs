@@ -37,6 +37,7 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -99,26 +100,29 @@ public class MaterialsGameTests {
         h.succeed();
     }
 
+    private static AABB bounds(GameTestHelper h, BlockState leaf, boolean open) {
+        return leaf.setValue(SlidingDoorBlock.OPEN, open).getShape(h.getLevel(), h.absolutePos(new BlockPos(4, 2, 2))).bounds();
+    }
+
     @GameTest(template = "empty")
-    public static void slidingDoorsLineUpAndPassEachOther(GameTestHelper h) {
+    public static void slidingDoorsLineUpShutAndOpen(GameTestHelper h) {
         // Looking north, the left of the player is the west: the left half slides west and the right half east.
         var left = place(h, "shoji_door", new BlockPos(4, 1, 2), Direction.UP, 180, .2);
         var right = place(h, "shoji_door", new BlockPos(8, 1, 2), Direction.UP, 180, .8);
         h.assertTrue(left.getValue(SlidingDoorBlock.HINGE) == DoorHingeSide.LEFT, "Left half slides left");
         h.assertTrue(right.getValue(SlidingDoorBlock.HINGE) == DoorHingeSide.RIGHT, "Right half slides right");
         var next = place(h, "shoji_door", new BlockPos(5, 1, 2), Direction.UP, 180, .8);
-        h.assertTrue(left.getValue(SlidingDoorBlock.REAR) != next.getValue(SlidingDoorBlock.REAR), "Neighbours open into different grooves");
-        // The same row set from the other side still alternates in space.
         var back = place(h, "shoji_door", new BlockPos(6, 1, 2), Direction.UP, 0, .5);
-        h.assertTrue(back.getShape(h.getLevel(), h.absolutePos(new BlockPos(6, 2, 2))).bounds()
-            .equals(left.getShape(h.getLevel(), h.absolutePos(new BlockPos(4, 2, 2))).bounds()), "Shut leaves line up from either side");
-        // Shut leaves stand in one plane whichever groove they open into and whichever side they were set from, as the windows do.
-        var middle = next.getShape(h.getLevel(), h.absolutePos(new BlockPos(5, 2, 2))).bounds();
-        h.assertTrue(middle.equals(left.getShape(h.getLevel(), h.absolutePos(new BlockPos(4, 2, 2))).bounds()), "Neighbours line up when shut");
+        // Shut leaves stand in one plane whichever side they were set from, as the windows do.
+        var middle = bounds(h, left, false);
+        h.assertTrue(middle.equals(bounds(h, next, false)) && middle.equals(bounds(h, back, false)), "Shut leaves line up from either side");
         h.assertTrue(middle.minZ == 7 / 16.0 && middle.maxZ == 9 / 16.0, "A shut leaf stands in the middle of the block");
-        for (var leaf : new BlockState[] {left, next}) {
-            var open = leaf.setValue(SlidingDoorBlock.OPEN, true).getShape(h.getLevel(), h.absolutePos(new BlockPos(4, 2, 2))).bounds();
-            h.assertTrue(open.maxZ <= middle.minZ || open.minZ >= middle.maxZ, "An open leaf passes beside a shut one");
+        // Open leaves leave that plane for one groove, the same for both halves of a pair and for a leaf set from the other side.
+        var groove = bounds(h, left, true);
+        h.assertTrue(groove.maxZ <= middle.minZ || groove.minZ >= middle.maxZ, "An open leaf passes beside a shut one");
+        for (var leaf : new BlockState[] {right, next, back}) {
+            var open = bounds(h, leaf, true);
+            h.assertTrue(open.minZ == groove.minZ && open.maxZ == groove.maxZ, "Open leaves line up, got " + open.minZ + " and " + groove.minZ);
         }
 
         var pos = new BlockPos(4, 2, 2);
