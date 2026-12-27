@@ -65,8 +65,8 @@ public class NozzleBlock extends HorizontalDirectionalBlock implements EntityBlo
          * it from behind with or without Create. Keep in step with art/bath_outlet/generate.py.
          */
         ROCK(new int[][] {
-            {0, 0, 3, 5, 10, 16}, {11, 0, 1, 16, 12, 16}, {5, 0, 9, 11, 14, 16}, {2, 8, 5, 14, 13, 16}, {4, 13, 8, 12, 16, 15},
-            {4, 0, 0, 12, 4, 9}},
+            {0, 0, 3, 5, 10, 16}, {11, 0, 1, 16, 12, 16}, {5, 10, 11, 11, 14, 16}, {2, 8, 5, 14, 13, 11}, {4, 13, 8, 12, 16, 15},
+            {4, 0, 0, 12, 4, 9}, {5, 0, 9, 11, 4, 16}},
             500, 16, .32f, .19f, .1875f, false),
         /**
          * The seat of a sitting bath (座り湯): the water wells out along the top of the back, runs down it and over the seat, and falls off the front

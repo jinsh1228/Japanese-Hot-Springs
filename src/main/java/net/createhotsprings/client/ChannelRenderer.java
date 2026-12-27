@@ -404,7 +404,7 @@ public final class ChannelRenderer implements BlockEntityRenderer<ChannelEntity>
 
     private static float outletDepth(@Nullable BlockEntity next, Direction side, float depth) {
         if (next instanceof NozzleEntity nozzle && nozzle.facing() == side && nozzle.flow() > 0
-            && (nozzle.kind() == NozzleBlock.Kind.MASU || nozzle.kind() == NozzleBlock.Kind.LOG)) {
+            && (nozzle.kind() == NozzleBlock.Kind.MASU || nozzle.kind() == NozzleBlock.Kind.LOG || nozzle.kind() == NozzleBlock.Kind.ROCK)) {
             return nozzle.kind().waterY();
         }
         return depth;

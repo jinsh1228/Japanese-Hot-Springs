@@ -248,7 +248,7 @@ Createを入れているときは、どちらの湯口からもPonderで、一�
 
 #### 岩の湯口
 
-露天風呂の縁に置く、岩を組んだ湯口です。岩の割れ目から湯が流れ出て、手前の平たい岩の上を伝い、割れ目と同じ幅（6ピクセル）のまま湯船へ落ちます。**Createがなくても使えます。**
+露天風呂や足湯の縁に置く、岩を組んだ湯口です。背面の穴（幅6、高さ6ピクセル）に湯どいをつなぎます。湯は笠石の下を通って手前の平石を伝い、割れ目と同じ幅（6ピクセル）のまま湯船へ落ちます。**Createがなくても使えます。**
 
 | 項目 | 内容 |
 | --- | --- |
@@ -260,13 +260,15 @@ Createを入れているときは、どちらの湯口からもPonderで、一�
 
 湯口の後ろで湯どいが塀を抜ける場合は、[配管の埋め込み枠](flumes.md#湯どいを壁に埋める)をその区間に付けます。続けて塀と同じ建材を使うと、岩の上から塀の外が見えなくなります。
 
-![岩の湯口から露天風呂へ湯が落ちる](images/rock-outlet.png)
+| 湯どいをつなぐ背面 | 湯船に注ぐ正面 |
+| --- | --- |
+| ![足湯の湯どいから岩の中へ入る湯](images/rock-inlet.png) | ![湯が岩の割れ目から平石の上を伝い、同じ幅のまま落ちる様子](images/rock-outlet-close.png) |
 
-![湯が岩の割れ目から平石の上を伝い、同じ幅のまま落ちる様子](images/rock-outlet-close.png)
+![岩の湯口から露天風呂へ湯が落ちる](images/rock-outlet.png)
 
 ![Ponder「岩から湯を注ぐ」](images/ponder-rock-outlet.png)
 
-*撮影設定は `docs/shots/pipe-falls.json` と `docs/shots/pipe-ponder.json`。*
+*撮影設定は `docs/shots/town.json`、`docs/shots/pipe-falls.json`、`docs/shots/pipe-ponder.json`。*
 
 ### パイプの先から落ちる湯（Create導入時）
 

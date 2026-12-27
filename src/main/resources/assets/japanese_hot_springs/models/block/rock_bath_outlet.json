@@ -3,7 +3,6 @@
   "textures": {
     "side": "japanese_hot_springs:block/boulder_side",
     "top": "japanese_hot_springs:block/boulder_top",
-    "dark": "minecraft:block/polished_deepslate",
     "particle": "japanese_hot_springs:block/boulder_side"
   },
   "elements": [
@@ -11,12 +10,45 @@
       "name": "back",
       "from": [
         5,
+        10,
+        11
+      ],
+      "to": [
+        11,
+        14,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        },
+        "up": {
+          "texture": "#top"
+        },
+        "down": {
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "name": "bed",
+      "from": [
+        5,
         0,
         9
       ],
       "to": [
         11,
-        14,
+        4,
         16
       ],
       "faces": {
@@ -116,7 +148,7 @@
       "to": [
         14,
         13,
-        16
+        11
       ],
       "faces": {
         "north": {
@@ -336,7 +368,7 @@
         7
       ],
       "to": [
-        5,
+        4.5,
         12,
         14
       ],
@@ -346,7 +378,7 @@
           "uv": [
             0,
             0,
-            5,
+            4.5,
             3
           ]
         },
@@ -364,7 +396,7 @@
           "uv": [
             0,
             0,
-            5,
+            4.5,
             3
           ]
         },
@@ -382,7 +414,7 @@
           "uv": [
             0,
             0,
-            5,
+            4.5,
             7
           ]
         },
@@ -391,7 +423,7 @@
           "uv": [
             0,
             0,
-            5,
+            4.5,
             7
           ]
         }
@@ -400,7 +432,7 @@
         "angle": 22.5,
         "axis": "z",
         "origin": [
-          2.5,
+          2.25,
           10.5,
           10.5
         ]
@@ -560,30 +592,6 @@
           1.75,
           1.25
         ]
-      }
-    },
-    {
-      "name": "cleft",
-      "from": [
-        5,
-        4,
-        8.9
-      ],
-      "to": [
-        11,
-        8,
-        9
-      ],
-      "faces": {
-        "north": {
-          "texture": "#dark",
-          "uv": [
-            2,
-            2,
-            8,
-            6
-          ]
-        }
       }
     }
   ]

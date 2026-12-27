@@ -196,9 +196,13 @@ public final class PipePonderScenes {
         scene.overlay().showText(100).text("Set the Rock Bath Outlet on the rim of an open-air bath. Water runs over the flat stone and falls in a stream as wide as the cleft.")
             .pointAt(util.vector().of(rock.getX() + .5, rock.getY() + NozzleBlock.Kind.ROCK.waterY(), rock.getZ())).placeNearTarget().attachKeyFrame();
         scene.idle(110);
-        scene.overlay().showText(120).text("A flume fits its back, so it needs no other mod. It pours up to 16 mB a tick, and holds 500 mB.")
-            .pointAt(util.vector().topOf(rock.south())).placeNearTarget().attachKeyFrame();
+        scene.rotateCameraY(180);
+        scene.idle(35);
+        scene.overlay().showText(120).text("Connect a flume to the opening in the back. No other mod is needed. The outlet holds 500 mB and pours up to 16 mB per tick.")
+            .pointAt(util.vector().of(rock.getX() + .5, rock.getY() + 7 / 16d, rock.getZ() + 1)).placeNearTarget().attachKeyFrame();
         scene.idle(130);
+        scene.rotateCameraY(-180);
+        scene.idle(35);
         var behind = rock.south();
         scene.world().showSection(util.select().fromTo(2, 1, 6, 2, 3, 6), Direction.DOWN);
         scene.world().showSection(util.select().fromTo(4, 1, 6, 4, 3, 6), Direction.DOWN);

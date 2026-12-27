@@ -11,6 +11,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.shapes.BooleanOp;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -212,7 +214,15 @@ public class ShowerSpoutGameTests {
     public static void aFlumeFeedsTheRockOutletWithoutCreate(GameTestHelper h) {
         var feed = flume(h, new BlockPos(2, 3, 2), Direction.EAST);
         var pos = new BlockPos(3, 3, 2);
-        h.setBlock(pos, HSBlocks.ROCK_OUTLET.get().defaultBlockState().setValue(NozzleBlock.FACING, Direction.EAST));
+        var outlet = HSBlocks.ROCK_OUTLET.get().defaultBlockState();
+        for (var facing : Direction.Plane.HORIZONTAL) {
+            var state = outlet.setValue(NozzleBlock.FACING, facing);
+            var path = facing.getAxis() == Direction.Axis.X ? Shapes.box(0, 4 / 16d, 5 / 16d, 1, 8 / 16d, 11 / 16d)
+                : Shapes.box(5 / 16d, 4 / 16d, 0, 11 / 16d, 8 / 16d, 1);
+            var shape = state.getCollisionShape(h.getLevel(), h.absolutePos(pos));
+            h.assertTrue(!Shapes.joinIsNotEmpty(shape, path, BooleanOp.AND), "The cleft stays open from the flume to the lip facing " + facing);
+        }
+        h.setBlock(pos, outlet.setValue(NozzleBlock.FACING, Direction.EAST));
         var rock = (NozzleEntity) h.getBlockEntity(pos);
         var trough = flume(h, new BlockPos(4, 1, 2), Direction.EAST);
         h.setBlock(new BlockPos(5, 1, 2), Blocks.STONE);

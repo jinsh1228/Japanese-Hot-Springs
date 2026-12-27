@@ -74,7 +74,6 @@ public final class NozzleRenderer implements BlockEntityRenderer<NozzleEntity> {
             out.addVertex(p, -edge, y, back).setColor(surface).setUv(flow.getU(0), flow.getV(.5f)).setLight(light).setNormal(p, 0, 1, 0);
         } else if (kind == NozzleBlock.Kind.ROCK) {
             // The two rocks end at different distances from the lip, leaving the sides of the water exposed.
-            back = 1 / 16f;
             float end = (back - ROCK_LIP.z()) / 2;
             ChannelRenderer.strip(p, out, flow, light, surface, surface, ROCK_LEFT, ROCK_LIP, -1, -2, -1, 0, (back - ROCK_LEFT.z()) / 2, end);
             ChannelRenderer.strip(p, out, flow, light, surface, surface, ROCK_RIGHT, ROCK_LIP, 1, 0, 1, -2, (back - ROCK_RIGHT.z()) / 2, end);
