@@ -116,6 +116,11 @@ public final class TownPieces {
         return mix[(int) Math.floorMod(Mth.getSeed(x, y, z) >> 8, (long) mix.length)];
     }
 
+    /** Whether a piece is the finished ground of a chunk, with the streets and bridges on it. */
+    public static boolean ground(StructurePiece piece) {
+        return piece instanceof Ground;
+    }
+
     /** Neighbours settle their joints with this block when the chunk is finished. */
     private static void join(WorldGenLevel level, BlockPos pos, BlockState state) {
         level.setBlock(pos, state, 2);
@@ -304,7 +309,7 @@ public final class TownPieces {
                     // A deep cut rises two blocks at a step. Stone holds each step, so the hillside does not stand as a bare wall of earth.
                     level.setBlock(pos.set(x, high - 1, z), solid - high >= 3 ? wall(x, high - 1, z) : Blocks.DIRT.defaultBlockState(), 2);
                 }
-            } else if (solid < low && (natural == solid || low > natural)) {
+            } else if (solid < low && natural == solid) {
                 clear(level, pos, x, z, low + 1, natural);
                 for (int y = solid + 1; y <= low; y++) {
                     boolean earth = low - solid <= 2;
@@ -315,7 +320,8 @@ public final class TownPieces {
                     level.setBlock(pos.set(x, solid, z), Blocks.DIRT.defaultBlockState(), 2);
                 }
             } else {
-                // The ground is left as it is, without the trees a neighbouring chunk has already grown over it.
+                // The ground is left as it is, without the trees a neighbouring chunk has already grown over it. Water stays open too: filled up
+                // beside a bridge, it would dam the river.
                 clear(level, pos, x, z, natural + 1, natural);
             }
         }
@@ -326,14 +332,18 @@ public final class TownPieces {
             byte use = kind[i];
             boolean street = use >= TownGrid.SHOULDER && use <= TownGrid.MAIN;
             boolean river = (detail[i] & BRIDGE) != 0;
-            boolean bridge = river || street && h - solid >= 5;
+            // Over water even a low one stands clear, so that the river or the lake runs on under it.
+            boolean bridge = river || street && (h - solid >= 5 || natural > solid && h > natural);
             if (bridge) {
-                // A deck on beams, with a pier under its edges now and then.
+                // A deck on beams, with a pier under its edges now and then. No beam lies in the water.
+                boolean beam = river || h - 1 > natural;
                 var deck = use == TownGrid.SHOULDER ? Blocks.STRIPPED_MANGROVE_LOG : Blocks.DARK_OAK_PLANKS;
                 level.setBlock(pos.set(x, h, z), deck.defaultBlockState(), 2);
-                level.setBlock(pos.set(x, h - 1, z), Blocks.DARK_OAK_PLANKS.defaultBlockState(), 2);
+                if (beam) {
+                    level.setBlock(pos.set(x, h - 1, z), Blocks.DARK_OAK_PLANKS.defaultBlockState(), 2);
+                }
                 if (!river && use == TownGrid.SHOULDER && Math.floorMod(x + 2 * z, 5) == 0) {
-                    for (int y = h - 2; y > solid; y--) {
+                    for (int y = beam ? h - 2 : h - 1; y > solid; y--) {
                         level.setBlock(pos.set(x, y, z), Blocks.STRIPPED_MANGROVE_LOG.defaultBlockState(), 2);
                     }
                 }

@@ -320,7 +320,8 @@ final class TownRoads {
         int height = least(level) + offset;
         double d = height - level;
         boolean end = i == 0 || i == road.length() - 1;
-        boolean low = height < Math.round(level) && grid.stream(grid.at((int) Math.round(road.x()[i]), (int) Math.round(road.z()[i])));
+        int cell = grid.at((int) Math.round(road.x()[i]), (int) Math.round(road.z()[i]));
+        boolean low = height < Math.round(level) && (grid.stream(cell) || grid.wet(cell));
         return d * d + (end && height != Math.round(level) ? 100 : 0) + (low ? 100 : 0);
     }
 
@@ -366,7 +367,8 @@ final class TownRoads {
             }
         }
         if (between(lower) && higher == 0 || cliff && !between(higher)) {
-            return -1;
+            // Never down into the water that a bridge leads over.
+            return grid.wet(c) && grid.height[c] <= grid.terrain.waterLine() + 1 ? 0 : -1;
         }
         return between(higher) && lower == 0 ? 1 : 0;
     }

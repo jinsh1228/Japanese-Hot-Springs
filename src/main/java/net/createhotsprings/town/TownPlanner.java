@@ -181,6 +181,9 @@ public final class TownPlanner {
                 int pz = cz + z;
                 double uneven = spread(px - SQUARE - 2, pz - SQUARE - 2, 2 * SQUARE + 5, 2 * SQUARE + 5) * 1.5 + Math.hypot(x, z) * .25
                     + (grid.wet(grid.at(px, pz)) ? 40 : 0) + (clear(px - SQUARE - 3, pz - SQUARE - 3, px + SQUARE + 3, pz + SQUARE + 3) ? 0 : 60);
+                if (uneven < least && dams(px - SQUARE - 1, pz - SQUARE - 1, px + SQUARE + 1, pz + SQUARE + 1)) {
+                    uneven += 40;
+                }
                 if (uneven < least) {
                     least = uneven;
                     squareX = px;
@@ -520,6 +523,32 @@ public final class TownPlanner {
         return used[i1 + j1] - used[i0 + j1] - used[i1 + j0] + used[i0 + j0] == 0;
     }
 
+    /** Whether a plot would dam the water: it comes up to its edge in more than one place, so that it runs in on one side and out on another. */
+    private boolean dams(int x0, int z0, int x1, int z1) {
+        int w = x1 - x0 + 2;
+        int d = z1 - z0 + 2;
+        int around = 2 * (w + d);
+        int shores = 0;
+        boolean before = false;
+        // The first column is looked at once more in the end, as the way round closes there.
+        for (int i = 0; i <= around; i++) {
+            int at = i % around;
+            int x = at < w ? x0 - 1 + at : at < w + d ? x1 + 1 : at < 2 * w + d ? x1 + 1 - (at - w - d) : x0 - 1;
+            int z = at < w ? z0 - 1 : at < w + d ? z0 - 1 + at - w : at < 2 * w + d ? z1 + 1 : z1 + 1 - (at - 2 * w - d);
+            int c = grid.at(x, z);
+            boolean open = grid.wet(c) && grid.kind[c] != TownGrid.LOT && grid.kind[c] != TownGrid.PLAZA;
+            shores += i > 0 && open && !before ? 1 : 0;
+            before = open;
+        }
+        return shores > 1;
+    }
+
+    private boolean dams(Lot lot) {
+        var a = lot.at(0, 0, 0);
+        var b = lot.at(lot.building().size.getX() - 1, 0, lot.building().size.getZ() - 1);
+        return dams(Math.min(a.getX(), b.getX()), Math.min(a.getZ(), b.getZ()), Math.max(a.getX(), b.getX()), Math.max(a.getZ(), b.getZ()));
+    }
+
     private Site site(TownBuilding building, int x, int z, Direction back, double liking) {
         var front = back.getOpposite();
         int street = grid.at(x, z);
@@ -644,7 +673,7 @@ public final class TownPlanner {
 
     /** Set a plot aside while there still is one of that size beside a main street. */
     private void reserve() {
-        reserved = sites(SPA_PALACE, .35, false).stream().findFirst().orElse(null);
+        reserved = sites(SPA_PALACE, .35, false).stream().filter(site -> !dams(site.lot())).findFirst().orElse(null);
         if (reserved != null) {
             plot(reserved.lot(), TownGrid.LOT);
         }
@@ -706,6 +735,9 @@ public final class TownPlanner {
             }
             // Neighbouring places fail for the same reason, so try a different one.
             if (lastDoor >= 0 && Math.abs(grid.x(site.door()) - grid.x(lastDoor)) + Math.abs(grid.z(site.door()) - grid.z(lastDoor)) < 6) {
+                continue;
+            }
+            if (dams(site.lot())) {
                 continue;
             }
             lastDoor = site.door();

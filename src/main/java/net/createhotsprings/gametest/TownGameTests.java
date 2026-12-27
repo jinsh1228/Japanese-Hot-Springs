@@ -1,5 +1,6 @@
 package net.createhotsprings.gametest;
 
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -59,11 +60,15 @@ import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.chunk.ProtoChunk;
+import net.minecraft.world.level.chunk.UpgradeData;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
@@ -689,6 +694,85 @@ public class TownGameTests {
             }
         });
         h.succeed();
+    }
+
+    /** The streets of a town are laid over a valley with an ordinary river in it, which has to run on from one end to the other under every bridge. */
+    @GameTest(template = "empty")
+    public static void bridgesLeaveOrdinaryRiversOpen(GameTestHelper h) {
+        var springs = List.of(new TownPlanner.Spring(0, 340), new TownPlanner.Spring(1, 325), new TownPlanner.Spring(2, 360));
+        int bridges = 0;
+        for (double depth : new double[] {9, 14}) {
+            var ground = new Ground((x, z) -> 68 - depth * Math.exp(-Math.pow(x - 45 - 12 * Math.sin(z * .04), 2) / 120));
+            for (int seed = 0; seed < 4; seed++) {
+                var where = "a river " + depth + " deep, seed " + seed;
+                var town = TownPlanner.plan(ground, 8, 8, springs, 288, RandomSource.create(seed));
+                h.assertTrue(town != null, "No town by " + where);
+                walkable(h, town, where);
+                var writes = new HashMap<BlockPos, BlockState>();
+                var level = riverside(h, ground, writes);
+                TownPieces.assemble(town, springs, h.getLevel().getStructureManager(), piece -> {
+                    if (TownPieces.ground(piece)) {
+                        piece.postProcess(level, null, null, RandomSource.create(0), piece.getBoundingBox(), ChunkPos.ZERO, BlockPos.ZERO);
+                    }
+                });
+                int line = ground.waterLine();
+                var square = town.square();
+                for (int x = -80; x <= 96; x++) {
+                    for (int z = -80; z <= 96; z++) {
+                        if (ground.wet(x, z) && town.road(x, z) && Math.hypot(x - square.getX(), z - square.getZ()) > 16) {
+                            bridges++;
+                            var pos = new BlockPos(x, line, z);
+                            h.assertTrue(town.surface(x, z) > line, "A bridge lies in the water at " + pos + " over " + where);
+                            h.assertTrue(level.getBlockState(pos).is(Blocks.WATER), "A bridge stops the water at " + pos + " over " + where);
+                        }
+                    }
+                }
+                // Follow the surface from one end of the river to the other.
+                var seen = new HashSet<BlockPos>();
+                var open = new java.util.ArrayDeque<BlockPos>();
+                for (int x = 0; x < 100; x++) {
+                    open.add(new BlockPos(x, line, -100));
+                }
+                boolean through = false;
+                while (!open.isEmpty() && !through) {
+                    var pos = open.poll();
+                    if (pos.getX() < -100 || pos.getX() > 110 || pos.getZ() < -100 || !level.getBlockState(pos).is(Blocks.WATER) || !seen.add(pos)) {
+                        continue;
+                    }
+                    through = pos.getZ() >= 110;
+                    Direction.Plane.HORIZONTAL.forEach(side -> open.add(pos.relative(side)));
+                }
+                h.assertTrue(through, "The town dams " + where);
+            }
+        }
+        h.assertTrue(bridges > 100, "Only " + bridges + " columns of bridges over water");
+        h.succeed();
+    }
+
+    /** A made-up ground with its water, as the pieces of a town find it. */
+    private static WorldGenLevel riverside(GameTestHelper h, Ground ground, Map<BlockPos, BlockState> writes) {
+        var chunk = new ProtoChunk(ChunkPos.ZERO, UpgradeData.EMPTY, h.getLevel(), h.getLevel().registryAccess().registryOrThrow(Registries.BIOME), null);
+        return (WorldGenLevel) Proxy.newProxyInstance(WorldGenLevel.class.getClassLoader(), new Class<?>[] { WorldGenLevel.class }, (proxy, method, args) ->
+            switch (method.getName()) {
+                case "getMinBuildHeight" -> -64;
+                case "getChunk" -> chunk;
+                case "getHeight" -> {
+                    int top = ground.ground((int) args[1], (int) args[2]);
+                    yield (args[0] == Heightmap.Types.OCEAN_FLOOR_WG ? top : Math.max(top, ground.waterLine())) + 1;
+                }
+                case "getBlockState" -> {
+                    var pos = (BlockPos) args[0];
+                    var written = writes.get(pos);
+                    int top = ground.ground(pos.getX(), pos.getZ());
+                    yield written != null ? written : (pos.getY() < top ? Blocks.STONE : pos.getY() == top ? Blocks.GRASS_BLOCK
+                        : pos.getY() <= ground.waterLine() ? Blocks.WATER : Blocks.AIR).defaultBlockState();
+                }
+                case "setBlock" -> {
+                    writes.put(((BlockPos) args[0]).immutable(), (BlockState) args[1]);
+                    yield true;
+                }
+                default -> throw new UnsupportedOperationException(method.getName());
+            });
     }
 
     static void check(GameTestHelper h, TownPlanner town, String where) {
