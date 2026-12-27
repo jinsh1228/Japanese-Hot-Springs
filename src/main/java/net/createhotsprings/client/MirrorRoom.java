@@ -19,6 +19,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.block.ModelBlockRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -40,7 +41,7 @@ final class MirrorRoom {
     private static final Direction[] SIDES = Direction.values();
     private static final ResourceLocation STILL = ResourceLocation.withDefaultNamespace("block/water_still");
 
-    record Mirror(Vec3 centre, Vec3 normal, Vec3 right, AABB box) { }
+    record Mirror(Vec3 centre, Vec3 normal, Vec3 right, AABB box, IndoorSteam.MirrorMist mist) { }
 
     private ClientLevel level;
     private BlockPos origin;
@@ -92,7 +93,8 @@ final class MirrorRoom {
                             Direction facing = state.getValue(BlockStateProperties.HORIZONTAL_FACING);
                             Vec3 normal = Vec3.atLowerCornerOf(facing.getNormal());
                             Vec3 centre = Vec3.atCenterOf(pos).add(0, .0625, 0).subtract(normal.scale(.4375));
-                            mirrors.add(new Mirror(centre, normal, new Vec3(-normal.z, 0, normal.x), new AABB(pos)));
+                            mirrors.add(new Mirror(centre, normal, new Vec3(-normal.z, 0, normal.x), new AABB(pos),
+                                new IndoorSteam.MirrorMist(pos.relative(facing))));
                         }
                     });
                 }
@@ -138,22 +140,31 @@ final class MirrorRoom {
         }
     }
 
-    void draw(Matrix4f view, Matrix4f projection) {
-        draw(blocks, RenderType.cutout(), view, projection);
+    void draw(Matrix4f view, Matrix4f projection, ShaderInstance shader) {
+        draw(blocks, RenderType.cutout(), view, projection, shader);
     }
 
     void water(Matrix4f view, Matrix4f projection) {
-        draw(liquids, RenderType.translucent(), view, projection);
-        draw(baths, RenderType.translucent(), view, projection);
+        if (liquids == null && baths == null) {
+            return;
+        }
+        // Keep the light levels of the floor under the water in the alpha channel.
+        RenderSystem.colorMask(true, true, true, false);
+        try {
+            draw(liquids, RenderType.translucent(), view, projection, null);
+            draw(baths, RenderType.translucent(), view, projection, null);
+        } finally {
+            RenderSystem.colorMask(true, true, true, true);
+        }
     }
 
-    private static void draw(VertexBuffer mesh, RenderType type, Matrix4f view, Matrix4f projection) {
+    private static void draw(VertexBuffer mesh, RenderType type, Matrix4f view, Matrix4f projection, ShaderInstance shader) {
         if (mesh == null) {
             return;
         }
         type.setupRenderState();
         mesh.bind();
-        mesh.drawWithShader(view, projection, RenderSystem.getShader());
+        mesh.drawWithShader(view, projection, shader == null ? RenderSystem.getShader() : shader);
         VertexBuffer.unbind();
         type.clearRenderState();
     }
@@ -183,6 +194,12 @@ final class MirrorRoom {
         try (var vertices = new ByteBufferBuilder(262144); var fluid = new ByteBufferBuilder(65536)) {
             var out = new BufferBuilder(vertices, VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
             var wet = new BufferBuilder(fluid, VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
+            var lamp = new VertexConsumerWrapper(out) {
+                @Override
+                public VertexConsumer setUv2(int block, int sky) {
+                    return parent.setUv2(block + 256, sky);
+                }
+            };
             var offset = new BlockPos.MutableBlockPos();
             var shifted = new VertexConsumerWrapper(wet) {
                 @Override
@@ -217,7 +234,8 @@ final class MirrorRoom {
                         data = renderer.getBlockModel(state).getModelData(level, pos, state, data);
                         pose.pushPose();
                         pose.translate(pos.getX() - origin.getX(), pos.getY() - origin.getY(), pos.getZ() - origin.getZ());
-                        renderer.renderBatched(state, pos, level, pose, out, true, random, data, null);
+                        var target = state.getLightEmission(level, pos) > 0 ? lamp : out;
+                        renderer.renderBatched(state, pos, level, pose, target, true, random, data, null);
                         pose.popPose();
                     }
                 }

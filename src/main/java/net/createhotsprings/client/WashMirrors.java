@@ -1,11 +1,13 @@
 package net.createhotsprings.client;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -14,26 +16,46 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexSorting;
 
+import net.createhotsprings.CreateHotSprings;
 import net.createhotsprings.client.MirrorRoom.Mirror;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderStateShard;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.lwjgl.opengl.GL11;
 
-/** A view through the silvered part of a washing place mirror, drawn after Ray has finished the world. */
+/** Capture the reflected room outside Iris, then let Ray light it alongside the world in the next frame. */
 final class WashMirrors {
     private static final float WIDTH = 6 / 16f;
     private static final float HEIGHT = 5 / 16f;
     private static final int LIMIT = 6;
     private static final Vector3f UP = new Vector3f(0, 1, 0);
     private static final List<Mirror> VISIBLE = new ArrayList<>();
+    private static final TextureTarget[] VIEWS = new TextureTarget[LIMIT];
+    private static final RenderType GLASS = RenderType.create("hot_spring_mirror", DefaultVertexFormat.BLOCK, VertexFormat.Mode.QUADS, 1024,
+        false, false, RenderType.CompositeState.builder()
+            .setShaderState(RenderStateShard.RENDERTYPE_TRANSLUCENT_SHADER)
+            .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
+            .setLightmapState(RenderStateShard.LIGHTMAP)
+            .setCullState(RenderStateShard.NO_CULL)
+            .setWriteMaskState(RenderStateShard.COLOR_WRITE)
+            .createCompositeState(false));
+    private static ShaderInstance material;
+    private static ShaderInstance pack;
     private static MirrorRoom room;
+    private static Vec3 captured;
     private static TextureTarget image;
     private static long lastSeen;
     private static ByteBufferBuilder vertices;
@@ -41,12 +63,24 @@ final class WashMirrors {
 
     private WashMirrors() { }
 
+    static void register(RegisterShadersEvent event) {
+        clear();
+        try {
+            event.registerShader(new ShaderInstance(event.getResourceProvider(), CreateHotSprings.id("mirror_room"), DefaultVertexFormat.BLOCK),
+                made -> material = made);
+            event.registerShader(new ShaderInstance(event.getResourceProvider(), CreateHotSprings.id("mirror_view"), DefaultVertexFormat.POSITION),
+                made -> pack = made);
+        } catch (IOException e) {
+            throw new IllegalStateException("The shaders for the washing place mirror are missing", e);
+        }
+    }
+
     static void render(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) {
             return;
         }
         var mc = Minecraft.getInstance();
-        if (!ShaderPacks.rayOverlay() || mc.level == null || mc.player == null) {
+        if (!RayWater.loaded() || !ShaderPacks.rayOverlay() || mc.level == null || mc.player == null) {
             clear();
             return;
         }
@@ -54,6 +88,7 @@ final class WashMirrors {
             room = new MirrorRoom();
         }
         Vec3 eye = event.getCamera().getPosition();
+        captured = null;
         VISIBLE.clear();
         for (var mirror : room.nearby(mc.level, eye)) {
             if (eye.distanceToSqr(mirror.centre()) <= 64 && eye.subtract(mirror.centre()).dot(mirror.normal()) > .05
@@ -76,6 +111,7 @@ final class WashMirrors {
         var sorting = RenderSystem.getVertexSorting();
         var stack = RenderSystem.getModelViewStack();
         int texture = RenderSystem.getShaderTexture(0);
+        int second = RenderSystem.getShaderTexture(1);
         var shader = RenderSystem.getShader();
         float[] color = RenderSystem.getShaderColor().clone();
         stack.pushMatrix();
@@ -83,30 +119,24 @@ final class WashMirrors {
             if (image == null) {
                 image = new TextureTarget(240, 200, true, Minecraft.ON_OSX);
                 image.setFilterMode(GL11.GL_LINEAR);
-                lastSeen = Long.MIN_VALUE;
                 vertices = new ByteBufferBuilder(65536);
                 players = MultiBufferSource.immediate(vertices);
             }
-            if (lastSeen != mc.level.getGameTime()) {
-                lastSeen = mc.level.getGameTime();
-                var sky = mc.level.getSkyColor(eye, partial);
-                image.setClearColor((float) sky.x, (float) sky.y, (float) sky.z, 1);
-            }
+            lastSeen = mc.level.getGameTime();
             for (int i = 0; i < Math.min(LIMIT, VISIBLE.size()); i++) {
-                var mirror = VISIBLE.get(i);
-                reflect(mc, eye, mirror, partial);
-                mc.getMainRenderTarget().bindWrite(true);
-                stack.set(event.getModelViewMatrix());
-                RenderSystem.applyModelViewMatrix();
-                RenderSystem.setProjectionMatrix(event.getProjectionMatrix(), VertexSorting.DISTANCE_TO_ORIGIN);
-                glass(mirror, eye);
+                if (VIEWS[i] == null) {
+                    VIEWS[i] = new TextureTarget(image.width * 3, image.height, false, Minecraft.ON_OSX);
+                }
+                reflect(mc, eye, VISIBLE.get(i), partial, VIEWS[i]);
             }
+            captured = eye;
         } finally {
             mc.getMainRenderTarget().bindWrite(true);
             stack.popMatrix();
             RenderSystem.applyModelViewMatrix();
             RenderSystem.setProjectionMatrix(projection, sorting);
             RenderSystem.setShaderTexture(0, texture);
+            RenderSystem.setShaderTexture(1, second);
             RenderSystem.setShader(() -> shader);
             RenderSystem.setShaderColor(color[0], color[1], color[2], color[3]);
             RenderSystem.depthMask(true);
@@ -115,7 +145,7 @@ final class WashMirrors {
         }
     }
 
-    private static void reflect(Minecraft mc, Vec3 eye, Mirror mirror, float partial) {
+    private static void reflect(Minecraft mc, Vec3 eye, Mirror mirror, float partial, TextureTarget target) {
         // The near plane is the mirror itself, even when the eye is well to one side of it.
         Vec3 offset = eye.subtract(mirror.centre());
         Vec3 normal = mirror.normal();
@@ -136,7 +166,7 @@ final class WashMirrors {
         RenderSystem.setShaderColor(1, 1, 1, 1);
         image.clear(Minecraft.ON_OSX);
         image.bindWrite(true);
-        room.draw(view, projection);
+        room.draw(view, projection, material);
 
         var frustum = new Frustum(view, projection);
         frustum.prepare(origin.x, origin.y, origin.z);
@@ -152,42 +182,91 @@ final class WashMirrors {
             pose.pushPose();
             pose.translate(position.x, position.y, position.z);
             renderer.render(player, Mth.rotLerp(partial, player.yRotO, player.getYRot()), partial, pose, players,
-                dispatcher.getPackedLightCoords(player, partial));
+                LightTexture.FULL_BRIGHT);
             pose.popPose();
         }
         players.endBatch();
         room.water(view, projection);
+
+        // Material, geometry and condensation travel through the same terrain sampler.
+        target.bindWrite(true);
+        RenderSystem.disableDepthTest();
+        RenderSystem.disableBlend();
+        RenderSystem.disableCull();
+        RenderSystem.setShaderTexture(0, image.getColorTextureId());
+        RenderSystem.setShaderTexture(1, image.getDepthTextureId());
+        RenderSystem.setShader(() -> pack);
+        pack.getUniform("InverseView").set(projection.mul(view, new Matrix4f()).invert());
+        Vec3 centre = mirror.centre();
+        pack.getUniform("Glass").set((float) ((Mth.floor(centre.x) + Mth.floor(centre.z) * 13) & 255),
+            (float) (Mth.floor(centre.y) & 255), mirror.mist().amount(partial));
+        var corners = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+        corners.addVertex(-1, -1, 0);
+        corners.addVertex(1, -1, 0);
+        corners.addVertex(1, 1, 0);
+        corners.addVertex(-1, 1, 0);
+        BufferUploader.drawWithShader(corners.buildOrThrow());
+        RenderSystem.enableDepthTest();
     }
 
-    private static void glass(Mirror mirror, Vec3 eye) {
-        Vec3 centre = mirror.centre().subtract(eye).add(mirror.normal().scale(.003));
-        Vec3 left = centre.subtract(mirror.right().scale(WIDTH));
-        Vec3 right = centre.add(mirror.right().scale(WIDTH));
-        float top = (float) centre.y + HEIGHT;
-        float bottom = (float) centre.y - HEIGHT;
-        RenderSystem.enableDepthTest();
-        RenderSystem.depthMask(false);
-        RenderSystem.disableCull();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        RenderSystem.setShaderTexture(0, image.getColorTextureId());
-        RenderSystem.setShaderColor(.95f, .98f, 1, .94f);
-        var out = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-        out.addVertex((float) left.x, bottom, (float) left.z).setUv(0, 0);
-        out.addVertex((float) right.x, bottom, (float) right.z).setUv(1, 0);
-        out.addVertex((float) right.x, top, (float) right.z).setUv(1, 1);
-        out.addVertex((float) left.x, top, (float) left.z).setUv(0, 1);
-        BufferUploader.drawWithShader(out.buildOrThrow());
+    static void draw() {
+        var mc = Minecraft.getInstance();
+        if (captured == null || !RayWater.loaded() || !ShaderPacks.rayOverlay() || mc.level == null) {
+            return;
+        }
+        Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
+        if (captured.distanceToSqr(eye) > .25) {
+            return;
+        }
+        int texture = RenderSystem.getShaderTexture(0);
+        int light = LevelRenderer.getLightColor(mc.level, BlockPos.containing(eye));
+        // Reconstruct the ray from the eye that captured the room, even while walking.
+        Vec3 shift = eye.subtract(captured).scale(254);
+        int colour = FastColor.ARGB32.color(255, 128 + (int) Math.round(shift.x),
+            128 + (int) Math.round(shift.y), 128 + (int) Math.round(shift.z));
+        GLASS.setupRenderState();
+        ShaderWater.overlay(true);
+        try {
+            for (int i = 0; i < Math.min(LIMIT, VISIBLE.size()); i++) {
+                Mirror mirror = VISIBLE.get(i);
+                Vec3 centre = mirror.centre().subtract(eye).add(mirror.normal().scale(.003));
+                Vec3 left = centre.subtract(mirror.right().scale(WIDTH));
+                Vec3 right = centre.add(mirror.right().scale(WIDTH));
+                RenderSystem.setShaderTexture(0, VIEWS[i].getColorTextureId());
+                var out = Tesselator.getInstance().begin(GLASS.mode(), GLASS.format());
+                ShaderPacks.markWater(out, true, RayWater.SILVER);
+                corner(out, right, 1, 0, light, colour, mirror.normal());
+                corner(out, left, 0, 0, light, colour, mirror.normal());
+                corner(out, left, 0, 1, light, colour, mirror.normal());
+                corner(out, right, 1, 1, light, colour, mirror.normal());
+                BufferUploader.drawWithShader(out.buildOrThrow());
+            }
+        } finally {
+            ShaderWater.overlay(false);
+            GLASS.clearRenderState();
+            RenderSystem.setShaderTexture(0, texture);
+        }
+    }
+
+    private static void corner(BufferBuilder out, Vec3 edge, int u, int v, int light, int colour, Vec3 normal) {
+        float y = (float) edge.y + (v == 0 ? -HEIGHT : HEIGHT);
+        out.addVertex((float) edge.x, y, (float) edge.z).setColor(colour).setUv(u, v).setLight(light).setNormal((float) normal.x, 0, (float) normal.z);
     }
 
     static void clear() {
+        captured = null;
         if (room != null) {
             room.close();
             room = null;
             VISIBLE.clear();
         }
         if (image != null) {
+            for (int i = 0; i < VIEWS.length; i++) {
+                if (VIEWS[i] != null) {
+                    VIEWS[i].destroyBuffers();
+                    VIEWS[i] = null;
+                }
+            }
             image.destroyBuffers();
             image = null;
             vertices.close();

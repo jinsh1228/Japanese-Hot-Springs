@@ -10,6 +10,7 @@ import com.google.common.collect.ImmutableList;
 /** Ray sees the bath in the image, but its voxel map has only the floor beneath it. */
 public final class RayWater {
     static final byte PLAIN = 1;
+    static final byte SILVER = 59;
     static final byte VAPOUR = 60;
     static final byte SURFACE = 61;
     static final byte FOAM = 62;
@@ -18,6 +19,7 @@ public final class RayWater {
     private static final String NEAREST = "viewToScreen(vec3(0.0, 0.0, -2.5)).z";
     private static final String MARK = "decodeId8(unpack2x8(texelFetch(colortex5, %s, 0).a).y) >= " + SURFACE;
     private static final String TOP = "    if (blockId == BLOCK_WATER && isEyeInWater <= 1) {";
+    private static final String SAMPLE = "    vec4 tex = texture(gtexture, texcoord);";
     private static final String LIGHT = "    vec3 block = getBlockLightForward(p.playerPos, p.normal, p.lightmap.x);";
     private static final String COLOR = "    outColor = vec4(color, albedo.a);";
     private static final String LAYER = "        outData = encodeTranslucentDataTint(normal, lmcoord, MAT_WATER, 0);";
@@ -65,12 +67,88 @@ public final class RayWater {
                 inscatter = mix(inscatter, mineral * light * RCP_PI * (0.75 + 0.06 * drift), opacity);
             }""".indent(8).stripTrailing();
 
+    private static final String REFLECTION = """
+            #ifdef GBUF_WATER
+                if (springLayer == %d) {
+                    ivec2 size = textureSize(gtexture, 0);
+                    size.x /= 3;
+                    ivec2 at = clamp(ivec2(texcoord * vec2(size)), ivec2(0), size - 1);
+                    vec4 surface = texelFetch(gtexture, at, 0);
+                    vec4 shape = texelFetch(gtexture, at + ivec2(size.x, 0), 0);
+                    vec4 film = texelFetch(gtexture, at + ivec2(2 * size.x, 0), 0);
+                    vec3 N = octDecode(shape.xy);
+                    vec3 pane = viewToPlayer(viewPos);
+                    vec3 shift = (glcolor.rgb * 255.0 - 128.0) / 254.0;
+                    vec3 dir = reflect(normalize(pane + shift), normalize(normalPlayer));
+                    float reach = dot(round(shape.zw * 255.0), vec2(256.0, 1.0)) / 1024.0;
+                    vec3 hit = pane + dir * reach;
+                    int code = int(round(surface.a * 255.0));
+                    bool lamp = code >= 240 && code < 255;
+                    vec3 lit;
+                    if (reach > 63.99) {
+                        lit = getSkyIrradiance(dir) * RCP_PI;
+                    } else {
+                        SurfacePoint p = surfacePoint(hit, N);
+                        p.lightmap = code >= 240 ? lmcoord : vec2(code >> 4, code & 15) / 15.0;
+                        p.dither = interleavedGradientNoise(gl_FragCoord.xy, frameCounter);
+                        p.blockSpecular = !lamp;
+                        SurfaceLights lights = gatherSurfaceLights(p, SL_SUN_SHADOW_MAP, SL_BLOCK_FORWARD_ENTITY, SL_HAND | SL_BLOCK_SPECULAR_TRACED);
+                        GBufferData g = gbufferDefault();
+                        g.smoothness = code == 255 ? 0.37 : mix(0.30, 0.57, max(N.y, 0.0));
+                        g.f0 = 0.035;
+                        g.albedo = srgbToLinear(mix(surface.rgb, film.rgb, 0.16 + film.a * 0.75));
+                        if (code == 255) g.albedo = min(g.albedo * 1.85, vec3(1.0));
+                        Material m = decodeMaterial(g);
+                        vec3 bounce = lights.celestial.irradiance * (max(lights.celestial.direction.y, 0.0)
+                            * lights.cloudShadow * 0.16 * (1.0 - 0.65 * N.y)) * vec3(1.0, 0.78, 0.56);
+                        vec3 ambient = (getSkyIrradiance(N) + bounce) * skylightCurve(p.lightmap.y)
+                            + lights.block + minAmbientIrradiance() + getHandLightFill(hit) * HAND_LIGHT_BOUNCE;
+                        if (code == 255) {
+                            vec3 spill = blockLightmapFallback(p.lightmap.x);
+                            ambient += mix(spill, vec3(maxOf(spill)), 0.20) * 0.52;
+                        }
+                        lit = evalDiffuseIrradiance(m, ambient) + evalDirectDiffuse(m, N, -dir, lights.sun)
+                            + evalDirectDiffuse(m, N, -dir, lights.handMain) + evalDirectDiffuse(m, N, -dir, lights.handOff);
+                        if (!lamp) {
+                            vec3 highlight = evalDirectSpecular(m, N, -dir, lights.sun, celestialDiscScale()) * celestialSpecularStrength();
+                            for (int j = 0; j < lights.blockSpecCount; j++) {
+                                highlight += evalDirectSpecular(m, N, -dir, lights.blockSpec[j]) * SPECULAR_BLOCK_STRENGTH;
+                            }
+                            lit += highlight * (1.0 - 0.85 * film.a);
+                        }
+                        if (lamp) lit += g.albedo * smoothstep(0.08, 0.85, maxOf(g.albedo))
+                            * (float(code - 240) / 14.0) * getVisibleEmissionLuminance() * EMISSION_STRENGTH;
+                    }
+                    vec3 front = normalize(normalPlayer);
+                    float grazing = 1.0 - abs(dot(front, dir));
+                    vec2 edge = min(texcoord, 1.0 - texcoord) * vec2(1.2, 1.0);
+                    float rim = 1.0 - smoothstep(0.0, 0.024, min(edge.x, edge.y));
+                    float haze = film.a * (0.36 + 0.16 * grazing);
+                    vec3 lampFill = max(getBlockLightForward(pane, front, lmcoord.x), blockLightmapFallback(lmcoord.x) * 0.55);
+                    vec3 light = getSkyIrradiance(front) * skylightCurve(lmcoord.y) + lampFill + minAmbientIrradiance();
+                    vec3 scatter = mix(light, vec3(maxOf(light)), 0.55) * vec3(0.85, 0.94, 1.0) * RCP_PI;
+                    lit = mix(lit * vec3(0.86, 0.91, 0.94), scatter, haze);
+                    lit *= 1.0 - rim * 0.30;
+                    lit += scatter * (0.02 + 0.18 * sqr(grazing) + rim * smoothstep(0.1, 0.9, texcoord.y) * 0.32);
+                    gl_FragDepth = gl_FragCoord.z;
+                    outColor = vec4(lit, 0.985);
+                    outData = vec4(0.0);
+                    outWaterBehind = vec4(0.0);
+            #ifdef RAY_GLASS_FRAME_REFRACTION
+                    outFrameFreeTerrain = vec4(0.0);
+            #endif
+                    return;
+                }
+            #endif
+            """.formatted(SILVER);
+
     private static final Map<String, Map<String, String>> FILES = Map.of(
         "/program/surface/gbuffers_translucent.vsh", Map.of(
             "    in vec2 mc_Entity;", "    in vec2 mc_Entity;\n    flat out int springLayer;",
             TOP, "    springLayer = int(round(mc_Entity.y));\n" + TOP),
         "/program/surface/gbuffers_translucent.fsh", Map.of(
             "flat in int blockId;", "flat in int blockId;\n#ifdef GBUF_WATER\nflat in int springLayer;\n#endif",
+            SAMPLE, REFLECTION + SAMPLE,
             LIGHT, LIGHT + "\n#ifdef GBUF_WATER\n    if (springLayer == " + FOAM + ") {"
                 + "\n        vec3 lamp = blockLightmapFallback(sqrt(p.lightmap.x));"
                 + "\n        block = max(block, mix(lamp, vec3(lamp.r), 0.25));"

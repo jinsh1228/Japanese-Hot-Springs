@@ -112,6 +112,7 @@ public final class ShaderWater {
     /** Called before the translucent blocks of the level are drawn, so that glass before a bath is laid over it. */
     public static void draw() {
         if (ShaderPacks.active() && !ShaderPacks.shadows()) {
+            WashMirrors.draw();
             CRUST.draw();
             HAZE.draw();
             SURFACE.draw();

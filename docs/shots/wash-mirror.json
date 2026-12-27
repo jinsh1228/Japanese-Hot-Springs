@@ -19,8 +19,8 @@
     "setblock 0 -57 7 japanese_hot_springs:onsen_sign[facing=north]",
     "setblock -3 -58 7 japanese_hot_springs:red_chochin[facing=north,mount=wall]",
     "setblock 3 -58 7 japanese_hot_springs:red_chochin[facing=north,mount=wall]",
-    "setblock -2 -58 0 japanese_hot_springs:red_chochin[facing=south,mount=wall]",
-    "setblock 2 -58 0 japanese_hot_springs:red_chochin[facing=south,mount=wall]",
+    "setblock -3 -58 0 japanese_hot_springs:red_chochin[facing=south,mount=wall]",
+    "setblock 3 -58 0 japanese_hot_springs:red_chochin[facing=south,mount=wall]",
     "setblock -1 -59 0 japanese_hot_springs:wash_mirror[facing=south]",
     "setblock 0 -59 0 japanese_hot_springs:wash_mirror[facing=south]",
     "setblock 1 -59 0 japanese_hot_springs:wash_mirror[facing=south]",
@@ -60,7 +60,8 @@
   ],
   "shots": [
     {
-      "name": "wash-mirror",
+      "name": "wash-mirror-front",
+      "shaderPack": "Ray-0.1.0a0-5527c06-nightly.zip",
       "camera": [
         0.5,
         -60,
@@ -68,20 +69,138 @@
         180,
         8
       ],
-      "wait": 75
+      "wait": 130,
+      "commands": [
+        "time set 6000"
+      ]
     },
     {
-      "name": "wash-mirror-angle",
+      "name": "wash-mirror",
+      "shaderPack": "Ray-0.1.0a0-5527c06-nightly.zip",
       "camera": [
-        1.46,
+        1.39,
         -60,
         1.69,
-        159,
+        165,
         6
       ],
-      "wait": 50,
+      "wait": 85,
       "output": "docs/images/wash-mirror.png",
       "width": 1120
+    },
+    {
+      "name": "wash-mirror-night",
+      "shaderPack": "Ray-0.1.0a0-5527c06-nightly.zip",
+      "camera": [
+        0.5,
+        -60,
+        1.54,
+        180,
+        8
+      ],
+      "wait": 170,
+      "commands": [
+        "time set midnight",
+        "fill -5 -55 -1 5 -55 8 minecraft:spruce_planks",
+        "item replace entity @a armor.head with minecraft:diamond_helmet",
+        "fill -1 -58 8 -1 -57 8 minecraft:gold_block"
+      ]
+    },
+    {
+      "name": "wash-mirror-fog",
+      "camera": [
+        1.39,
+        -60,
+        1.69,
+        165,
+        6
+      ],
+      "shaderPack": "Ray-0.1.0a0-5527c06-nightly.zip",
+      "wait": 300,
+      "commands": [
+        "item replace entity @a armor.head with minecraft:air"
+      ],
+      "output": "docs/images/wash-mirror-fog.png",
+      "width": 1120
+    },
+    {
+      "name": "wash-mirror-lanterns",
+      "shaderPack": "Yukemuri-JHS.zip",
+      "camera": [
+        1.39,
+        -60,
+        1.69,
+        165,
+        6
+      ],
+      "wait": 275,
+      "commands": [
+        "item replace entity @a armor.head with minecraft:air"
+      ],
+      "output": "docs/images/wash-mirror-lanterns.png",
+      "width": 1120
+    },
+    {
+      "name": "wash-mirror-aired",
+      "camera": [
+        1.39,
+        -60,
+        1.69,
+        165,
+        6
+      ],
+      "shaderPack": "Yukemuri-JHS.zip",
+      "wait": 245,
+      "commands": [
+        "setblock -4 -56 -1 japanese_hot_springs:ventilation_fan[facing=south]"
+      ],
+      "output": "docs/images/wash-mirror-aired.png",
+      "width": 1120
+    },
+    {
+      "name": "wash-mirror-armour",
+      "shaderPack": "Yukemuri-JHS.zip",
+      "camera": [
+        0.5,
+        -60,
+        1.54,
+        180,
+        8
+      ],
+      "wait": 95,
+      "commands": [
+        "item replace entity @a armor.head with minecraft:diamond_helmet"
+      ]
+    },
+    {
+      "name": "wash-mirror-screened",
+      "shaderPack": "Yukemuri-JHS.zip",
+      "camera": [
+        1.11,
+        -60,
+        2.95,
+        168,
+        4
+      ],
+      "wait": 70,
+      "commands": [
+        "setblock 0 -59 1 minecraft:bookshelf"
+      ]
+    },
+    {
+      "name": "wash-mirror-off",
+      "shaderPack": "",
+      "camera": [
+        0.5,
+        -60,
+        1.54,
+        180,
+        8
+      ],
+      "wait": 60,
+      "commands": [
+        "setblock 0 -59 1 minecraft:air"
+      ]
     }
   ]
 }

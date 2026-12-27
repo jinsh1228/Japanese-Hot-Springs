@@ -105,7 +105,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/furnishings.json` | 建材と番頭、建材のPonder |
 | `docs/shots/noren.json` | 6種ののれんと長のれんを1〜3枚並べた様子、のれんのPonder（Createあり） |
 | `docs/shots/materials.json` | 和の建材で組んだ浴場の正面と夕景、3色の瓦屋根、和室、洗い場、岩風呂、建材のPonder4種。洗い場では蛇口と鏡を撮影（Createあり） |
-| `docs/shots/wash-mirror.json` | 洗い場の鏡を正面と斜めから撮影。SodiumとIrisを使い、最後に画面の色をそのまま出力する撮影用パックを選ぶ。`block.properties` で水・氷・ガラス・遮光ガラスに順に200・201・202・206を割り当てる。[準備](#影modでの撮影) |
+| `docs/shots/wash-mirror.json` | SodiumとIrisで洗い場の鏡を正面と斜めから撮影。通常版の `Ray-0.1.0a0-5527c06-nightly.zip` と温泉対応版の `Yukemuri-JHS.zip` を用意し、昼の屋外、夜の赤提灯、換気扇を付ける前後の曇り、装備、本棚による遮蔽とシェーダー無効時を確認。[準備](#影modでの撮影) |
 | `docs/shots/spring-entry.json` | 歩行・ダッシュ・ジャンプ・高所からの着水と、湯の中での移動・普通の水・温泉の川で鳴った入水音を照合。入浴のPonderも撮影（Createあり） |
 | `docs/shots/bath.json` | 浴槽と湯口、ゴーグル、入浴中と湯上がりの効果、浴槽と入浴のPonder |
 | `docs/shots/overheat.json` | 入浴のPonderで効能とのぼせの3段階を撮影（Createあり） |
