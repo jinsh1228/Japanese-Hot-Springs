@@ -80,6 +80,82 @@
       "output": "docs/images/ray-indoor-steam.png"
     },
     {
+      "name": "stock-cool",
+      "shaderPack": "Ray-0.1.0a0-5527c06-nightly.zip",
+      "camera": [
+        12.5,
+        -60,
+        12.6,
+        180,
+        9
+      ],
+      "wait": 110,
+      "width": 960,
+      "commands": [
+        "setblock 9 -60 6 minecraft:soul_lantern",
+        "setblock 9 -56 5 minecraft:soul_lantern[hanging=true]",
+        "setblock 15 -60 6 minecraft:soul_lantern",
+        "setblock 15 -56 5 minecraft:soul_lantern[hanging=true]"
+      ]
+    },
+    {
+      "name": "stock-split",
+      "shaderPack": "Ray-0.1.0a0-5527c06-nightly.zip",
+      "camera": [
+        12.5,
+        -60,
+        12.6,
+        180,
+        9
+      ],
+      "wait": 110,
+      "width": 960,
+      "commands": [
+        "setblock 9 -60 6 minecraft:lantern",
+        "setblock 9 -56 5 minecraft:lantern[hanging=true]",
+        "setblock 15 -60 6 minecraft:soul_lantern",
+        "setblock 15 -56 5 minecraft:soul_lantern[hanging=true]"
+      ]
+    },
+    {
+      "name": "stock-unlit",
+      "shaderPack": "Ray-0.1.0a0-5527c06-nightly.zip",
+      "camera": [
+        12.5,
+        -60,
+        12.6,
+        180,
+        9
+      ],
+      "wait": 110,
+      "width": 960,
+      "commands": [
+        "setblock 9 -60 6 minecraft:air",
+        "setblock 9 -56 5 minecraft:air",
+        "setblock 15 -60 6 minecraft:air",
+        "setblock 15 -56 5 minecraft:air"
+      ]
+    },
+    {
+      "name": "stock-relit",
+      "shaderPack": "Ray-0.1.0a0-5527c06-nightly.zip",
+      "camera": [
+        12.5,
+        -60,
+        12.6,
+        180,
+        9
+      ],
+      "wait": 160,
+      "width": 960,
+      "commands": [
+        "setblock 9 -60 6 minecraft:lantern",
+        "setblock 15 -60 6 minecraft:lantern",
+        "setblock 9 -56 5 minecraft:lantern[hanging=true]",
+        "setblock 15 -56 5 minecraft:lantern[hanging=true]"
+      ]
+    },
+    {
       "name": "yukemuri-room",
       "shaderPack": "Yukemuri-JHS.zip",
       "camera": [
@@ -90,7 +166,8 @@
         9
       ],
       "wait": 110,
-      "width": 960
+      "width": 960,
+      "output": "docs/images/yukemuri-room.png"
     },
     {
       "name": "yukemuri-indoor-steam",
@@ -105,6 +182,84 @@
       "wait": 110,
       "width": 960,
       "output": "docs/images/yukemuri-indoor-steam.png"
+    },
+    {
+      "name": "steam-cool",
+      "shaderPack": "Yukemuri-JHS.zip",
+      "camera": [
+        12.5,
+        -60,
+        12.6,
+        180,
+        9
+      ],
+      "wait": 110,
+      "width": 960,
+      "commands": [
+        "setblock 9 -60 6 minecraft:soul_lantern",
+        "setblock 9 -56 5 minecraft:soul_lantern[hanging=true]",
+        "setblock 15 -60 6 minecraft:soul_lantern",
+        "setblock 15 -56 5 minecraft:soul_lantern[hanging=true]"
+      ],
+      "output": "docs/images/steam-cool.png"
+    },
+    {
+      "name": "steam-split",
+      "shaderPack": "Yukemuri-JHS.zip",
+      "camera": [
+        12.5,
+        -60,
+        12.6,
+        180,
+        9
+      ],
+      "wait": 110,
+      "width": 960,
+      "commands": [
+        "setblock 9 -60 6 minecraft:lantern",
+        "setblock 9 -56 5 minecraft:lantern[hanging=true]",
+        "setblock 15 -60 6 minecraft:soul_lantern",
+        "setblock 15 -56 5 minecraft:soul_lantern[hanging=true]"
+      ],
+      "output": "docs/images/steam-split.png"
+    },
+    {
+      "name": "steam-red",
+      "shaderPack": "Yukemuri-JHS.zip",
+      "camera": [
+        12.5,
+        -60,
+        12.6,
+        180,
+        9
+      ],
+      "wait": 110,
+      "width": 960,
+      "commands": [
+        "setblock 9 -60 6 minecraft:air",
+        "setblock 9 -56 5 japanese_hot_springs:red_chochin[facing=south,mount=ceiling]",
+        "setblock 15 -60 6 minecraft:air",
+        "setblock 15 -56 5 japanese_hot_springs:red_chochin[facing=south,mount=ceiling]"
+      ]
+    },
+    {
+      "name": "steam-dark",
+      "shaderPack": "Yukemuri-JHS.zip",
+      "camera": [
+        12.5,
+        -60,
+        12.6,
+        180,
+        9
+      ],
+      "wait": 110,
+      "width": 960,
+      "commands": [
+        "setblock 9 -60 6 minecraft:air",
+        "setblock 9 -56 5 minecraft:air",
+        "setblock 15 -60 6 minecraft:air",
+        "setblock 15 -56 5 minecraft:air"
+      ]
     }
   ]
 }

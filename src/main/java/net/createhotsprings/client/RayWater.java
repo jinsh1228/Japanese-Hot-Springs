@@ -243,16 +243,7 @@ public final class RayWater {
                     if (steam.a > 0.0) {
                         vec3 sampleData = saturate(steam.rgb / steam.a);
                         vec3 puff = pane + dir * (sampleData.b * 64.0);
-                        vec3 puffFallback = blockLightmapFallback(sampleData.r);
-            #ifdef FLOODFILL
-                        vec3 puffVoxel = playerToVoxel(puff - dir * 0.5);
-                        vec3 puffFlood = isInVoxelVolume(puffVoxel) ? sampleFloodRaw(puffVoxel) : vec3(0.0);
-                        vec3 glow = mix(puffFallback, puffFlood, floodCoverage(puff));
-            #else
-                        vec3 glow = puffFallback;
-            #endif
-                        float fill = 0.20 * sqr(sampleData.r) * BLOCKLIGHT_ILLUMINANCE * BLOCKLIGHT_BRIGHTNESS;
-                        vec3 cloud = max(applySaturation(glow, 0.10), vec3(fill)) + minAmbientIrradiance()
+                        vec3 cloud = springVapourLight(puff, sampleData.r) + minAmbientIrradiance()
                             + getSkyIrradiance(-dir) * skylightCurve(sampleData.g);
                         vec3 bounce = mix(lit, vec3(maxOf(lit)), 0.78);
                         vec3 mist = max(cloud * RCP_PI, bounce * 0.76) + 0.35 * scatter;
@@ -294,24 +285,47 @@ public final class RayWater {
                     }
                 """.formatted(GLASS, SILVER) + TOP),
         "/program/surface/gbuffers_translucent.fsh", Map.of(
-            "flat in int blockId;", "flat in int blockId;\n#ifdef GBUF_WATER\nflat in int springLayer;\n#endif",
+            "flat in int blockId;", """
+                flat in int blockId;
+                #ifdef GBUF_WATER
+                flat in int springLayer;
+
+                vec3 springVapourLight(vec3 pos, float lm) {
+                    vec3 glow = mix(blockLightmapFallback(lm), sampleFloodfillVolume(pos), floodCoverage(pos));
+                    float peak = maxOf(glow);
+                    float unit = BLOCKLIGHT_ILLUMINANCE * BLOCKLIGHT_BRIGHTNESS;
+                    float floorLight = (0.12 + 0.17 * lm) * sqr(lm) * unit;
+                    float neutral = max(0.00002 * unit, 1e-8);
+                    vec3 tint = (glow + neutral) / (peak + neutral);
+                    float light = max(mix(luminance(glow), peak, 0.22), floorLight);
+                    return mix(vec3(1.0), tint, 0.44) * light;
+                }
+                #endif""",
             SAMPLE, REFLECTION + SAMPLE,
-            LIGHT, LIGHT + "\n#ifdef GBUF_WATER\n    if (springLayer == " + FOAM + ") {"
-                + "\n        vec3 lamp = blockLightmapFallback(sqrt(p.lightmap.x));"
-                + "\n        block = max(block, mix(lamp, vec3(lamp.r), 0.25));"
-                + "\n    } else if (springLayer == " + GLASS + ") {"
-                + "\n        vec3 lamp = blockLightmapFallback(1.0) * (0.55 * p.lightmap.x);"
-                + "\n        block = max(block, mix(lamp, vec3(lamp.r), 0.45));"
-                + "\n    } else if (springLayer == " + VAPOUR + ") {"
-                + "\n        float fill = 0.20 * sqr(p.lightmap.x) * BLOCKLIGHT_ILLUMINANCE * BLOCKLIGHT_BRIGHTNESS;"
-                + "\n        block = max(applySaturation(block, 0.10), vec3(fill));\n    }\n#endif",
-            // The forward pass misses the room's indirect light on player skins.
+            LIGHT, """
+                #ifdef GBUF_WATER
+                    vec3 block = springLayer == %d ? springVapourLight(p.playerPos, p.lightmap.x)
+                        : getBlockLightForward(p.playerPos, p.normal, p.lightmap.x);
+                    if (springLayer == %d) {
+                        vec3 lamp = blockLightmapFallback(sqrt(p.lightmap.x));
+                        block = max(block, mix(lamp, vec3(lamp.r), 0.25));
+                    } else if (springLayer == %d) {
+                        vec3 lamp = blockLightmapFallback(1.0) * (0.55 * p.lightmap.x);
+                        block = max(block, mix(lamp, vec3(lamp.r), 0.45));
+                    }
+                #else
+                %s
+                #endif""".formatted(VAPOUR, FOAM, GLASS, LIGHT),
+            // Only replace missing bounce light. Night exposure can make the lightmap alone brighter than a lamp.
             AMBIENT, """
                 #ifdef GBUF_ENTITIES_TRANSLUCENT
                     if ((entityId == ENTITY_CURRENT_PLAYER || entityId == ENTITY_PLAYER) && currentRenderedItemId == 0 && !shiny) {
-                        vec3 lamp = blockLightmapFallback(1.0);
-                        float fill = p.lightmap.x * (1.0 + 0.32 * p.normal.y + 0.18 * abs(p.normal.z));
-                        block = max(block, mix(lamp, vec3(lamp.r), 0.23) * fill);
+                        float openSky = smoothstep(0.45, 1.0, p.lightmap.y);
+                        float fill = p.lightmap.x * mix(1.48, 0.55 * p.lightmap.x, openSky);
+                        vec3 lamp = blockLightmapFallback(1.0) * fill;
+                        vec3 bounce = mix(lamp, vec3(lamp.r), 0.23) / (1.0 + 0.20 * maxOf(lamp) * getExposure());
+                        bounce *= 1.0 + 0.32 * p.normal.y;
+                        block += bounce * saturate(1.0 - luminance(block) / max(luminance(bounce), 1e-8));
                     }
                 #endif
                 """ + AMBIENT,
