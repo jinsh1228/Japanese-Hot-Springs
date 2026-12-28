@@ -9,6 +9,7 @@ import net.createhotsprings.registry.HSBlocks;
 import net.createhotsprings.river.HotRiverPlan.Column;
 import net.createhotsprings.river.HotRiverPlan.Kind;
 import net.createhotsprings.town.OnsenTown;
+import net.createhotsprings.town.TownLand;
 import net.createhotsprings.town.TownRiver;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -33,7 +34,7 @@ import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.structures.StrongholdStructure;
 
 /**
- * Hot rivers and the structures of other makers. A river runs on whatever is built on its way: buildings that would stand in its water are left
+ * Hot rivers, onsen towns and the structures of other makers. A river runs on whatever is built on its way: buildings that would stand in its water are left
  * out before anything is generated, streets cross it on a low bridge, and what is dug underground is closed again where it meets the bed.
  */
 public final class RiverCrossing {
@@ -52,15 +53,26 @@ public final class RiverCrossing {
         return piece instanceof PoolElementStructurePiece pool && pool.getElement().getProjection() == StructureTemplatePool.Projection.TERRAIN_MATCHING;
     }
 
-    /** Takes the buildings that would stand in a hot river out of a structure, or gives it up when it cannot do without them. */
+    /**
+     * Gives up a structure, be it a whole village, any part of which would stand in an onsen town. Out of others takes the buildings that would
+     * stand in a hot river, or gives them up too when they cannot do without those.
+     */
     public static StructureStart clear(ServerLevel level, StructureStart start) {
         if (!start.isValid() || !level.dimension().equals(Level.OVERWORLD) || buried(start.getStructure()) || start.getStructure() instanceof OnsenTown) {
             return start;
         }
         var pieces = start.getPieces();
+        if (inTown(pieces, TownLand.near(level, start.getBoundingBox()))) {
+            return StructureStart.INVALID_START;
+        }
         var kept = clear(pieces, box -> inWater(level, box));
         return kept.size() == pieces.size() ? start : kept.isEmpty() ? StructureStart.INVALID_START
             : new StructureStart(start.getStructure(), start.getChunkPos(), start.getReferences(), new PiecesContainer(kept));
+    }
+
+    /** Whether any part of a structure would stand on the ground of a town. */
+    public static boolean inTown(List<StructurePiece> pieces, List<TownLand> towns) {
+        return towns.stream().anyMatch(town -> pieces.stream().anyMatch(piece -> town.covers(footprint(piece))));
     }
 
     /** Whether some place stands in a river. */

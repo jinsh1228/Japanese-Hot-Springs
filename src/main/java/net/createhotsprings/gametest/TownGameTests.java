@@ -46,6 +46,13 @@ import net.createhotsprings.town.TownStream;
 import net.createhotsprings.town.TownTerrain;
 import net.createhotsprings.town.TownWatch;
 import net.createhotsprings.worldgen.TerrainDensity;
+import net.createhotsprings.town.TownLand;
+import net.createhotsprings.river.RiverCrossing;
+import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
+import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
+import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
+import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -945,6 +952,19 @@ public class TownGameTests {
             var start = town.generate(access, world.generator(), world.generator().getBiomeSource(), world.random(),
                 level.getStructureManager(), SEED, pos, 0, level, town.biomes()::contains);
             h.assertTrue(start.isValid() && start.getPieces().size() > 100, "Incomplete " + name);
+            // Whatever would stand on any of this ground is given up, a whole village for one house or street.
+            var land = new TownLand(start.getPieces());
+            var templates = level.getStructureManager();
+            var element = StructurePoolElement.legacy("village/plains/houses/plains_small_house_1").apply(StructureTemplatePool.Projection.RIGID);
+            int height = start.getPieces().stream().filter(TownPieces::ground).map(piece -> piece.getBoundingBox())
+                .filter(box -> box.isInside(pos.getMiddleBlockX(), box.minY(), pos.getMiddleBlockZ())).findFirst().orElseThrow().getCenter().getY();
+            java.util.function.Function<BlockPos, net.minecraft.world.level.levelgen.structure.StructurePiece> house = at -> new PoolElementStructurePiece(
+                templates, element, at, 1, Rotation.NONE, element.getBoundingBox(templates, at, Rotation.NONE), LiquidSettings.APPLY_WATERLOGGING);
+            var on = house.apply(pos.getMiddleBlockPosition(height));
+            var under = house.apply(pos.getMiddleBlockPosition(height - 60));
+            var beside = house.apply(pos.getMiddleBlockPosition(height).east(130));
+            h.assertTrue(RiverCrossing.inTown(List.of(beside, under, on), List.of(land)), "A village keeps out of " + name);
+            h.assertTrue(!RiverCrossing.inTown(List.of(beside, under), List.of(land)), "What lies next to or deep under " + name + " may stay");
             for (var piece : start.getPieces()) {
                 var box = piece.getBoundingBox();
                 h.assertTrue(Math.abs((box.minX() >> 4) - pos.x) <= 8 && Math.abs((box.maxX() >> 4) - pos.x) <= 8

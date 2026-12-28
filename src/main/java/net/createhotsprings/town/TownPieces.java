@@ -399,6 +399,15 @@ public final class TownPieces {
             }
         }
 
+        /** Notes the columns the town lays anew, slopes round it included, with the height of their ground. */
+        void land(it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap columns) {
+            for (int i = 0; i < 256; i++) {
+                if (kind[i] != TownGrid.WILD) {
+                    columns.put(ChunkPos.asLong(minX + (i >> 4), minZ + (i & 15)), low[i]);
+                }
+            }
+        }
+
         /** Streets and plots stay open to the sky, and the slopes round them free of trees that would hide the houses. */
         void openAir(WorldGenLevel level, BoundingBox clip, java.util.function.BiConsumer<BlockPos, Integer> column) {
             for (int i = 0; i < 256; i++) {
@@ -717,6 +726,13 @@ public final class TownPieces {
                 } else {
                     river.cover(trough.pos().getX(), trough.pos().getZ(), trough.pos().getY() - (trough.beam() ? 1 : 0));
                 }
+            }
+        }
+
+        /** Notes the columns the troughs pass over away from the ground of the town. */
+        void land(it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap columns) {
+            for (var trough : troughs) {
+                columns.putIfAbsent(ChunkPos.asLong(trough.pos().getX(), trough.pos().getZ()), trough.pos().getY());
             }
         }
 
