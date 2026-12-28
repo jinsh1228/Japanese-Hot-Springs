@@ -132,6 +132,7 @@ public class HotRiverGameTests {
             (proxy, method, args) -> switch (method.getName()) {
                 case "getMinBuildHeight" -> -64;
                 case "getMaxBuildHeight" -> 320;
+                case "getSeaLevel" -> SEA_LEVEL;
                 case "getHeight" -> {
                     int x = (int) args[1];
                     int z = (int) args[2];
@@ -644,6 +645,136 @@ public class HotRiverGameTests {
         h.succeed();
     }
 
+    /** What is closed underground must not cost a town the bridge or the trough over it. */
+    @GameTest(template = "empty")
+    public static void bridgesStayWhereATunnelPassesUnderThem(GameTestHelper h) {
+        var plan = plan(h);
+        Map<BlockPos, BlockState> writes = new HashMap<>();
+        var planks = Blocks.DARK_OAK_PLANKS.defaultBlockState();
+        var bridge = new HashMap<Long, Integer>();
+        var crossings = new RiverCrossing.Crossings() {
+            @Override
+            public boolean street(int x, int z) {
+                return false;
+            }
+
+            @Override
+            public boolean tunnel(int x, int z) {
+                return true;
+            }
+
+            @Override
+            public boolean blocked(BlockPos pos) {
+                return false;
+            }
+
+            @Override
+            public int lid(int x, int z) {
+                return bridge.getOrDefault(ChunkPos.asLong(x, z), net.createhotsprings.town.TownRiver.OPEN);
+            }
+        };
+        for (var chunk : chunks()) {
+            var level = terrain(chunk, writes);
+            var stream = HotRivers.place(level, chunk, plan, pos -> false).orElse(null);
+            for (var column : plan.columns(chunk)) {
+                if (column.kind() == HotRiverPlan.Kind.WATER && column.x() >= 260 && column.x() < 264) {
+                    bridge.put(ChunkPos.asLong(column.x(), column.z()), column.top() + 1);
+                    writes.put(new BlockPos(column.x(), column.top() + 1, column.z()), planks);
+                    writes.put(new BlockPos(column.x(), column.top() + 2, column.z()), planks);
+                    writes.put(new BlockPos(column.x(), column.floor(), column.z()), Blocks.AIR.defaultBlockState());
+                }
+            }
+            RiverCrossing.mend(level, chunk, plan, stream, crossings, HotRiverGameTests::ground, (pos, laid) -> laid);
+            for (var column : plan.columns(chunk)) {
+                if (bridge.containsKey(ChunkPos.asLong(column.x(), column.z()))) {
+                    var pos = new BlockPos(column.x(), column.top() + 1, column.z());
+                    h.assertTrue(level.getBlockState(pos).equals(planks) && level.getBlockState(pos.above()).equals(planks), "The bridge is gone at " + pos);
+                    h.assertTrue(level.getBlockState(pos.atY(column.floor())).blocksMotion(), "The bed is open at " + pos);
+                }
+            }
+        }
+        h.assertTrue(bridge.size() > 12, "A bridge over " + bridge.size() + " columns");
+        h.succeed();
+    }
+
+    /** A pond on the hillside, higher than the river that runs through it. */
+    private static final int POND_X = 290;
+    private static final int POND_Z = 190 + (int) Math.round(18 * Math.sin(POND_X / 30.0));
+    private static final int POND_TOP = ground(POND_X, POND_Z) + 6;
+
+    private static boolean flooded(int x, int z) {
+        return Math.hypot(x - POND_X, z - POND_Z) <= 26 && ground(x, z) < POND_TOP;
+    }
+
+    /** Where the water lies under the open sky, and not under a roof of rock. */
+    private static boolean pond(int x, int z) {
+        return flooded(x, z) && (x < 296 || x > 299);
+    }
+
+    /** No water of a pond may be left standing over the river, and what is left of a great pond keeps a shore. Any chunk may come first. */
+    @GameTest(template = "empty")
+    public static void pondsAreFilledUpWhereTheRiverCutsThem(GameTestHelper h) {
+        var plan = plan(h);
+        Map<BlockPos, BlockState> first = null;
+        for (var order : List.of(chunks(), chunks().reversed())) {
+            Map<BlockPos, BlockState> writes = new HashMap<>();
+            for (int x = POND_X - 26; x <= POND_X + 26; x++) {
+                for (int z = POND_Z - 26; z <= POND_Z + 26; z++) {
+                    for (int y = ground(x, z); flooded(x, z) && y <= POND_TOP; y++) {
+                        writes.put(new BlockPos(x, y, z), Blocks.WATER.defaultBlockState());
+                    }
+                    if (flooded(x, z) && !pond(x, z)) {
+                        writes.put(new BlockPos(x, POND_TOP + 1, z), Blocks.STONE.defaultBlockState());
+                    }
+                }
+            }
+            for (var chunk : order) {
+                var level = terrain(chunk, writes);
+                var near = new ArrayList<HotRiverPlan.Column>();
+                for (int dx = -1; dx <= 1; dx++) {
+                    for (int dz = -1; dz <= 1; dz++) {
+                        near.addAll(plan.columns(new ChunkPos(chunk.x + dx, chunk.z + dz)));
+                    }
+                }
+                net.createhotsprings.river.RiverPonds.fill(level, chunk, near,
+                    (x, z) -> pond(x, z) ? POND_TOP : net.createhotsprings.river.RiverPonds.DRY);
+                HotRivers.place(level, chunk, plan, pos -> false);
+            }
+            var all = terrain(null, writes);
+            int crossed = 0;
+            for (var chunk : chunks()) {
+                for (var column : plan.columns(chunk)) {
+                    if (!flooded(column.x(), column.z())) {
+                        continue;
+                    }
+                    var pos = new BlockPos(column.x(), column.surface(), column.z());
+                    if (column.kind() == HotRiverPlan.Kind.WATER) {
+                        crossed++;
+                        h.assertTrue(all.getBlockState(pos).is(HSBlocks.HOT_STREAM.get()), "The river is cut by the pond at " + pos);
+                    }
+                    for (int y = column.floor(); y <= POND_TOP; y++) {
+                        h.assertTrue(!all.getBlockState(pos.atY(y)).is(Blocks.WATER), "Water of the pond is left at " + pos.atY(y));
+                    }
+                }
+            }
+            int left = 0;
+            for (var written : writes.entrySet()) {
+                if (!written.getValue().is(Blocks.WATER)) {
+                    continue;
+                }
+                left++;
+                for (var side : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                    var beside = written.getKey().relative(side);
+                    h.assertTrue(!flooded(beside.getX(), beside.getZ()) || !all.getBlockState(beside).isAir(), "The pond has no shore at " + beside);
+                }
+            }
+            h.assertTrue(crossed > 40 && left > 200, "The river crosses " + crossed + " columns of a pond, and " + left + " blocks of water are left");
+            h.assertTrue(first == null || first.equals(writes), "The ground does not depend on which chunk comes first");
+            first = writes;
+        }
+        h.succeed();
+    }
+
     private static PoolElementStructurePiece piece(GameTestHelper h, String name, BlockPos at, StructureTemplatePool.Projection projection) {
         var templates = h.getLevel().getStructureManager();
         var element = StructurePoolElement.legacy("village/plains/" + name).apply(projection);
@@ -651,7 +782,7 @@ public class HotRiverGameTests {
             LiquidSettings.APPLY_WATERLOGGING);
     }
 
-    /** Only the house in the water is left out; without its middle, or for a building in one piece, there is nothing left to build. */
+    /** Only the house in the water is left out; without its middle a village needs enough others, and a building in one piece is given up. */
     @GameTest(template = "empty")
     public static void housesAreNotBuiltInTheRiver(GameTestHelper h) {
         var rigid = StructureTemplatePool.Projection.RIGID;
@@ -663,7 +794,10 @@ public class HotRiverGameTests {
         List<StructurePiece> village = List.of(middle, street, dry, wet, villager);
         h.assertTrue(RiverCrossing.clear(village, box -> false) == village, "A village away from the river stays as it is");
         h.assertTrue(RiverCrossing.clear(village, box -> box.maxX() > 19).equals(List.of(middle, street, dry)), "The house in the river is left out");
-        h.assertTrue(RiverCrossing.clear(village, box -> box.minX() < 19).isEmpty(), "No village stands without its middle");
+        h.assertTrue(RiverCrossing.clear(village, box -> box.minX() < 19).isEmpty(), "One house makes no village");
+        var third = piece(h, "houses/plains_small_house_1", new BlockPos(60, 70, 40), rigid);
+        h.assertTrue(RiverCrossing.clear(List.of(middle, street, dry, wet, third), box -> box.minX() < 19 && box.minZ() < 19)
+            .equals(List.of(street, dry, wet, third)), "A village stands without its middle");
         h.assertTrue(RiverCrossing.clear(List.of(middle), box -> true).isEmpty(), "No single building stands in the river");
         h.succeed();
     }

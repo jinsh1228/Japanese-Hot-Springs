@@ -41,7 +41,10 @@ public final class RiverCrossing {
 
     /** Whether a structure lies in the ground, where it neither stops a river nor is given up for one. */
     public static boolean buried(Structure structure) {
-        return structure.step() != GenerationStep.Decoration.SURFACE_STRUCTURES || structure instanceof StrongholdStructure;
+        return structure instanceof StrongholdStructure || switch (structure.step()) {
+            case UNDERGROUND_STRUCTURES, UNDERGROUND_ORES, UNDERGROUND_DECORATION, STRONGHOLDS -> true;
+            default -> false;
+        };
     }
 
     /** Whether a piece is a street, laid over the ground block by block. */
@@ -65,7 +68,13 @@ public final class RiverCrossing {
         boolean test(BoundingBox box);
     }
 
-    /** The pieces that stay. None do when the first one, or one that others hang on to, would stand in the water. */
+    /** The least number of houses that still make a village without its middle. */
+    private static final int LEAST_HOUSES = 3;
+
+    /**
+     * The pieces that stay. A village does without the houses that would stand in the water, be it the one in its middle. Anything else is given up
+     * when its first piece, or one that others hang on to, would stand there.
+     */
     public static List<StructurePiece> clear(List<StructurePiece> pieces, Wet wet) {
         var drowned = new ArrayList<StructurePiece>();
         boolean village = pieces.stream().anyMatch(RiverCrossing::street);
@@ -73,7 +82,7 @@ public final class RiverCrossing {
             if (street(piece) || !wet.test(footprint(piece))) {
                 continue;
             }
-            boolean spared = piece != pieces.getFirst() && piece instanceof PoolElementStructurePiece pool && (village || pool.getJunctions().size() < 2);
+            boolean spared = village || piece != pieces.getFirst() && piece instanceof PoolElementStructurePiece pool && pool.getJunctions().size() < 2;
             if (!spared) {
                 return List.of();
             }
@@ -83,8 +92,15 @@ public final class RiverCrossing {
             return pieces;
         }
         // Whoever lives in a house goes with it.
-        return pieces.stream().filter(piece -> piece == pieces.getFirst() || street(piece) || drowned.stream().noneMatch(house -> house == piece
+        var kept = pieces.stream().filter(piece -> piece == pieces.getFirst() && !drowned.contains(piece) || street(piece) || drowned.stream().noneMatch(house -> house == piece
             || house.getBoundingBox().intersects(piece.getBoundingBox()))).toList();
+        return drowned.contains(pieces.getFirst()) && kept.stream().filter(RiverCrossing::house).count() < LEAST_HOUSES ? List.of() : kept;
+    }
+
+    /** Whether a piece is a building or a field, and not a street or something no larger than a lamp or a villager. */
+    private static boolean house(StructurePiece piece) {
+        var box = piece.getBoundingBox();
+        return !street(piece) && box.getXSpan() >= 5 && box.getZSpan() >= 5;
     }
 
     /** Where a piece will stand. Those that look for the ground only when they are built may be at any height until then. */
@@ -133,6 +149,11 @@ public final class RiverCrossing {
     public interface Crossings {
         boolean street(int x, int z);
 
+        /** The lowest block of a bridge or a trough of a town over a column, or {@link TownRiver#OPEN}. */
+        default int lid(int x, int z) {
+            return TownRiver.OPEN;
+        }
+
         /** Whether something dug underground passes here. */
         boolean tunnel(int x, int z);
 
@@ -159,7 +180,7 @@ public final class RiverCrossing {
             if (column.kind() == Kind.WATER) {
                 var water = stream == null ? null : stream.at(column.x(), column.z());
                 if (water != null) {
-                    water(level, column, plan, water, street, height, bridge);
+                    water(level, column, plan, water, street, height, crossings.lid(column.x(), column.z()), bridge);
                 }
             } else if (column.kind() == Kind.BANK) {
                 var pos = new BlockPos(column.x(), column.surface(), column.z());
@@ -176,12 +197,14 @@ public final class RiverCrossing {
     }
 
     private static void water(LevelAccessor level, Column column, HotRiverPlan plan, StreamChunk.Water water, boolean street, int height,
-        Bridge bridge) {
+        int lid, Bridge bridge) {
         var pos = new BlockPos(column.x(), water.surface(), column.z());
         var laid = level.getBlockState(pos.atY(height));
         // Below the bed only the untouched ground is found, and in the bed its own stones.
         boolean way = street && (height > water.floor() ? paving(laid) : laid.is(Blocks.DIRT_PATH) || laid.is(Blocks.SMOOTH_SANDSTONE));
         int highest = Math.max(height + 1, level.getHeight(Heightmap.Types.WORLD_SURFACE, column.x(), column.z()) - 1);
+        // The bridges and the troughs of a town stay over the water.
+        highest = Math.min(highest, lid - 1);
         Overgrowth.dig(level, pos, highest, water.top(), Math.max(height + 1, water.top() + Overgrowth.HEADROOM));
         var floor = level.getBlockState(pos.atY(water.floor()));
         if (floor.getFluidState().isEmpty() && (!floor.blocksMotion() || floor.is(Blocks.DIRT_PATH) || street && height == water.floor())) {

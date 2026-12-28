@@ -2,6 +2,7 @@ package net.createhotsprings.worldgen;
 
 import net.createhotsprings.bath.MineralMix;
 import net.createhotsprings.river.HotRivers;
+import net.createhotsprings.river.RiverPonds;
 import net.createhotsprings.spring.SpringClassification;
 import net.createhotsprings.spring.SpringGenerator;
 import net.createhotsprings.spring.SpringRegion;
@@ -32,8 +33,9 @@ public class SpringPoolFeature extends Feature<NoneFeatureConfiguration> {
         if (alpineStage) {
             boolean valley = HellValleys.generate(level, chunk);
             boolean lake = alpine.isPresent() && AlpinePool.placeChunk(level, chunk, alpine.get());
+            boolean pond = RiverPonds.fill(level, chunk);
             // The outlet of a lake is cut through its finished shore.
-            return HotRivers.generate(level, chunk) || lake || valley;
+            return HotRivers.generate(level, chunk) || lake || valley || pond;
         }
         HotRivers.thaw(level, chunk, HotRivers.plan(level.getLevel(), chunk));
         if (HotRivers.rises(level.getLevel(), chunk)) {

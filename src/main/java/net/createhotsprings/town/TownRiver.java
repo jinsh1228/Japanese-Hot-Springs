@@ -115,6 +115,7 @@ public final class TownRiver implements RiverCrossing.Crossings {
         return built[index(x, z)];
     }
 
+    @Override
     public int lid(int x, int z) {
         return lid[index(x, z)];
     }
