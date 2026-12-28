@@ -156,6 +156,8 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/mountain.json` | 通常地形の大規模な野湯。`findPool.large` は候補を絞った後、水面が90ブロック以上の場所を撮影。（`-Pstandalone`） |
 | `docs/shots/pressure.json` | 異なる泉質の落水（`handPump` で井戸頭を10 tickごとに手押し）、井戸・へら・分岐・縁からのあふれ・温泉湖のPonder（Createあり） |
 | `docs/shots/shaders.json` | 影MODでの湯気と落水。Complementary Reimagined・BSL・SEUS Renewed・Nostalgia・Nobleを切り替えて撮影（`-Pstandalone`。[準備](#影modでの撮影)） |
+| `docs/shots/locker-light.json` | [夜の脱衣所](flumes.md#ray)。通常版と温泉対応版のRayで三人称の顔と服、タオル、濡れた体、[引き戸](materials.md#戸と窓)の木部とガラスを撮り、シェーダー無効時と見比べる。[準備](#影modでの撮影) |
+| `docs/shots/ray-roof.json` | [露天風呂の湯気](flumes.md#ray)。夜空を背にした屋根と柱を通常版と温泉対応版のRayで湯船から正面と斜めに見上げる。[準備](#影modでの撮影) |
 | `docs/shots/ray-steam.json` | [Rayの湯気](flumes.md#ray)。`run/shaderpacks/` に `Ray-0.1.0a0-5527c06-nightly.zip` と `Yukemuri-JHS.zip` を置く。夜の浴室で湯船の外と中から窓を見て、被写界深度を有効にしたまま比べる（`-Pstandalone`。[準備](#影modでの撮影)） |
 | `docs/shots/ray-vent.json` | [Rayの湧出口](flumes.md#ray)。上の2つのパックで源泉やぐらの槽を昼夜に撮り、泡の周りで木枠や底石の見え方を比べる（`-Pstandalone`。[準備](#影modでの撮影)） |
 | `docs/shots/ray-bath.json` | [Rayでの入浴](flumes.md#ray)。上の2つのパックで、室内のバイブラ、鉄の湯の花で濁らせた湯面を撮る。入浴中と水面すれすれの視点で画面下の濁りと正面のピントを比べる（`-Pstandalone`。[準備](#影modでの撮影)） |

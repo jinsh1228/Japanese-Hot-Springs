@@ -10,6 +10,7 @@ import com.google.common.collect.ImmutableList;
 /** Ray sees the bath in the image, but its voxel map has only the floor beneath it. */
 public final class RayWater {
     static final byte PLAIN = 1;
+    private static final byte GLASS = 58;
     static final byte SILVER = 59;
     static final byte VAPOUR = 60;
     static final byte SURFACE = 61;
@@ -21,6 +22,7 @@ public final class RayWater {
     private static final String TOP = "    if (blockId == BLOCK_WATER && isEyeInWater <= 1) {";
     private static final String SAMPLE = "    vec4 tex = texture(gtexture, texcoord);";
     private static final String LIGHT = "    vec3 block = getBlockLightForward(p.playerPos, p.normal, p.lightmap.x);";
+    private static final String AMBIENT = "    vec3 ambient = getSkyIrradiance(p.normal) * skylightCurve(p.lightmap.y) + block + minAmbientIrradiance();";
     private static final String COLOR = "    outColor = vec4(color, albedo.a);";
     private static final String LAYER = "        outData = encodeTranslucentDataTint(normal, lmcoord, MAT_WATER, 0);";
     private static final String FOCUS = "        if (glassHit || isFocusTranslucent(mat)) d = d0;";
@@ -28,6 +30,8 @@ public final class RayWater {
     private static final String SIMPLE = "    int mat = decodeId8(data.x);";
     private static final String LIMIT = " depth0 = max(depth0, " + NEAREST + ");";
     private static final String DECODE = "    materialId = int(round(unpack2x8(d.a).x * UNORM8_MAX));";
+    private static final String ENV = "        color += env;";
+    private static final String BLIND = "    float blindFog = max(blindness, darknessFactor * (0.6 + 0.4 * darknessLightFactor));";
     private static final String SCATTER = "        behind = behind * T + inscatter;";
 
     private static final List<String> MIRROR = List.of(
@@ -279,17 +283,38 @@ public final class RayWater {
 
     private static final Map<String, Map<String, String>> FILES = Map.of(
         "/program/surface/gbuffers_translucent.vsh", Map.of(
-            "    in vec2 mc_Entity;", "    in vec2 mc_Entity;\n    in vec2 mc_midTexCoord;\n    flat out int springLayer;",
-            TOP, "    springLayer = int(round(mc_Entity.y));\n    if (springLayer == " + SILVER + ") {\n        tileMid = mc_midTexCoord;\n        tileHalf = abs(texcoord - mc_midTexCoord);\n    }\n" + TOP),
+            "    in vec2 mc_Entity;", "    in vec2 mc_Entity;\n    in vec2 mc_midTexCoord;\n    uniform vec4 springPatternGlass;\n    flat out int springLayer;",
+            TOP, """
+                    springLayer = int(round(mc_Entity.y));
+                    if (springLayer == 0 && all(greaterThan(mc_midTexCoord, springPatternGlass.xy))
+                            && all(lessThan(mc_midTexCoord, springPatternGlass.zw))) springLayer = %d;
+                    if (springLayer == %d) {
+                        tileMid = mc_midTexCoord;
+                        tileHalf = abs(texcoord - mc_midTexCoord);
+                    }
+                """.formatted(GLASS, SILVER) + TOP),
         "/program/surface/gbuffers_translucent.fsh", Map.of(
             "flat in int blockId;", "flat in int blockId;\n#ifdef GBUF_WATER\nflat in int springLayer;\n#endif",
             SAMPLE, REFLECTION + SAMPLE,
             LIGHT, LIGHT + "\n#ifdef GBUF_WATER\n    if (springLayer == " + FOAM + ") {"
                 + "\n        vec3 lamp = blockLightmapFallback(sqrt(p.lightmap.x));"
                 + "\n        block = max(block, mix(lamp, vec3(lamp.r), 0.25));"
+                + "\n    } else if (springLayer == " + GLASS + ") {"
+                + "\n        vec3 lamp = blockLightmapFallback(1.0) * (0.55 * p.lightmap.x);"
+                + "\n        block = max(block, mix(lamp, vec3(lamp.r), 0.45));"
                 + "\n    } else if (springLayer == " + VAPOUR + ") {"
                 + "\n        float fill = 0.20 * sqr(p.lightmap.x) * BLOCKLIGHT_ILLUMINANCE * BLOCKLIGHT_BRIGHTNESS;"
                 + "\n        block = max(applySaturation(block, 0.10), vec3(fill));\n    }\n#endif",
+            // The forward pass misses the room's indirect light on player skins.
+            AMBIENT, """
+                #ifdef GBUF_ENTITIES_TRANSLUCENT
+                    if ((entityId == ENTITY_CURRENT_PLAYER || entityId == ENTITY_PLAYER) && currentRenderedItemId == 0 && !shiny) {
+                        vec3 lamp = blockLightmapFallback(1.0);
+                        float fill = p.lightmap.x * (1.0 + 0.32 * p.normal.y + 0.18 * abs(p.normal.z));
+                        block = max(block, mix(lamp, vec3(lamp.r), 0.23) * fill);
+                    }
+                #endif
+                """ + AMBIENT,
             // Fade after the alpha test so the thin edges of each puff survive.
             COLOR, "#ifdef GBUF_WATER\n    if (springLayer == " + VAPOUR + ") {"
                 + "\n        albedo.a *= mix(0.14, 1.0, smoothstep(0.25, 2.0, -viewPos.z));\n    }\n#endif\n" + COLOR,
@@ -301,7 +326,23 @@ public final class RayWater {
                 + "\n        lightmap = floor(round(lightmap * 255.0) / 16.0) / 15.0;\n    }"),
         "/program/surface/translucent_composite.fsh", Map.of(
             "        tintIndex = translucentTintIndex(surfaceFlags);", "        tintIndex = water && decodeId8(unpack2x8(data.a).x) == MAT_WATER ? 0 : translucentTintIndex(surfaceFlags);",
+            // Depthless vapour is in front of the atmospheric fog, even where the background is sky.
+            ENV, ENV + """
+
+                        if (d0 == d1 && translucent.a > 0.0 && isEyeInWater == 0 && texelFetch(colortex5, texel, 0).a == 0.0) {
+                            outTranslucentTransmission = vec4(translucent.rgb, 2.0 + translucent.a);
+                            translucent = vec4(0.0);
+                        }
+                    """,
             SCATTER, MINERALS + "\n" + SCATTER),
+        "/program/sky/fog_apply.fsh", Map.of(
+            BLIND, """
+                    vec4 vapour = texelFetch(TEX_TRANSLUCENT_TRANSMISSION, texel, 0);
+                    if (vapour.a > 1.5) {
+                        color = color * (3.0 - vapour.a) + vapour.rgb;
+                        sparkle *= 3.0 - vapour.a;
+                    }
+                """ + BLIND),
         // Use Ray's bounded screen refraction even at the edges, where a voxel trace would see through the minerals.
         "/program/surface/water_trace.fsh", Map.of(
             "        if (checkHeight) {", "        vec2 springData = unpack2x8(texelFetch(colortex5, texel, 0).a);"

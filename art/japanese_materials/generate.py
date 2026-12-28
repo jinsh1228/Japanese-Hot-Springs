@@ -9,7 +9,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parents[1] / 'tools'), str(HERE)]
 import textures as T  # noqa: E402
-from block_art import (ASSETS, NS, TURN, Art, Tile, box, disc, drops, grain, mirrored, moved, pal, rgb, shaped, shapeless, stonecut,  # noqa: E402
+from block_art import (ASSETS, NS, TURN, Art, Tile, box, build, disc, drops, grain, mirrored, moved, pal, rgb, shaped, shapeless, stonecut,  # noqa: E402
                        tag, translate, write)
 
 art = Art(HERE)
@@ -200,6 +200,16 @@ def moved_up(b):
     return dict(b, a=(b['a'][0], b['a'][1] - 16, b['a'][2]), b=(b['b'][0], b['b'][1] - 16, b['b'][2]))
 
 
+def sliding_model(name, boxes, opened, keep):
+    frame = build([b for b in boxes if b['tex'] != 'pattern_glass'], 'solid', ao=not opened)
+    glass = build([b for b in boxes if b['tex'] == 'pattern_glass'], 'translucent', ao=not opened)
+    model = {'parent': 'minecraft:block/block', 'loader': 'neoforge:composite', 'textures': {'particle': ref(WOOD)},
+             'ambientocclusion': not opened, 'children': {'frame': frame, 'glass': glass}}
+    write(ASSETS / 'models/block' / (name + '.json'), model)
+    if keep:
+        write(HERE / 'models' / (name + '.json'), model)
+
+
 def door(name, japanese, english):
     add(name, japanese, english, 'axe')
     render = 'translucent' if name == 'sliding_door' else 'cutout'
@@ -220,7 +230,11 @@ def door(name, japanese, english):
                     if opened and right:
                         depth += .02  # two leaves slid across each other do not flicker
                     model = f'{name}_{half}_{"right" if right else "left"}' + ('_open' if opened else '') + ('_rear' if rear else '')
-                    art.model(model, track + moved(part, dx=shift, dz=depth), render, ao=not opened, keep=not (right or opened))
+                    parts = track + moved(part, dx=shift, dz=depth)
+                    if name == 'sliding_door':
+                        sliding_model(model, parts, opened, not (right or opened))
+                    else:
+                        art.model(model, parts, render, ao=not opened, keep=not (right or opened))
                     entry = {'model': ref(model)}
                     if y:
                         entry['y'] = y

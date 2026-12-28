@@ -7,6 +7,7 @@
     "BathEffectMixin",
     "BoardGlyphMixin",
     "FaintVapourMixin",
+    "PatternGlassMixin",
     "RayWaterMixin",
     "SodiumFluidMixin",
     "WaterBeforeGlassMixin"
