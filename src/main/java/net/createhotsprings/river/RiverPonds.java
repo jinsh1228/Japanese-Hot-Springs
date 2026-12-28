@@ -1,5 +1,6 @@
 package net.createhotsprings.river;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -33,6 +34,9 @@ public final class RiverPonds {
     private static final int BANK = 2;
     /** Earth over deeper water. */
     private static final int THICK = 6;
+    /** How far from the river a puddle is filled up, and how far one may reach over the edge of the chunk it was made in. */
+    private static final int PUDDLE = 6;
+    private static final int OVER = 4;
 
     private RiverPonds() { }
 
@@ -60,20 +64,26 @@ public final class RiverPonds {
         var found = new ArrayList<BlockPos>();
         for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) {
             for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
-                int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
-                if (top < level.getSeaLevel()) {
-                    continue;
-                }
-                var pos = new BlockPos(x, Overgrowth.ground(level, x, z, top), z);
-                if (level.getBlockState(pos).is(Blocks.ICE)) {
-                    pos = pos.below();
-                }
-                if (pos.getY() >= level.getSeaLevel() && level.getBlockState(pos).is(Blocks.WATER)) {
+                var pos = water(level, x, z);
+                if (pos != null) {
                     found.add(pos);
                 }
             }
         }
         return found;
+    }
+
+    /** The highest block of water above the sea in a column, under ice as well, or null where it is dry. */
+    private static BlockPos water(LevelAccessor level, int x, int z) {
+        int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+        if (top < level.getSeaLevel()) {
+            return null;
+        }
+        var pos = new BlockPos(x, Overgrowth.ground(level, x, z, top), z);
+        if (level.getBlockState(pos).is(Blocks.ICE)) {
+            pos = pos.below();
+        }
+        return pos.getY() >= level.getSeaLevel() && level.getBlockState(pos).is(Blocks.WATER) ? pos : null;
     }
 
     /**
@@ -83,6 +93,7 @@ public final class RiverPonds {
      * @param pond the highest block of the ordinary water that the terrain has in a column, or {@link #DRY}
      */
     public static boolean fill(LevelAccessor level, ChunkPos chunk, List<Column> near, IntBinaryOperator pond) {
+        boolean changed = puddles(level, chunk, near, pond);
         var cuts = new ArrayList<Cut>();
         int fromX = chunk.getMinBlockX() - REACH;
         int fromZ = chunk.getMinBlockZ() - REACH;
@@ -97,7 +108,7 @@ public final class RiverPonds {
             }
         }
         if (cuts.isEmpty()) {
-            return false;
+            return changed;
         }
         var open = new HashSet<Long>();
         for (var pos : ponds(level, chunk)) {
@@ -119,6 +130,70 @@ public final class RiverPonds {
             }
         }
         return true;
+    }
+
+    /**
+     * Fills up level with their shore the puddles beside the river that are no part of the terrain: some biomes, of other mods too, are given
+     * small ponds before a river is dug. One reaches a few blocks into the chunks next door, which may have been finished before.
+     */
+    private static boolean puddles(LevelAccessor level, ChunkPos chunk, List<Column> near, IntBinaryOperator pond) {
+        int size = 16 + 2 * OVER;
+        int fromX = chunk.getMinBlockX() - OVER;
+        int fromZ = chunk.getMinBlockZ() - OVER;
+        // The nearest column of the river to each that it is near enough to.
+        var rivers = new Column[size * size];
+        var least = new int[size * size];
+        boolean any = false;
+        for (var column : near) {
+            if (column.kind() == Kind.BANK && !column.lip()) {
+                continue;
+            }
+            for (int i = Math.max(0, column.x() - PUDDLE - fromX); i <= Math.min(size - 1, column.x() + PUDDLE - fromX); i++) {
+                for (int j = Math.max(0, column.z() - PUDDLE - fromZ); j <= Math.min(size - 1, column.z() + PUDDLE - fromZ); j++) {
+                    int distance = distance(column, fromX + i, fromZ + j);
+                    int at = i * size + j;
+                    if (distance <= PUDDLE * PUDDLE && (rivers[at] == null || distance < least[at])) {
+                        rivers[at] = column;
+                        least[at] = distance;
+                        any = true;
+                    }
+                }
+            }
+        }
+        if (!any) {
+            return false;
+        }
+        var queue = new ArrayDeque<BlockPos>();
+        var seen = new HashSet<Long>();
+        for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) {
+            for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
+                puddle(level, x, z, rivers[(x - fromX) * size + z - fromZ], pond, seen, queue);
+            }
+        }
+        boolean changed = !queue.isEmpty();
+        while (!queue.isEmpty()) {
+            var pos = queue.remove();
+            column(level, pos, pos.getY());
+            // A river dug in the chunk next door may have parted the puddle there.
+            for (int k = 0; k < 25; k++) {
+                int x = pos.getX() + k / 5 - 2;
+                int z = pos.getZ() + k % 5 - 2;
+                if (x >= fromX && z >= fromZ && x < fromX + size && z < fromZ + size) {
+                    puddle(level, x, z, rivers[(x - fromX) * size + z - fromZ], pond, seen, queue);
+                }
+            }
+        }
+        return changed;
+    }
+
+    private static void puddle(LevelAccessor level, int x, int z, Column river, IntBinaryOperator pond, HashSet<Long> seen, ArrayDeque<BlockPos> queue) {
+        if (river != null && seen.add(ChunkPos.asLong(x, z)) && pond.applyAsInt(x, z) == DRY) {
+            var water = water(level, x, z);
+            // One a little lower lies where the bank of the river is to be heaped up.
+            if (water != null && water.getY() >= river.floor() - PUDDLE) {
+                queue.add(water);
+            }
+        }
     }
 
     /** Where a river runs through a pond, and how high the pond stood there. */
@@ -165,6 +240,10 @@ public final class RiverPonds {
             if (!state.isAir() && (y <= water.getY() || state.is(Blocks.ICE) || state.is(Blocks.SNOW) || state.is(Blocks.LILY_PAD))) {
                 HotRivers.set(level, water.atY(y), Blocks.AIR.defaultBlockState());
             }
+        }
+        // The bottom of some puddles is laid with cobblestone, which would show in the bank.
+        for (int y = bed; y > bed - 3 && level.getBlockState(water.atY(y)).is(Blocks.COBBLESTONE); y--) {
+            HotRivers.set(level, water.atY(y), Blocks.DIRT.defaultBlockState());
         }
         var ground = level.getBlockState(water.atY(bed));
         boolean rock = ground.is(BlockTags.BASE_STONE_OVERWORLD);

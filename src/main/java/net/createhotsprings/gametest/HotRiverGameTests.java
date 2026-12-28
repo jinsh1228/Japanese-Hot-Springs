@@ -775,6 +775,55 @@ public class HotRiverGameTests {
         h.succeed();
     }
 
+    /** Small ponds that are given to a chunk just before its river is dug leave nothing in the river, not in a chunk finished before either. */
+    @GameTest(template = "empty")
+    public static void puddlesAreFilledUpWhereTheRiverCutsThem(GameTestHelper h) {
+        var plan = plan(h);
+        var clean = build(plan, chunks());
+        for (var order : List.of(chunks(), chunks().reversed())) {
+            Map<BlockPos, BlockState> writes = new HashMap<>();
+            var level = terrain(null, writes);
+            int inRiver = 0;
+            int over = 0;
+            for (var chunk : order) {
+                // One puddle for each chunk, on the river where it leaves the chunk or enters it, and where no other puddle has been.
+                var middle = plan.columns(chunk).stream().filter(c -> c.kind() == HotRiverPlan.Kind.WATER && !c.falls()
+                    && ground(c.x(), c.z()) > c.surface() && c.x() <= 340
+                    && !writes.containsKey(new BlockPos(c.x(), ground(c.x(), c.z()), c.z()))).findFirst().orElse(null);
+                for (int i = 0; middle != null && i < 25; i++) {
+                    int x = middle.x() + i / 5 - 2;
+                    int z = middle.z() + i % 5 - 2;
+                    var pos = new BlockPos(x, ground(x, z), z);
+                    if (i % 20 == 0 || i % 20 == 4 || writes.containsKey(pos)) {
+                        continue;
+                    }
+                    writes.put(pos, Blocks.WATER.defaultBlockState());
+                    writes.put(pos.below(), Blocks.COBBLESTONE.defaultBlockState());
+                    inRiver += plan.columns(chunk).stream().anyMatch(c -> c.kind() == HotRiverPlan.Kind.WATER && c.x() == x && c.z() == z) ? 1 : 0;
+                    over += new ChunkPos(pos).equals(chunk) ? 0 : 1;
+                }
+                var near = new ArrayList<HotRiverPlan.Column>();
+                for (int dx = -1; dx <= 1; dx++) {
+                    for (int dz = -1; dz <= 1; dz++) {
+                        near.addAll(plan.columns(new ChunkPos(chunk.x + dx, chunk.z + dz)));
+                    }
+                }
+                net.createhotsprings.river.RiverPonds.fill(level, chunk, near, (x, z) -> net.createhotsprings.river.RiverPonds.DRY);
+                HotRivers.place(level, chunk, plan, pos -> false);
+            }
+            h.assertTrue(inRiver > 40 && over > 10, "Puddles lie in the river (" + inRiver + ") and over the edges of chunks (" + over + ")");
+            for (var written : writes.entrySet()) {
+                h.assertTrue(!written.getValue().is(Blocks.WATER), "Water of a puddle is left at " + written.getKey() + " beside " + plan.columns(new ChunkPos(written.getKey())).stream()
+                    .filter(c -> Math.hypot(c.x() - written.getKey().getX(), c.z() - written.getKey().getZ()) < 1.5).toList());
+            }
+            for (var dug : clean.entrySet()) {
+                h.assertTrue(!dug.getValue().is(HSBlocks.HOT_STREAM.get()) || dug.getValue().equals(writes.get(dug.getKey())),
+                    "The river is cut by a puddle at " + dug.getKey());
+            }
+        }
+        h.succeed();
+    }
+
     private static PoolElementStructurePiece piece(GameTestHelper h, String name, BlockPos at, StructureTemplatePool.Projection projection) {
         var templates = h.getLevel().getStructureManager();
         var element = StructurePoolElement.legacy("village/plains/" + name).apply(projection);
