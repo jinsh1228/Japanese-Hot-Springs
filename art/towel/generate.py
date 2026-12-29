@@ -100,6 +100,73 @@ def block(name, boxes):
         f'facing={facing}': {'model': f'{NS}:block/{name}', **({'y': y} if y else {})} for facing, y in TURN.items()}})
 
 
+def worn(name, colors):
+    """The towel around a body (64x64, laid out for TowelWrap). Its end lies on top at the wearer's right, with the bands beside it, and the mark
+    is on the back."""
+    sheet = Tile(None, 64, 64)
+    # Soft folds down the cloth, at uneven distances around the 24 columns of a body: wearer's right side, front, left side, back.
+    folds = (1, 11, 13, 17, 21)
+
+    def wrap(u, v, w, h, d, start, flap=(), low=0):
+        """The four sides of a box and its ends. start: the column of the body its sides begin at; flap: where on the box the towel's end is;
+        low: the row of the towel the box begins at."""
+        for x in range(2 * (w + d)):
+            column = (start(x)) % 24
+            for y in range(h):
+                sheet[u + x, v + d + y] = colors['cloth']
+                if column in folds and (low + y) % 11 > 1:
+                    sheet.tint(u + x, v + d + y, .94)
+        for x in flap:
+            sheet.rect(u + x, v + d, u + x, v + d + h - 1, colors['seam'])
+            for band, shade in ((2, 0), (3, 0), (5, 1)):
+                sheet.rect(u + x + band, v + d, u + x + band, v + d + h - 1, colors['bands'][shade])
+        sheet.rect(u + d, v, u + d + w - 1, v + d - 1, colors['cloth'])
+        sheet.rect(u + d + w, v, u + d + 2 * w - 1, v + d - 1, colors['hollow'])
+
+    def hem(u, v, w, h, d):
+        sheet.rect(u, v + d + h - 1, u + 2 * (w + d) - 1, v + d + h - 1, colors['hollow'])
+
+    def cap(u, v, w, d):
+        # The skirt stands out a hair under the body: its upper end is in the shade, or it would be a bright line across the hip.
+        for x in range(u + d, u + d + w):
+            for y in range(v, v + d):
+                sheet[x, y] = colors['seam']
+                sheet.tint(x, y, .75)
+
+    def half(front):
+        # Sides of two pixels: the front half has the front parts of the body's sides, the back half the back parts.
+        starts = [2, 3, *range(4, 12), 12, 13] if front else [14, 15, *[0] * 8, 0, 1, *range(16, 24)]
+        return lambda x: starts[x] if x < len(starts) else 0
+
+    whole = lambda x: x  # noqa: E731
+    # Around the chest, with its rolled edge.
+    wrap(0, 0, 8, 10, 4, whole, flap=(2,))
+    wrap(24, 0, 8, 1, 4, whole)
+    wrap(24, 5, 8, 4, 2, half(True), flap=(0,), low=10)
+    wrap(44, 5, 8, 4, 2, half(False), low=10)
+    wrap(24, 11, 4, 4, 4, whole)
+    # Around the waist.
+    wrap(0, 24, 8, 3, 4, whole, flap=(2,))
+    wrap(24, 24, 8, 1, 4, whole)
+    wrap(0, 32, 8, 8, 2, half(True), flap=(0,), low=3)
+    wrap(20, 32, 8, 8, 2, half(False), low=3)
+    wrap(40, 32, 4, 8, 4, whole)
+    for box_ in ((24, 5, 8, 4, 2), (44, 5, 8, 4, 2), (24, 11, 4, 4, 4), (0, 32, 8, 8, 2), (20, 32, 8, 8, 2), (40, 32, 4, 8, 4)):
+        hem(*box_)
+        cap(*box_[:3], box_[4])
+    # The rolled edge throws a line of shadow on the cloth under it; the end is tucked in there.
+    for u, v in ((0, 5), (0, 29)):
+        sheet.rect(u, v, u + 23, v, colors['hollow'])
+    for u, v in ((24, 4), (24, 28)):
+        sheet.rect(u + 5, v, u + 6, v, colors['seam'])
+    sheet.draw(16, 6, MARK, {'r': colors['mark']})
+    sheet.draw(32, 34, MARK, {'r': colors['mark']})
+    for path in (HERE / (name + '_worn.png'), ASSETS / 'textures/entity/clothing' / (name + '.png')):
+        sheet.im.save(path)
+
+
+worn('towel', DRY)
+worn('wet_towel', WET)
 textures('towel', DRY)
 textures('wet_towel', WET)
 

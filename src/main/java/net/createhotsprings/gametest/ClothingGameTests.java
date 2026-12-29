@@ -92,6 +92,52 @@ public class ClothingGameTests {
     }
 
     @GameTest(template = "empty", batch = "chill")
+    public static void aTowelIsWrappedAroundTheChestAndTheWaist(GameTestHelper h) {
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        for (var towel : List.of(new ItemStack(HSItems.TOWEL.get()), Chill.wetTowel())) {
+            // The armour slots of the inventory: helmet, chestplate, leggings, boots.
+            for (int slot = 5; slot <= 8; slot++) {
+                h.assertTrue(player.inventoryMenu.getSlot(slot).mayPlace(towel) == (slot < 8), towel + " in slot " + slot);
+            }
+        }
+        player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(HSItems.TOWEL.get()));
+        player.setItemSlot(EquipmentSlot.LEGS, Chill.wetTowel(400));
+        h.assertTrue(player.getArmorValue() == 0, "A towel is no armour");
+        Chill.dipTowel(player);
+        h.assertTrue(player.getItemBySlot(EquipmentSlot.CHEST).is(HSItems.WET_TOWEL.get()), "The bath wets the towel around the chest");
+        h.assertTrue(Chill.damp(player.getItemBySlot(EquipmentSlot.LEGS)) == 0, "and the drying one around the waist again");
+        h.assertTrue(player.getInventory().countItem(HSItems.WET_TOWEL.get()) == 2, "No towel is made or lost");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "chill")
+    @SuppressWarnings("removal")
+    public static void soakingInAWrappedTowelLooksLikeTelevision(GameTestHelper h) {
+        // As below, only without Create and Cold Sweat.
+        if (CreateHotSprings.hasCreate() || net.createhotsprings.compat.ColdSweat.isLoaded()) {
+            h.succeed();
+            return;
+        }
+        var advancements = h.getLevel().getServer().getAdvancements();
+        var shoot = advancements.get(CreateHotSprings.id("tv_shoot"));
+        var manners = advancements.get(CreateHotSprings.id("bad_manners"));
+        h.assertTrue(shoot.value().display().orElseThrow().isHidden(), "The advancement is hidden");
+        for (var slot : List.of(EquipmentSlot.CHEST, EquipmentSlot.LEGS)) {
+            var player = h.makeMockServerPlayerInLevel();
+            player.getAdvancements().revoke(shoot, "c");
+            player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(HSItems.TOWEL.get()));
+            Chill.dipTowel(player);
+            h.assertTrue(!player.getAdvancements().getOrStartProgress(shoot).isDone(), "Not for a towel on the head");
+            player.setItemSlot(slot, new ItemStack(HSItems.TOWEL.get()));
+            Chill.dipTowel(player);
+            h.assertTrue(player.getAdvancements().getOrStartProgress(shoot).isDone(), "Either towel is enough: " + slot);
+            h.assertTrue(!player.getAdvancements().getOrStartProgress(manners).isDone(), "and it is not bad manners");
+            h.getLevel().getServer().getPlayerList().remove(player);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "chill")
     @SuppressWarnings("removal")
     public static void aTowelOnTheHeadStaysDryInTheBath(GameTestHelper h) {
         // The packets of Create and Cold Sweat cannot be sent to a mock player, so -Pstandalone covers this.

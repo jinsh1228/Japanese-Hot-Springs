@@ -1,6 +1,6 @@
 # 浴衣と下駄
 
-湯上がりに着る服です。胴に**浴衣**、足に**下駄**を身に着けます。防御力・効果・耐久値はなく、エンチャントもできません。Createなしで使えます。頭には[タオル](bathing.md#頭に乗せる)を乗せられます。
+湯上がりに着る服です。胴に**浴衣**、足に**下駄**を身に着けます。防御力・効果・耐久値はなく、エンチャントもできません。Createなしで使えます。[タオル](bathing.md#タオル)は、[頭に乗せる](bathing.md#頭に乗せる)ことも、[胸や腰に巻く](bathing.md#身体に巻く)こともできます。
 
 ![左から縞・藍・桜・松葉の浴衣と、足元の下駄](images/yukata.png)
 
@@ -64,3 +64,5 @@ Create導入時は、4柄の浴衣と下駄から「浴衣と下駄」を開け�
 | `yukataAndGetaAreCrafted` | 4柄の浴衣と下駄のレシピ |
 | `aDryBodyLaysTheTowelOnTheHead` | 濡れた身体では拭くほうが先、乾いていれば1枚だけ頭に乗る、すでに乗っていれば減らない |
 | `aTowelOnTheHeadStaysDryInTheBath`（`-Pstandalone` のみ） | 頭のタオルは湯で濡れず、隠し進捗「これぞ湯の正装」が付く |
+| `aTowelIsWrappedAroundTheChestAndTheWaist` | 頭・胴・脚の装備欄に入り、足の欄には入らない。防御力0、湯に浸かると巻いたタオルが濡れ、枚数は変わらない |
+| `soakingInAWrappedTowelLooksLikeTelevision`（`-Pstandalone` のみ） | 胸だけ・腰だけのどちらでも隠し進捗「テレビ撮影？」が付き、「マナー違反」は付かない |

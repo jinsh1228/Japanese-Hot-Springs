@@ -101,6 +101,11 @@ final class YukataModel extends HumanoidModel<LivingEntity> {
     private void drape() {
         rightLeg.visible = true;
         leftLeg.visible = true;
+        hang(front, back, rightLeg, leftLeg);
+    }
+
+    /** Lets the front half of a skirt follow the leg that is ahead and the back half the one behind. */
+    static void hang(ModelPart front, ModelPart back, ModelPart rightLeg, ModelPart leftLeg) {
         for (var half : List.of(front, back)) {
             half.setPos((rightLeg.x + leftLeg.x) / 2, (rightLeg.y + leftLeg.y) / 2, (rightLeg.z + leftLeg.z) / 2);
             half.yRot = (rightLeg.yRot + leftLeg.yRot) / 2;

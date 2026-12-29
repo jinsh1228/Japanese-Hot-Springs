@@ -12,6 +12,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Equipable;
 import net.minecraft.world.item.ItemNameBlockItem;
@@ -22,7 +23,7 @@ import net.minecraft.world.level.block.Block;
 
 /** The towel: wipes a wet body dry, and is wet itself afterwards until it has dried in the sun or by a fire. Either can be set down on a block. In a sauna a dry
  * one fans the steam.
- * Either is worn on top of the head, out of the water. */
+ * Either is worn on top of the head, out of the water, or wrapped around the chest or the waist in the slots of the chestplate and the leggings. */
 public class TowelItem extends ItemNameBlockItem implements Equipable {
     private final boolean wet;
 
@@ -34,6 +35,12 @@ public class TowelItem extends ItemNameBlockItem implements Equipable {
     @Override
     public EquipmentSlot getEquipmentSlot() {
         return EquipmentSlot.HEAD;
+    }
+
+    /** The head is where it goes by itself; the chest and the legs take it too. */
+    @Override
+    public boolean canEquip(ItemStack stack, EquipmentSlot slot, LivingEntity wearer) {
+        return slot == EquipmentSlot.HEAD || slot == EquipmentSlot.CHEST || slot == EquipmentSlot.LEGS;
     }
 
     @Override

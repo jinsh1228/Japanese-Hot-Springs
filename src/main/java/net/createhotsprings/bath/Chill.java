@@ -1,5 +1,7 @@
 package net.createhotsprings.bath;
 
+import java.util.List;
+
 import net.createhotsprings.item.TowelItem;
 import net.createhotsprings.registry.HSAdvancements;
 import net.createhotsprings.registry.HSItems;
@@ -36,6 +38,8 @@ public final class Chill {
     public static final int DRY_TICKS = 1200;
     public static final int FIRE_RADIUS = 3;
     private static final String DAMP = "damp";
+    /** Where a towel is wrapped around the body. */
+    private static final List<EquipmentSlot> WRAPPED = List.of(EquipmentSlot.CHEST, EquipmentSlot.LEGS);
 
     private Chill() { }
 
@@ -88,19 +92,29 @@ public final class Chill {
 
     /**
      * A towel taken into a bath in the hand gets wet through, which is bad manners. A whole held stack is in the water: one wet towel stays in
-     * the hand and the others go to the inventory. One worn on the head stays out of the water, as it should.
+     * the hand and the others go to the inventory. One worn on the head stays out of the water, as it should. One wrapped around the chest or the
+     * waist gets wet where it is, as on television, where that is allowed.
      */
     public static void dipTowel(Player player) {
         if (player.getItemBySlot(EquipmentSlot.HEAD).getItem() instanceof TowelItem) {
             HSAdvancements.grant(player, "towel_on_head");
         }
+        for (var slot : WRAPPED) {
+            var worn = player.getItemBySlot(slot);
+            if (worn.getItem() instanceof TowelItem) {
+                HSAdvancements.grant(player, "tv_shoot");
+                if (worn.is(HSItems.TOWEL.get())) {
+                    player.setItemSlot(slot, wetTowel());
+                } else {
+                    soak(worn);
+                }
+            }
+        }
         boolean dipped = false;
         for (var hand : InteractionHand.values()) {
             var held = player.getItemInHand(hand);
             if (held.is(HSItems.WET_TOWEL.get())) {
-                if (damp(held) > 0) {
-                    CustomData.update(DataComponents.CUSTOM_DATA, held, tag -> tag.remove(DAMP));
-                }
+                soak(held);
             } else if (held.is(HSItems.TOWEL.get())) {
                 int count = held.getCount();
                 player.setItemInHand(hand, wetTowel());
@@ -118,6 +132,13 @@ public final class Chill {
         }
         if (dipped) {
             HSAdvancements.grant(player, "bad_manners");
+        }
+    }
+
+    /** A drying towel is wet through again. */
+    private static void soak(ItemStack towel) {
+        if (damp(towel) > 0) {
+            CustomData.update(DataComponents.CUSTOM_DATA, towel, tag -> tag.remove(DAMP));
         }
     }
 

@@ -10,8 +10,8 @@
       "advancements": true,
       "openWait": 60,
       "scroll": [
-        100,
-        -6
+        0,
+        0
       ],
       "wait": 40,
       "output": "docs/images/advancements.png",

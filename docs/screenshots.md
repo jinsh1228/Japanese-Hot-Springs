@@ -25,6 +25,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
     {
       "name": "wellhead-goggles",
       "commands": ["この場面の前に実行するコマンド"],
+      "wear": {"chest": "プレイヤーのその装備欄に入れるアイテムのID。item コマンドでは入らない欄にも入る"},
       "camera": [2.5, -60.4, 4.6, 180, 16],
       "slot": 2,
       "hud": true,
@@ -115,6 +116,7 @@ Createなしの撮影には `./gradlew runClient -Pstandalone -PdocShots=docs/sh
 | `docs/shots/ventilation.json` ・ `docs/shots/ventilation-ponder.json` | 密閉した浴室、換気扇の設置後、換気扇のPonder（Createあり） |
 | `docs/shots/condensation.json` ・ `docs/shots/condensation-ponder.json` | 雪原の浴室で、曇った窓（内と外）、流れる水滴（GIF）、`draw` で右クリックを押したまま視点を動かして描いた絵、天井の水滴、温度計の湿度、換気で晴れる途中と晴れた窓、結露のPonder（Createあり） |
 | `docs/shots/clothing.json` | 防具立ての4柄の浴衣と下駄、歩く姿、三人称の浴衣姿と頭のタオル、浴衣・下駄・タオルのPonder |
+| `docs/shots/towel-wrap.json` | 防具立てと三人称で、胸と腰に巻いたタオル（乾いたもの・濡れたもの）、歩く姿、タオルのPonder |
 | `docs/shots/wet.json` | 濡れた身体の正面・背中・一人称の手、乾いた身体。`fov` で画角を狭めて撮る |
 | `docs/shots/timber.json` | 杉と檜で組んだ浴槽、木口と踏み段、苗木の比較、板材と原木を並べた見本、苗木から開くPonder（Createあり） |
 | `docs/shots/hinoki.json` | 檜風呂の全景、湯口の判定、幸運、Ponder（Createあり） |

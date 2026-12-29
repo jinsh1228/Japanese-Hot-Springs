@@ -210,6 +210,15 @@ public final class DocShots {
         });
     }
 
+    /** "wear": {"chest": "japanese_hot_springs:towel", "legs": "minecraft:air"} puts items into the player's slots; the item command takes only the slot an item goes to by itself. */
+    private static void wear(Minecraft mc, JsonObject slots) {
+        var server = mc.getSingleplayerServer();
+        var id = mc.player.getUUID();
+        server.execute(() -> slots.entrySet().forEach(entry -> server.getPlayerList().getPlayer(id).setItemSlot(
+            net.minecraft.world.entity.EquipmentSlot.byName(entry.getKey()), new net.minecraft.world.item.ItemStack(
+                net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(entry.getValue().getAsString()))))));
+    }
+
     /**
      * "springs": [{"block": [x, z], "archetype": "chloride", "celsius": 68, "yield": 5, "artesian": false, "seed": 1}] puts a spring of that
      * kind under the chunk holding the block, in place of the seed's, so a flat world has one where the shot needs it.
@@ -1171,6 +1180,9 @@ public final class DocShots {
                     mc.player.connection.sendCommand(current.get("clientCommand").getAsString());
                 }
                 run(mc, current.getAsJsonArray("commands"));
+                if (current.has("wear")) {
+                    wear(mc, current.getAsJsonObject("wear"));
+                }
                 if (current.has("digKawayu")) {
                     digKawayu(mc, current.getAsJsonArray("digKawayu"));
                 }

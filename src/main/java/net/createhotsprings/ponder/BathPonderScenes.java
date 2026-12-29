@@ -326,6 +326,14 @@ public final class BathPonderScenes {
             .pointAt(util.vector().topOf(CENTRE.above())).placeNearTarget().attachKeyFrame();
         scene.idle(140);
         scene.world().modifyEntity(bather, entity -> entity.discard());
+        var chest = scene.world().createEntity(level -> stand(level, 2.7, 2, 3.5, EquipmentSlot.CHEST, new ItemStack(HSItems.TOWEL.get())));
+        var waist = scene.world().createEntity(level -> stand(level, 4.3, 2, 3.5, EquipmentSlot.LEGS, new ItemStack(HSItems.TOWEL.get())));
+        scene.overlay().showText(130)
+            .text("Put a towel in the chestplate slot to wrap it around your chest, or in the leggings slot to wrap it around your waist. It gets wet in the bath.")
+            .pointAt(util.vector().topOf(CENTRE.above())).placeNearTarget().attachKeyFrame();
+        scene.idle(140);
+        scene.world().modifyEntity(chest, entity -> entity.discard());
+        scene.world().modifyEntity(waist, entity -> entity.discard());
         scene.overlay().showText(130)
             .text("A cold slows you and tires you. Bathing with it only makes it worse: it lasts longer, you are weakened and the bath gives no benefit.")
             .independent(20).attachKeyFrame();
