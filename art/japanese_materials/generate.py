@@ -104,17 +104,22 @@ def slab(name, base, japanese, english, tool, textures, bath=False):
         tag(kind + '/slabs', [name])
 
 
+def part(en):
+    """The name of a material before Stairs or Slab: Rounded River Stone Stairs, Yakisugi Slab."""
+    return en.removesuffix(' Boards').replace('River Stones', 'River Stone')
+
+
 def family(base, ja, en, tool, stem=None, side=None, top=None, stairs=True):
     """The stairs and the slab of a block."""
     stem = stem or base
     textures = {'side': ref(side or base), 'top': ref(top or side or base), 'bottom': ref(top or side or base)}
     name = stem + '_stairs'
-    add(name, ja + 'の階段', en + ' Stairs', tool)
+    add(name, ja + 'の階段', part(en) + ' Stairs', tool)
     for suffix, parent in (('', 'stairs'), ('_inner', 'inner_stairs'), ('_outer', 'outer_stairs')):
         write(ASSETS / 'models/block' / (name + suffix + '.json'), {'parent': 'minecraft:block/' + parent, 'textures': textures})
     stair_states(name, True)
     finish_stairs(name, base)
-    slab(stem + '_slab', base, ja + 'のハーフブロック', en + ' Slab', tool, textures)
+    slab(stem + '_slab', base, ja + 'のハーフブロック', part(en) + ' Slab', tool, textures)
     if tool == 'pickaxe':
         stonecut(name, base, 1)
         stonecut(stem + '_slab', base, 2)

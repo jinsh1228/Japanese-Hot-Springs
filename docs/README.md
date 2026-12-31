@@ -1,6 +1,6 @@
 # 文書案内
 
-[変更履歴](../CHANGELOG.md) · [設計とロードマップ](../DESIGN.md) · [開発規約](../AGENTS.md)
+[変更履歴](../CHANGELOG.md) · [設計とロードマップ](../DESIGN.md) · [開発規約](../AGENTS.md) · [Player's guide (English)](en/guide.md)
 
 実装済みの機能の操作・数値は、以下の機能別文書にあります。未実装の計画は[DESIGN.md](../DESIGN.md)を参照してください。
 

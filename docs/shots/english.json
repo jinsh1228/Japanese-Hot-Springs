@@ -1,0 +1,238 @@
+{
+  "language": "en_us",
+  "guiScale": 2,
+  "springs": [
+    {
+      "block": [
+        12,
+        2
+      ],
+      "archetype": "chloride",
+      "celsius": 68,
+      "yield": 5,
+      "seed": 3
+    }
+  ],
+  "baths": [
+    {
+      "spout": [
+        9,
+        -61,
+        2
+      ],
+      "celsius": 41,
+      "amount": 15000,
+      "analyzed": true
+    }
+  ],
+  "boards": [
+    {
+      "pos": [
+        49,
+        -59,
+        0
+      ],
+      "spring": [
+        12,
+        -61,
+        2
+      ],
+      "reportCelsius": 92
+    },
+    {
+      "pos": [
+        52,
+        -59,
+        0
+      ],
+      "spring": [
+        12,
+        -61,
+        2
+      ],
+      "reportCelsius": 92,
+      "background": "minecraft:dark_oak_planks",
+      "large": true,
+      "ink": "white"
+    },
+    {
+      "pos": [
+        72,
+        -60,
+        0
+      ],
+      "spring": [
+        12,
+        -61,
+        2
+      ],
+      "reportCelsius": 92,
+      "portrait": true,
+      "large": true
+    }
+  ],
+  "setup": [
+    "fill 8 -61 -1 16 -61 5 minecraft:grass_block",
+    "fill 9 -61 0 15 -61 4 minecraft:polished_granite",
+    "fill 10 -62 1 14 -62 3 minecraft:smooth_stone",
+    "fill 10 -61 1 14 -61 3 minecraft:air",
+    "setblock 12 -62 2 japanese_hot_springs:bath_drain",
+    "setblock 9 -61 2 japanese_hot_springs:bath_spout[facing=east]",
+    "setblock 8 -61 2 create:fluid_pipe[east=true,west=true,north=false,south=false,up=false,down=false]",
+    "setblock 7 -61 2 create:fluid_pipe[east=true,west=true,north=false,south=false,up=false,down=false]",
+    "item replace entity @p armor.head with create:goggles",
+    "fill 46 -61 -1 78 -55 -1 japanese_hot_springs:hinoki_planks",
+    "setblock 49 -59 0 japanese_hot_springs:notice_board[facing=south,part=left]",
+    "setblock 50 -59 0 japanese_hot_springs:notice_board[facing=south,part=right]",
+    "fill 96 -63 -4 116 -62 12 minecraft:dirt",
+    "fill 96 -61 -4 116 -61 12 minecraft:grass_block",
+    "fill 102 -61 0 107 -57 4 minecraft:spruce_planks",
+    "fill 103 -60 1 106 -58 3 minecraft:air",
+    "setblock 107 -60 2 minecraft:spruce_door[facing=west,half=lower]",
+    "setblock 107 -59 2 minecraft:spruce_door[facing=west,half=upper]",
+    "fill 103 -60 1 103 -60 3 minecraft:spruce_planks",
+    "fill 103 -59 1 103 -59 3 japanese_hot_springs:sauna_bench[facing=east]",
+    "fill 104 -60 1 104 -60 3 japanese_hot_springs:sauna_bench[facing=east]",
+    "setblock 105 -58 1 japanese_hot_springs:sauna_thermometer[facing=south,level=7]",
+    "setblock 106 -60 1 japanese_hot_springs:sauna_stove[facing=south,lit=true,heat=2]{fuel:12000,stones:330.0d,celsius:88.0d,humidity:0.1d}",
+    "setblock 110 -60 2 japanese_hot_springs:rest_chair[facing=east]",
+    "setblock 110 -60 0 japanese_hot_springs:rest_chair[facing=east]",
+    "time set noon"
+  ],
+  "setupWait": 100,
+  "shots": [
+    {
+      "name": "en-bath-goggles",
+      "camera": [
+        11.5,
+        -59.6,
+        4.6,
+        135,
+        40
+      ],
+      "hud": true,
+      "slot": 3,
+      "wait": 40,
+      "output": "docs/images/en/bath-goggles.png",
+      "crop": [
+        430,
+        170,
+        770,
+        420
+      ],
+      "width": 770
+    },
+    {
+      "name": "en-spring-report-wall",
+      "output": "docs/images/en/spring-report-wall.png",
+      "wait": 30,
+      "camera": [
+        50,
+        -60.12,
+        0.91,
+        180,
+        0
+      ],
+      "width": 1120,
+      "crop": [
+        55,
+        64,
+        1170,
+        592
+      ]
+    },
+    {
+      "name": "en-portrait-large",
+      "camera": [
+        73.5,
+        -59.62,
+        2.86,
+        180,
+        0
+      ],
+      "crop": [
+        365,
+        10,
+        550,
+        700
+      ],
+      "wait": 35,
+      "width": 550,
+      "output": "docs/images/en/portrait-large.png"
+    },
+    {
+      "name": "en-bath-soak",
+      "camera": [
+        10.5,
+        -61.0,
+        2.5,
+        -90,
+        20
+      ],
+      "hud": true,
+      "slot": 3,
+      "wait": 300,
+      "output": "docs/images/en/bath-soak.png",
+      "crop": [
+        0,
+        0,
+        1280,
+        720
+      ],
+      "width": 640
+    },
+    {
+      "name": "en-sauna-gauge",
+      "commands": [
+        "gamemode survival @p",
+        "item replace entity @p hotbar.0 with japanese_hot_springs:sauna_ladle[japanese_hot_springs:ladles=4]",
+        "item replace entity @p hotbar.1 with japanese_hot_springs:towel",
+        "data merge block 106 -60 1 {humidity:0.6d,celsius:90.0d,stones:330.0d}"
+      ],
+      "slot": 1,
+      "camera": [
+        105.5,
+        -60,
+        2.5,
+        -92,
+        14
+      ],
+      "probe": [],
+      "use": [
+        103,
+        -59,
+        2,
+        "east"
+      ],
+      "fov": 80,
+      "wait": 560,
+      "hud": true,
+      "output": "docs/images/en/sauna-gauge.png",
+      "width": 960
+    },
+    {
+      "name": "en-ponder-herbs",
+      "ponder": {
+        "id": "japanese_hot_springs:herb_bag",
+        "time": 330
+      },
+      "openWait": 25,
+      "wait": 20,
+      "output": "docs/images/en/ponder-herbs.png",
+      "width": 850
+    },
+    {
+      "name": "en-ponder-bathing",
+      "ponder": {
+        "id": "japanese_hot_springs:bath_spout"
+      },
+      "wait": 170,
+      "output": "docs/images/en/ponder-bathing.png",
+      "width": 800,
+      "openWait": 40,
+      "keys": [
+        68
+      ]
+    }
+  ]
+}

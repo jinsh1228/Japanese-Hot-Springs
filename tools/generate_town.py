@@ -14,6 +14,7 @@ from pathlib import Path
 import numpy as np
 
 from make_ponder_structures import TAG_COMPOUND, Structure
+from sign_texts import SIGNS
 from make_test_structure import TAG_INT, TAG_LIST, TAG_STRING, compound, int_list, named, string
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -53,7 +54,6 @@ CUSHIONS = ("crimson", "indigo", "mustard", "moss")
 HALL, STOREY = 6, 4
 SIDE_NAMES = {"men": "男湯", "women": "女湯"}
 # What a sign of the plain game may name: the tubs, the warm stones and the sauna. Nothing else in the towns has one. The hot spring mark is no such sign.
-SIGNS = ("一の湯", "二の湯", "三の湯", "大湯", "大浴場", "檜の湯", "大岩風呂", "泡の湯", "薬草湯", "水風呂", "座り湯", "電気風呂", "足湯", "岩盤浴")
 
 PLACED = {}
 LOOKS = {}
@@ -70,10 +70,13 @@ def full(name):
 
 
 def text_tag(text, color="black", glowing=False):
-    """A sign's writing: one character on each line, centred on the four lines."""
-    lines = ([""] if len(text) < 4 else []) + list(text)
-    lines = (lines + [""] * 4)[:4]
-    messages = bytes([TAG_STRING]) + struct.pack(">i", 4) + b"".join(string('"' + line + '"') for line in lines)
+    """A sign's writing, as the translation keys of its four lines (sign_texts.py)."""
+    key, words = SIGNS[text]
+    japanese = 4 if len(text) == 4 else len(text) + 1
+    first = 1 if len(text) == 4 else 2
+    used = range(first, max(japanese, len(words.split()) + 1) + 1)
+    lines = ['{"translate":"sign.japanese_hot_springs.%s.%d"}' % (key, line) if line in used else '""' for line in range(1, 5)]
+    messages = bytes([TAG_STRING]) + struct.pack(">i", 4) + b"".join(string(line) for line in lines)
     face = compound([named(TAG_LIST, "messages", messages), named(TAG_STRING, "color", string(color)),
                      named(TAG_BYTE, "has_glowing_text", bytes([int(glowing)]))])
     return compound([named(TAG_COMPOUND, "front_text", face), named(TAG_COMPOUND, "back_text", face), named(TAG_BYTE, "is_waxed", b"\1")])

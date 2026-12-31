@@ -255,6 +255,17 @@ python3 tools/doc_shots.py docs/shots/yuzu-spill.json
 python3 tools/doc_shots.py docs/shots/yuzu-ponder.json
 ```
 
+## 英語版の文書の画像
+
+[英語の案内](en/guide.md)の画像は、言語を英語（`"language": "en_us"`）にして撮ります。画面の文字を変えたら、日本語の画像と一緒に撮り直します。
+
+```bash
+./gradlew runClient -PdocShots=docs/shots/english.json
+python3 tools/doc_shots.py docs/shots/english.json
+./gradlew runClient -PdocShots=docs/shots/english-screens.json
+python3 tools/doc_shots.py docs/shots/english-screens.json
+```
+
 ## 汗だくと湯桶
 
 `./gradlew runClient -PdocShots=docs/shots/kakeyu.json` の後に `python3 tools/doc_shots.py docs/shots/kakeyu.json` を実行します。シャワーと蛇口の洗い場、湯桶と置いたひしゃく、手に持った湯桶と「汗だく」の表示、Ponder「かけ湯と湯桶」を撮影します。
