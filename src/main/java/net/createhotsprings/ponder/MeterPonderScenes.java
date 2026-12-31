@@ -66,10 +66,10 @@ public final class MeterPonderScenes {
         var face = util.vector().blockSurface(left, Direction.NORTH).add(-.5, 0, 0);
         // The controls sit over the board, not on it, so the table stays in view.
         var above = face.add(0, .8, 0);
-        scene.overlay().showText(130)
+        scene.overlay().showText(150)
             .text("Hang a report board on a wall from the bottom left. The board sets the size: the Report Board 2×1, the Large Report Board 4×2, the Portrait Analysis Board 2×3 and the Large Portrait Analysis Board 3×4.")
             .pointAt(face).placeNearTarget().attachKeyFrame();
-        scene.idle(140);
+        scene.idle(160);
         scene.overlay().showControls(above, Pointing.DOWN, 60).rightClick().withItem(new ItemStack(HSItems.ANALYSIS_SHEET.get()));
         scene.idle(10);
         scene.world().modifyBlockEntity(left, NoticeBoardBlockEntity.class, board -> board.setReport(new SpringWaterReading(345.15, SPRING)));

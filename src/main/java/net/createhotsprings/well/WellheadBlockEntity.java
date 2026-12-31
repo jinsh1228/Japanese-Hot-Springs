@@ -307,10 +307,8 @@ public class WellheadBlockEntity extends BlockEntity implements Inspectable {
         }
         Component type = analyzed ? SpringClassification.of(spring).name() : Component.translatable(KEY + "not_analyzed");
         tooltip.add(line(Component.translatable(KEY + "type", type)));
-        tooltip.add(line(Component.translatable(KEY + "temperature", celsius(view.outletKelvin()), celsius(spring.sourceKelvin()))));
-        tooltip.add(line(Component.translatable(KEY + "rate", format(view.rate()), view.yield(), "∞")));
-        var level = Component.translatable(KEY + "water_level", Math.round((1 - view.drawdown()) * 100));
-        tooltip.add(line(view.drawdown() > 0 ? level.withStyle(ChatFormatting.GOLD) : level));
+        tooltip.add(line(Component.translatable(KEY + "temperature", celsius(view.outletKelvin()))));
+        tooltip.add(line(Component.translatable(KEY + "rate", format(view.rate()))));
         return true;
     }
 

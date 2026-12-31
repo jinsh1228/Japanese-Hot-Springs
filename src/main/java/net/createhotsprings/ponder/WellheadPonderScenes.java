@@ -38,10 +38,10 @@ public final class WellheadPonderScenes {
             scene.world().showSection(util.select().position(2, y, 2), Direction.DOWN);
             scene.idle(6);
         }
-        scene.overlay().showText(110)
-            .text("Stack Create pipes straight up from the block above bedrock. Copper, glass and encased pipes count; branches, pumps and valves do not.")
+        scene.overlay().showText(130)
+            .text("Stack vertical Lightning Rods or Create pipes (copper, glass or encased) straight up from the block above bedrock. Branches, pumps and valves do not count.")
             .pointAt(util.vector().centerOf(2, 2, 2)).placeNearTarget().attachKeyFrame();
-        scene.idle(120);
+        scene.idle(140);
 
         scene.world().showSection(util.select().position(WELLHEAD), Direction.DOWN);
         scene.idle(10);
@@ -74,10 +74,10 @@ public final class WellheadPonderScenes {
             scene.world().modifyBlockEntity(handle, net.createhotsprings.well.WellHandleBlockEntity.class,
                 lever -> lever.stroke(lever.getLevel().getGameTime()));
         }
-        scene.overlay().showText(100)
-            .text("Without Create, stand a Well Handle on top of the Wellhead and work it with a bare hand: each stroke pushes 100 mB into a flume (its front facing away) or a tank beside the Wellhead.")
+        scene.overlay().showText(140)
+            .text("Without Create, place a Well Handle on top of the Wellhead and right-click with an empty hand: each stroke pushes 100 mB into an adjacent flume (facing away) or tank.")
             .pointAt(util.vector().centerOf(handle)).placeNearTarget().attachKeyFrame();
-        scene.idle(110);
+        scene.idle(150);
         scene.world().hideSection(util.select().position(handle), Direction.UP);
         scene.idle(10);
 
@@ -86,10 +86,10 @@ public final class WellheadPonderScenes {
         scene.idle(60);
         scene.overlay().showControls(util.vector().blockSurface(WELLHEAD, Direction.UP), Pointing.DOWN, 50).rightClick()
             .withItem(new ItemStack(HSItems.ANALYSIS_SHEET.get()));
-        scene.overlay().showText(120)
-            .text("A Spring Analyzer writes an analysis sheet of the water it reads. Post the sheet on the Wellhead and goggles show the spring type. A Glass Bottle filled at the Wellhead becomes a Bottle of Hot Spring Water, which can be drunk for the spring's effects.")
+        scene.overlay().showText(150)
+            .text("Post an analysis sheet from a Spring Analyzer on the Wellhead so goggles name the spring type. Fill a Glass Bottle at the Wellhead to drink the spring water, or craft it with paper to analyze it.")
             .pointAt(util.vector().topOf(WELLHEAD)).placeNearTarget().attachKeyFrame();
-        scene.idle(130);
+        scene.idle(160);
         scene.markAsFinished();
     }
 }

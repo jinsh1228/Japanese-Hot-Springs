@@ -89,7 +89,7 @@ public final class ExtrasPonderScenes {
         scene.showBasePlate();
         scene.idle(20);
         scene.overlay().showText(95)
-            .text("Line the entire bath floor with mud. Soaking grants Beauty at any temperature.")
+            .text("Line the entire bath floor with mud. Soaking grants Radiant Skin at any temperature.")
             .pointAt(util.vector().topOf(new BlockPos(2, 0, 3))).placeNearTarget().attachKeyFrame();
         scene.idle(40);
         scene.world().showSection(util.select().fromTo(0, 1, 0, 6, 4, 6), Direction.DOWN);
@@ -104,7 +104,7 @@ public final class ExtrasPonderScenes {
         scene.effects().emitParticles(new Vec3(5.5, 3, 3.5), scene.effects().simpleParticleEmitter(
                 net.createhotsprings.flow.ChannelEffects.SHOWER_STREAM.get(), new Vec3(100, 2 + 9.5 / 16, 1)), 1, 1);
         scene.overlay().showText(100)
-            .text("Right-click a shower and stand under it to wash off mud, or the sweat of a sauna. It needs no water supply, and Beauty stays.")
+            .text("Right-click a shower and stand under it to wash off mud, or the sweat of a sauna. It needs no water supply, and Radiant Skin stays.")
             .pointAt(head).placeNearTarget().attachKeyFrame();
         scene.idle(110);
         scene.markAsFinished();
@@ -112,7 +112,7 @@ public final class ExtrasPonderScenes {
 
     public static void vibra(SceneBuilder builder, SceneBuildingUtil util) {
         var scene = new CreateSceneBuilder(builder);
-        scene.title("vibra", "Bubble jets");
+        scene.title("vibra", "Bubble Jet");
         scene.configureBasePlate(0, 0, 8);
         scene.showBasePlate();
         scene.idle(10);
@@ -143,7 +143,7 @@ public final class ExtrasPonderScenes {
         var surface = outlet.add(0, 8.0 / 9.0, 0);
         scene.effects().emitParticles(outlet.add(0, .07, 0), stream, 52, 105);
         scene.overlay().showText(100)
-            .text("One active jet sends dense, tiny bubbles swirling in a circle up to 2.5 blocks from its center, churning the surface into milky white foam.")
+            .text("While running, fine bubbles swirl up across a 2.5-block radius, churning the surface into milky foam.")
             .pointAt(surface).placeNearTarget().attachKeyFrame();
         scene.idle(115);
         scene.overlay().showControls(outlet, Pointing.DOWN, 60).rightClick();
@@ -168,7 +168,7 @@ public final class ExtrasPonderScenes {
         scene.world().setKineticSpeed(util.select().position(2, 2, 3).add(util.select().position(2, 2, 2)), 64);
         scene.world().modifyBlockEntity(SPOUT, BathSpoutBlockEntity.class, spout -> spout.previewSpout(314.15, 160));
         scene.overlay().showText(120)
-            .text("A Bath Filter takes water drained from a bath at its back and holds it filtered at its front, for a pump to send back to the spout.")
+            .text("A Circulation Filter takes water drained from a bath at its back and holds it filtered at its front, for a pump to send back to the spout.")
             .pointAt(util.vector().topOf(FILTER)).placeNearTarget().attachKeyFrame();
         scene.idle(130);
         scene.overlay().showText(120)
@@ -184,18 +184,18 @@ public final class ExtrasPonderScenes {
         scene.overlay().showControls(util.vector().topOf(FILTER), Pointing.DOWN, 60).rightClick().whileSneaking();
         scene.idle(10);
         scene.world().modifyBlock(FILTER, state -> state.setValue(BathFilterBlock.CLOG, 0), false);
-        scene.overlay().showText(110)
+        scene.overlay().showText(140)
             .text("Sneak and use an empty hand on the filter to backwash the sand clean; a redstone signal does it too. The window and the gauge show how clogged it is, and a Comparator reads it.")
             .pointAt(util.vector().topOf(FILTER)).placeNearTarget().attachKeyFrame();
-        scene.idle(120);
+        scene.idle(150);
         scene.overlay().showText(110)
             .text("Filtered water came out of a bath, so the spout posts it as circulated. Filtering does not bring back what the water lost with time.")
             .pointAt(util.vector().blockSurface(SPOUT, Direction.UP)).placeNearTarget();
         scene.idle(120);
-        scene.overlay().showText(110)
-            .text("To warm the water on its way back, set a Bath Heater on a boiler right against the front of the filter; water runs from one into the other without a pump between. Water at 60 °C or more leaves its bacteria behind.")
+        scene.overlay().showText(150)
+            .text("To warm the water on its way back, set the boiler's Fluid Tank right against the front of the filter: water runs in without a pump, and the Bath Heater sends it out warmed. Heating to 60 °C or more kills the bacteria too.")
             .pointAt(util.vector().centerOf(1, 2, 3)).placeNearTarget().attachKeyFrame();
-        scene.idle(120);
+        scene.idle(160);
         scene.markAsFinished();
     }
 
@@ -218,7 +218,7 @@ public final class ExtrasPonderScenes {
             .pointAt(util.vector().topOf(new BlockPos(5, 3, 2))).placeNearTarget().attachKeyFrame();
         scene.idle(130);
         scene.overlay().showText(130)
-            .text("A covered column loses heat at 0.15 of the open rate, takes no dirt from the sky and keeps its hydrogen sulfide, carbon dioxide and radon longer.")
+            .text("A covered column loses only 15%% as much heat as open water, takes no dirt from the sky and keeps its hydrogen sulfide, carbon dioxide and radon longer.")
             .pointAt(util.vector().topOf(new BlockPos(5, 3, 3))).placeNearTarget().attachKeyFrame();
         scene.idle(140);
         scene.overlay().showText(110)
@@ -253,7 +253,7 @@ public final class ExtrasPonderScenes {
             .pointAt(util.vector().blockSurface(BOARD, Direction.NORTH)).placeNearTarget().attachKeyFrame();
         scene.idle(150);
         scene.overlay().showText(120)
-            .text("If the sheet is the analysis of the bath's main spring, the bath counts as analysed, as when the sheet is used on the spout.")
+            .text("If the sheet is the analysis of the bath's main spring, the bath counts as analyzed, as when the sheet is used on the spout.")
             .pointAt(util.vector().blockSurface(SPOUT, Direction.UP)).placeNearTarget();
         scene.idle(130);
         scene.overlay().showText(90)
@@ -276,10 +276,10 @@ public final class ExtrasPonderScenes {
             .text("Sneak and use an empty hand on the spout of a one-deep bath to make it a foot bath: it holds water 0.4 blocks deep and lets the rest overflow.")
             .pointAt(util.vector().blockSurface(SPOUT, Direction.UP)).placeNearTarget().attachKeyFrame();
         scene.idle(140);
-        scene.overlay().showText(130)
-            .text("Feet in the water give half the Afterglow of a full soak, with no regeneration and no other effects of the spring, but never overheat.")
+        scene.overlay().showText(150)
+            .text("Feet in the water give half the Afterglow of a full soak and never overheat. There is no Regeneration and most spring effects do not apply, except Chloride Warmth and Hydrogen Carbonate Refreshed at half duration.")
             .pointAt(util.vector().topOf(CENTRE.below())).placeNearTarget();
-        scene.idle(140);
+        scene.idle(160);
         scene.world().modifyBlockEntity(SPOUT, BathSpoutBlockEntity.class, spout -> spout.setFootBath(false));
         pour(scene, 6000, 314.15);
         scene.idle(10);
@@ -353,7 +353,7 @@ public final class ExtrasPonderScenes {
             scene.idle(15);
         }
         scene.overlay().showText(130)
-            .text("Spring water leaves yunohana on the boards of each flume it runs through. The spring type decides the kind: sulfur for a sulfur spring. Gather them with a Yunohana Rake.")
+            .text("Spring water leaves yunohana, its mineral deposits, on the boards of each flume it runs through. The spring type decides the kind: sulfur for a sulfur spring. Gather them with a Yunohana Rake.")
             .pointAt(util.vector().topOf(new BlockPos(2, 1, 2))).placeNearTarget().attachKeyFrame();
         scene.idle(80);
         scene.overlay().showControls(util.vector().topOf(new BlockPos(2, 1, 2)), Pointing.DOWN, 50).rightClick()
@@ -371,10 +371,10 @@ public final class ExtrasPonderScenes {
             .text("A spring of several types leaves every kind that suits it, more of the stronger one. It coats the floor and the walls, and the water always runs on.")
             .pointAt(util.vector().topOf(new BlockPos(3, 1, 2))).placeNearTarget().attachKeyFrame();
         scene.idle(150);
-        scene.overlay().showText(130)
-            .text("Use yunohana on a bath spout to dissolve them in the water as a bath additive: 20 mg of sulfur each. The spout posts a bath additive.")
+        scene.overlay().showText(140)
+            .text("Use yunohana on a bath's water or spout as a bath additive, and the spout posts Bath additive. Plain sulfur Yunohana dissolves in any water, adding 20 mg of sulfur per piece.")
             .independent(20).attachKeyFrame();
-        scene.idle(140);
+        scene.idle(150);
         scene.markAsFinished();
     }
 
@@ -414,7 +414,7 @@ public final class ExtrasPonderScenes {
             .text("The bud, two middle stages and the full cluster are four stages. Mine a full cluster with a pickaxe for 2 to 4 yunohana (Fortune adds more); Silk Touch takes the cluster itself.")
             .pointAt(util.vector().topOf(up)).placeNearTarget().attachKeyFrame();
         scene.idle(130);
-        scene.overlay().showControls(util.vector().topOf(up), Pointing.DOWN, 40).rightClick()
+        scene.overlay().showControls(util.vector().topOf(up), Pointing.DOWN, 40).leftClick()
             .withItem(new ItemStack(Items.IRON_PICKAXE));
         scene.idle(50);
         int place = 0;
@@ -452,7 +452,7 @@ public final class ExtrasPonderScenes {
             .independent(20).attachKeyFrame();
         scene.idle(140);
         scene.overlay().showText(130)
-            .text("The bathhouses of the towns have a sauna, a plunge pool and open-air baths behind the bath halls. The largest also has warm stones to lie on, wide changing rooms and halls to rest in.")
+            .text("The large bathhouses of the towns have a sauna, a cold bath and open-air baths. The largest also has a stone bath, wide changing rooms and halls to rest in.")
             .independent(20).attachKeyFrame();
         scene.idle(140);
         scene.markAsFinished();
@@ -471,10 +471,10 @@ public final class ExtrasPonderScenes {
         var left = middle.east();
         scene.world().showSection(util.select().position(middle), Direction.SOUTH);
         scene.idle(10);
-        scene.overlay().showText(110)
-            .text("Noren come in blue with the mark for men, in red with the mark for women, and in both colors with the hot spring mark or the character yu.")
+        scene.overlay().showText(130)
+            .text("Noren, the split curtains of a bathhouse door, come in blue with the mark for men, in red with the mark for women, and in both colors with the hot spring mark or the character \"yu\" (hot water).")
             .pointAt(util.vector().blockSurface(middle, Direction.NORTH)).attachKeyFrame();
-        scene.idle(120);
+        scene.idle(140);
         scene.world().modifyBlock(middle, state -> state.setValue(NorenBlock.PART, NorenBlock.Part.RIGHT), false);
         scene.world().modifyBlock(left, state -> state.setValue(NorenBlock.PART, NorenBlock.Part.LEFT), false);
         scene.world().showSection(util.select().position(left), Direction.SOUTH);
@@ -534,10 +534,10 @@ public final class ExtrasPonderScenes {
         scene.world().modifyBlockEntity(steamer, FoodSteamerBlockEntity.class, basket -> basket.show(new ItemStack(HSItems.MANJU_DOUGH.get())));
         scene.idle(130);
         scene.world().modifyBlockEntity(steamer, FoodSteamerBlockEntity.class, basket -> basket.show(new ItemStack(HSItems.ONSEN_MANJU.get())));
-        scene.overlay().showText(120)
-            .text("Food is done after 10 seconds, custard after 15. Right-click to take it out, or sneak to empty the steamer early.")
+        scene.overlay().showText(135)
+            .text("Food is done after 10 seconds, custard after 15. Right-click to take it out, or sneak and right-click with an empty hand to empty the steamer early.")
             .pointAt(util.vector().topOf(steamer)).placeNearTarget().attachKeyFrame();
-        scene.idle(130);
+        scene.idle(145);
         scene.world().showSection(util.select().position(4, 2, 3), Direction.DOWN);
         scene.idle(10);
         scene.overlay().showText(130)
@@ -575,7 +575,7 @@ public final class ExtrasPonderScenes {
         scene.overlay().showControls(shelf, Pointing.DOWN, 40).rightClick();
         scene.idle(45);
         scene.overlay().showText(130)
-            .text("Look behind the counter in a town's bun shop. The lower barrels hold ingredients and the upper ones hold manju. Barrels do not restock.")
+            .text("Look behind the counter in a town's manju shop. The lower barrels hold ingredients and the upper ones hold manju. Barrels do not restock.")
             .pointAt(shelf).placeNearTarget().attachKeyFrame();
         scene.idle(140);
         scene.markAsFinished();
@@ -627,18 +627,18 @@ public final class ExtrasPonderScenes {
         scene.world().setBlock(bag, HSBlocks.HERB_BAG.get().defaultBlockState(), false);
         scene.world().showSection(util.select().position(bag), Direction.DOWN);
         scene.world().modifyBlockEntity(SPOUT, BathSpoutBlockEntity.class, BathSpoutBlockEntity::refreshShape);
-        scene.overlay().showText(130)
-            .text("Craft a Herb Bag from string, white wool, a fern and a dandelion, and set it on the floor inside a bath of spring water. One bag scents the whole bath; green particles show it works. Break it to take it back.")
+        scene.overlay().showText(175)
+            .text("Craft an Herbal Sachet from string, white wool, a fern and a dandelion, and set it on the floor inside a bath of spring water. One sachet scents the whole bath; green particles show it works. Break it to take it back.")
             .pointAt(util.vector().topOf(bag)).placeNearTarget().attachKeyFrame();
-        scene.idle(140);
+        scene.idle(185);
         scene.overlay().showText(120)
-            .text("Soak for five seconds to gain Herbal Fragrance. It lasts about ten minutes after you leave and draws friendly mobs except villagers within ten blocks.")
+            .text("Soak for five seconds to gain Fragrance. It lasts about ten minutes after you leave and draws friendly mobs except villagers within ten blocks.")
             .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
         scene.idle(130);
         scene.overlay().showControls(util.vector().topOf(CENTRE), Pointing.DOWN, 50).rightClick()
             .withItem(new ItemStack(HSItems.YUNOHANA_PASTE.get()));
         scene.overlay().showText(130)
-            .text("Yunohana Paste, crafted from a yunohana, a honey bottle and a clay ball, is used on its own in the air: it goes on your face for ten minutes of Radiant Skin.")
+            .text("Yunohana Face Paste, crafted from a yunohana, a honey bottle and a clay ball, is used on its own in the air: it goes on your face for ten minutes of Radiant Skin.")
             .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
         scene.idle(140);
         scene.markAsFinished();
@@ -660,7 +660,7 @@ public final class ExtrasPonderScenes {
         stir(scene);
         scene.idle(120);
         scene.overlay().showText(140)
-            .text("The more you put in, the less can be seen through the water, and a bather's body fades from sight below the surface. Four are enough for a full 3x3 bath one block deep; a larger bath takes more.")
+            .text("The more you put in, the less can be seen through the water, and a bather's body fades from sight below the surface. Four are enough for a full 3×3 bath one block deep; a larger bath takes more.")
             .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
         for (int i = 0; i < 3; i++) {
             scene.idle(20);
@@ -688,7 +688,7 @@ public final class ExtrasPonderScenes {
         scene.idle(10);
         scene.world().modifyBlockEntity(SPOUT, BathSpoutBlockEntity.class, spout -> spout.stirIn(net.createhotsprings.bath.CloudyMineral.SILICA));
         scene.overlay().showText(130)
-            .text("In a bath of warmed plain water every kind dissolves and does what a spring of its type does. One is enough for a full 3x3 bath one block deep.")
+            .text("In a bath of warmed plain water every kind dissolves and does what a spring of its type does. One is enough for a full 3×3 bath one block deep.")
             .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
         scene.idle(140);
         scene.markAsFinished();

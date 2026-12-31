@@ -39,10 +39,10 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
         helper.forComponents(materials(HSDecor.Group.TILES, HSDecor.Group.STONE, HSDecor.Group.WASHROOM, HSDecor.Group.SIGNS))
             .addStoryBoard("washing_place", MaterialsPonderScenes::washing);
         helper.forComponents(CreateHotSprings.id("bath_counter")).addStoryBoard("bath_extras", ExtrasPonderScenes::milk);
-        helper.forComponents(plus(woods("sloped_flume", "half_sloped_flume", "flume")))
-            .addStoryBoard("slopes", FlowScenes::slopes);
         helper.forComponents(plus(woods("flume"), "sluice_gate", "flume_paddle", "flume_wrench", "pool_inlet"))
             .addStoryBoard("flumes", FlowScenes::flumes);
+        helper.forComponents(plus(woods("sloped_flume", "half_sloped_flume", "flume")))
+            .addStoryBoard("slopes", FlowScenes::slopes);
         helper.forComponents(plus(woods("flume"), "flume_support", "flume_lid"))
             .addStoryBoard("flume_fittings", FlowScenes::fittings);
         helper.forComponents(CreateHotSprings.id("wellhead"), CreateHotSprings.id("well_handle"), CreateHotSprings.id("geothermal_meter"), CreateHotSprings.id("hot_spring_sample"),
@@ -92,6 +92,8 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
             .addStoryBoard("condensation", BathPonderScenes::condensation);
         helper.forComponents(CreateHotSprings.id("rest_chair"), CreateHotSprings.id("sauna_stove"), CreateHotSprings.id("sauna_bench"))
             .addStoryBoard("sauna", SaunaPonderScenes::totonou);
+        helper.forComponents(CreateHotSprings.id("shower"), CreateHotSprings.id("bath_spout"))
+            .addStoryBoard("mud_bath", ExtrasPonderScenes::mudBath);
         helper.forComponents(CreateHotSprings.id("yuoke"), CreateHotSprings.id("shower"), CreateHotSprings.id("wash_faucet"))
             .addStoryBoard("kakeyu", SaunaPonderScenes::kakeyu);
         helper.forComponents(CreateHotSprings.id("yuoke"), CreateHotSprings.id("shower"))
@@ -110,7 +112,7 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
             .addStoryBoard("stone_bath", SpaPonderScenes::stoneBath);
         helper.forComponents(CreateHotSprings.id("bath_cover"))
             .addStoryBoard("bath_extras", ExtrasPonderScenes::cover);
-        helper.forComponents(CreateHotSprings.id("notice_board"), CreateHotSprings.id("report_board"), CreateHotSprings.id("large_report_board"), CreateHotSprings.id("portrait_report_board"), CreateHotSprings.id("large_portrait_report_board"))
+        helper.forComponents(CreateHotSprings.id("notice_board"))
             .addStoryBoard("bath_extras", ExtrasPonderScenes::noticeBoard);
         helper.forComponents(plus(woods("flume"), "yunohana", "iron_yunohana", "lime_yunohana", "alum_yunohana", "silica_yunohana", "yunohana_rake"))
             .addStoryBoard("yunohana", ExtrasPonderScenes::yunohana);
@@ -152,6 +154,8 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
             .addStoryBoard("cold_spring", ColdSpringPonderScenes::cider);
         helper.forComponents(CreateHotSprings.id("bottled_milk"), CreateHotSprings.id("maiji_fruit"), CreateHotSprings.id("maiji_coffee"))
             .addStoryBoard("bath_extras", ExtrasPonderScenes::milk);
+        helper.forComponents(CreateHotSprings.id("geyser"))
+            .addStoryBoard("geyser", HydrothermalVentPonderScenes::geyser);
         helper.forComponents(CreateHotSprings.id("food_steamer"), CreateHotSprings.id("manju_dough"), CreateHotSprings.id("onsen_manju"),
                 CreateHotSprings.id("steamed_egg"), CreateHotSprings.id("steamed_vegetables"), CreateHotSprings.id("custard_mix"),
                 CreateHotSprings.id("steamed_pudding"), CreateHotSprings.id("steam_vent"), CreateHotSprings.id("geyser"))
@@ -162,13 +166,9 @@ public class HotSpringsPonderPlugin implements PonderPlugin {
             .addStoryBoard("steaming", ExtrasPonderScenes::shop);
         helper.forComponents(CreateHotSprings.id("herb_bag"), CreateHotSprings.id("yunohana_paste"))
             .addStoryBoard("bath_extras", ExtrasPonderScenes::herbs);
-        helper.forComponents(CreateHotSprings.id("shower"), CreateHotSprings.id("bath_spout"))
-            .addStoryBoard("mud_bath", ExtrasPonderScenes::mudBath);
         helper.forComponents(CreateHotSprings.id("geyser"), CreateHotSprings.id("silica_rock"), CreateHotSprings.id("rusty_rock"),
                 CreateHotSprings.id("altered_clay"), CreateHotSprings.id("fumarole_ash"))
             .addStoryBoard("hell_valley", HydrothermalVentPonderScenes::valley);
-        helper.forComponents(CreateHotSprings.id("geyser"))
-            .addStoryBoard("geyser", HydrothermalVentPonderScenes::geyser);
         helper.forComponents(CreateHotSprings.id("hydrothermal_vent"))
             .addStoryBoard("hydrothermal_vent", HydrothermalVentPonderScenes::vent);
         var mineralComponents = woods("flume", "sloped_flume", "half_sloped_flume", "shower_spout");

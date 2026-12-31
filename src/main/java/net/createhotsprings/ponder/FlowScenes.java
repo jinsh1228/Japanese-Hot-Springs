@@ -56,7 +56,7 @@ public final class FlowScenes {
                 scene.idle(8);
             }
             String instruction = z == 2 ? "Face upstream from below. Place each slope one block lower, then finish with a level flume at the bath."
-                : "Place two half slopes on the same level, upstream first. Right-click to swap upper and lower.";
+                : "Place two half slopes on the same level, upstream first. Right-click with an empty hand to swap upper and lower.";
             scene.overlay().showText(125).text(instruction)
                 .pointAt(util.vector().topOf(new BlockPos(2, heights[2], z))).placeNearTarget().attachKeyFrame();
             scene.idle(135);
@@ -95,9 +95,9 @@ public final class FlowScenes {
             scene.world().modifyBlockEntity(new BlockPos(x, 4, 4), ChannelEntity.class, ChannelEntity::previewLid);
             scene.idle(8);
         }
-        scene.overlay().showText(130).text("Use a Flume Lid to keep heat in and stop steam and snow melt. You can see the current through an open end. Sneak and right-click with an empty main hand to remove the lid. Leave the trough under a fall open, as falling water knocks the lid off.")
+        scene.overlay().showText(210).text("Use an Insulated Flume Lid to keep heat in and stop steam and snow melt. You can see the current through an open end. Sneak and right-click with an empty main hand to remove the lid. Leave the trough under a fall open, as falling water knocks the lid off.")
             .independent(65).attachKeyFrame();
-        scene.idle(140);
+        scene.idle(220);
         scene.markAsFinished();
     }
 
@@ -139,7 +139,7 @@ public final class FlowScenes {
             scene.idle(10);
         }
         scene.idle(35);
-        scene.overlay().showText(125).text("Follow the ripples around the corners into both branches. Level flumes connect on all four sides. Cut unwanted links with the Flume Wrench. Drop one block after seven level connections.")
+        scene.overlay().showText(125).text("Level flumes connect on all four sides. Cut unwanted links with the Flume Wrench, and drop one block after seven level connections.")
             .independent(20).attachKeyFrame();
         scene.idle(135);
         var pool = new BlockPos(7, 1, 4);

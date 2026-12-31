@@ -70,7 +70,7 @@ public final class ColdSpringPonderScenes {
         scene.idle(50);
         scene.overlay().showControls(hand, Pointing.DOWN, 50).withItem(new ItemStack(Items.SUGAR));
         scene.overlay().showText(110)
-            .text("Craft Mineral Water with sugar to make Yotsuya Cider. Bath attendants sell it for one emerald, too.")
+            .text("Craft Mineral Water with sugar to make Yotsuya Cider, a Japanese soda. Bath attendants sell it for one emerald, too.")
             .independent(20).attachKeyFrame();
         scene.idle(60);
         scene.overlay().showControls(hand, Pointing.DOWN, 170).rightClick().withItem(new ItemStack(HSItems.YOTSUYA_CIDER.get()));

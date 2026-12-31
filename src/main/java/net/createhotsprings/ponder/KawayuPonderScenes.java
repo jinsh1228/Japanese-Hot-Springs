@@ -107,7 +107,7 @@ public final class KawayuPonderScenes {
         bubbles(scene, util, HOLE.below(), 620);
         scene.effects().emitParticles(util.vector().topOf(GAP), scene.effects().simpleParticleEmitter(ParticleTypes.SPLASH, new Vec3(0.1, 0, 0)), 2, 150);
         scene.overlay().showText(150)
-            .text("Each block of hot gravel gives 200 mB of hot water a second, and each gap one block wide lets in 400 mB of river water. The bath settles at the temperature where the two balance.")
+            .text("Each block of hot gravel gives 200 mB of hot water a second, and each gap one block wide lets in 400 mB of river water a second. The bath settles at the temperature where the two balance.")
             .pointAt(util.vector().topOf(GAP)).placeNearTarget().attachKeyFrame();
         scene.idle(160);
 
@@ -118,10 +118,10 @@ public final class KawayuPonderScenes {
             .text("Too hot: open another gap. Too cool: close one, or dig for more hot water. A Sluice Gate in the gap, facing into the bath, sets the river water in four steps.")
             .pointAt(util.vector().topOf(GAP)).placeNearTarget().attachKeyFrame();
         scene.idle(160);
-        scene.overlay().showText(130)
+        scene.overlay().showText(150)
             .text("A gap two blocks wide joins the bath to the river, and the hot water is lost. Goggles on the gravel show the temperature and both flows. A thermometer, a spring analyzer, a glass bottle or a bucket works right on the water.")
             .pointAt(util.vector().topOf(4, 2, 4)).placeNearTarget().attachKeyFrame();
-        scene.idle(140);
+        scene.idle(160);
 
         scene.overlay().showText(140)
             .text("As the bath is used, minerals in the water slowly stain the stones round it, as they do a built bath. An old ring of stones found in a river is heavily stained already.")

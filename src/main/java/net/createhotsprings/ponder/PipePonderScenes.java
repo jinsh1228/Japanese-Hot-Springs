@@ -90,10 +90,10 @@ public final class PipePonderScenes {
             .text("It lands in the bath, flume or ground below. From an end that points down it drops straight, and from one that points up it wells over one side.")
             .pointAt(util.vector().topOf(new BlockPos(3, 1, 4))).placeNearTarget().attachKeyFrame();
         scene.idle(140);
-        scene.overlay().showText(110)
-            .text("Only the hot spring water of this mod does so. Plain water, lava and other fluids leave a pipe as they always do in Create.")
+        scene.overlay().showText(120)
+            .text("This applies to hot spring water, warmed water and bath water. Ordinary plain water, lava and other fluids leave a pipe as they always do in Create.")
             .independent(20).attachKeyFrame();
-        scene.idle(120);
+        scene.idle(130);
         scene.markAsFinished();
     }
 

@@ -54,7 +54,7 @@ public final class CaveSpringPonderScenes {
         var vapour = scene.effects().simpleParticleEmitter(ParticleTypes.CLOUD, new Vec3(0, .02, 0));
         scene.effects().emitParticles(new Vec3(3.5, 2.6, 5.5), vapour, .5f, 120);
         scene.overlay().showText(120)
-            .text("A cave closes the vapour in. The haze thins toward an opening to the sky, so sea caves keep less of it.")
+            .text("A cave closes the vapor in. The haze thins toward an opening to the sky, so sea caves keep less of it.")
             .pointAt(new Vec3(3.5, 3, 5.5)).placeNearTarget().attachKeyFrame();
         scene.idle(130);
 

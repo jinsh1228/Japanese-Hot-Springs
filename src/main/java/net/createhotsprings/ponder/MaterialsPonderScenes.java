@@ -63,7 +63,7 @@ public final class MaterialsPonderScenes {
             util.vector().topOf(1, 1, 2));
         scene.world().showSection(util.select().fromTo(5, 1, 0, 8, 1, 3), Direction.DOWN);
         scene.idle(15);
-        say(scene, "Ryukyu tatami has no border. Each half lies crosswise to the next and makes a chequered floor.", util.vector().topOf(6, 1, 2));
+        say(scene, "Ryukyu tatami has no border. Each half lies crosswise to the next and makes a checkered floor.", util.vector().topOf(6, 1, 2));
         scene.markAsFinished();
     }
 
@@ -129,14 +129,14 @@ public final class MaterialsPonderScenes {
             x += 2;
             scene.idle(8);
         }
-        say(scene, "Seven carpets and a dye make a yukata: white with blue, blue with white, pink with red, or green with yellow.",
+        say(scene, "Seven carpets and a dye make a yukata, a light cotton robe: white with blue, blue with white, pink with red, or green with yellow.",
             new Vec3(3.5, 2.3, 4));
         scene.overlay().showControls(new Vec3(5.5, 3, 4), Pointing.DOWN, 60).rightClick()
             .withItem(new ItemStack(HSItems.YUKATA.get("sakura_yukata").get()));
         say(scene, "Right-click to put it on, or place it in the chestplate slot. It covers you from the shoulders to the ankles.",
             new Vec3(5.5, 2.3, 4));
         scene.overlay().showControls(new Vec3(3.5, 1.4, 4), Pointing.UP, 60).rightClick().withItem(new ItemStack(HSItems.GETA.get()));
-        say(scene, "Two strings above two wooden slabs make a pair of geta. They go in the boots slot.", new Vec3(3.5, 1.1, 4));
+        say(scene, "Two strings above two wooden slabs make a pair of geta, wooden sandals. They go in the boots slot.", new Vec3(3.5, 1.1, 4));
         say(scene, "Both are clothing for a stroll after the bath: they give no protection and no effects, and never wear out.",
             new Vec3(3.5, 2.3, 4));
         scene.markAsFinished();
@@ -157,7 +157,7 @@ public final class MaterialsPonderScenes {
         scene.idle(FaucetBlock.RUN_TICKS);
         scene.world().modifyBlock(faucet, state -> state.setValue(FaucetBlock.OPEN, false), false);
         scene.idle(130 - FaucetBlock.RUN_TICKS);
-        say(scene, "With Ray, stand in front of a mirror at eye level to see yourself and the room behind you.",
+        say(scene, "With the Ray shader pack, a mirror at eye level reflects you and the room behind you.",
             util.vector().centerOf(2, 3, 6));
         var locker = new BlockPos(6, 1, 6);
         scene.overlay().showControls(util.vector().centerOf(locker), Pointing.DOWN, 40).rightClick();

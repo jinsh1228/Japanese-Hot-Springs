@@ -2610,9 +2610,6 @@ public class BathSpoutBlockEntity extends BlockEntity implements Inspectable {
         }
         if (unlimitedVent() && ventKelvin > 0) {
             tooltip.add(line(Component.translatable(KEY + "unlimited", format(ventKelvin - 273.15)).withStyle(ChatFormatting.AQUA)));
-        } else if (vent() && ventShownFlow > 0) {
-            tooltip.add(line(Component.translatable(KEY + "vent", format(ventShownFlow * 20), format(ventKelvin - 273.15))
-                .withStyle(ChatFormatting.AQUA)));
         }
         if (footBath()) {
             tooltip.add(line(Component.translatable(KEY + "foot_bath", format(FOOT_BATH_LEVEL)).withStyle(ChatFormatting.AQUA)));

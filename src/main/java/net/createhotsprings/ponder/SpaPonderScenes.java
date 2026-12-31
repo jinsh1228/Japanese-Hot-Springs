@@ -47,7 +47,7 @@ public final class SpaPonderScenes {
         BathPonderScenes.pour(scene, new BlockPos(1, 2, 2), 8500);
         var water = new Vec3(3.5, 2.95, 2.5);
         scene.effects().emitParticles(water, scene.effects().particleEmitterWithinBlockSpace(ChannelEffects.STEAM.get(), new Vec3(0, .02, 0)), 1, 260);
-        say(scene, 110, water, "Water too hot to bathe in can be stirred with a Yumomi Board. No cold water is added, so its minerals stay as strong as they were.");
+        say(scene, 110, water, "Water too hot to bathe in can be stirred with a Yumomi Board, as in Kusatsu. No cold water is added, so its minerals stay as strong as they were.");
         scene.idle(120);
         scene.overlay().showControls(water, Pointing.DOWN, 80).rightClick().withItem(new ItemStack(HSItems.YUMOMI_BOARD.get()));
         ParticleEmitter spray = (level, x, y, z) -> {
@@ -59,7 +59,7 @@ public final class SpaPonderScenes {
             scene.effects().emitParticles(water, spray, 1, 1);
             scene.idle(5);
             if (stroke == 1) {
-                say(scene, 115, water, "Hold the board and right-click the water. One stroke cools a bath of 9,000 mB or less by 0.1 °C, a larger one by less.");
+                say(scene, 115, water, "Hold the board and right-click the water. One stroke cools a bath of 9000 mB or less by 0.1 °C, a larger one by less.");
             }
             scene.idle(12);
         }
@@ -202,7 +202,7 @@ public final class SpaPonderScenes {
             scene.idle(5);
         }
         scene.idle(75);
-        say(scene, 110, new Vec3(3.5, 3.1, 3), "Up to 2 mB a tick runs down the back, over the seat and off the front of each. A bath below catches it.");
+        say(scene, 110, new Vec3(3.5, 3.1, 3), "Up to 2 mB per tick runs down the back, over the seat and off the front of each. A bath below catches it.");
         scene.idle(120);
         scene.overlay().showControls(util.vector().topOf(middle), Pointing.DOWN, 60).rightClick();
         say(scene, 120, util.vector().centerOf(middle), "Right-click to sit down. It counts as a gentle bath like a foot bath and never overheats you, but water that is too hot scalds.");

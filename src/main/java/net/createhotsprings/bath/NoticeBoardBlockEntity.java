@@ -280,12 +280,18 @@ public class NoticeBoardBlockEntity extends BlockEntity implements Inspectable {
         }
     }
 
+    private Component reportTitle() {
+        var part = getBlockState().getValue(NoticeBoardBlock.PART);
+        String name = part.isPortrait() ? (part.isLarge() ? "large_portrait" : "portrait") : (part.isLarge() ? "large_report" : "report");
+        return Component.translatable(KEY + name);
+    }
+
     /** The lines the board shows, for its renderer and goggles. */
     public List<Component> lines() {
         var lines = new ArrayList<Component>();
         if (report.isPresent()) {
             var reading = report.get();
-            lines.add(Component.translatable(KEY + "report"));
+            lines.add(reportTitle());
             lines.add(SpringClassification.of(reading.spring()).name());
             lines.add(Component.translatable(CreateHotSprings.MOD_ID + ".meter.temperature", format(reading.kelvin() - 273.15)));
             return lines;
@@ -380,12 +386,22 @@ public class NoticeBoardBlockEntity extends BlockEntity implements Inspectable {
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
-        if (report.isEmpty()) {
-            tooltip.add(Component.literal("    ").append(Component.translatable(KEY + "title")));
+        if (level != null && reportBoard()) {
+            var anchor = NoticeBoardBlock.anchor(getBlockState(), worldPosition);
+            if (!anchor.equals(worldPosition) && level.getBlockEntity(anchor) instanceof NoticeBoardBlockEntity board) {
+                return board.addToGoggleTooltip(tooltip, sneaking);
+            }
         }
-        posted.ifPresent(spring -> tooltip.add(Component.literal("    ").append(SpringClassification.of(spring).fullName())));
-        for (var line : lines()) {
-            tooltip.add(Component.literal("    ").append(line));
+        if (report.isEmpty()) {
+            tooltip.add(Component.literal("    ").append(reportBoard() ? reportTitle() : Component.translatable(KEY + "title")));
+        }
+        boolean postedPlain = report.isEmpty() && !reportBoard() && posted.isPresent();
+        if (postedPlain) {
+            tooltip.add(Component.literal("    ").append(SpringClassification.of(posted.get()).fullName()));
+        }
+        var shown = lines();
+        for (int index = postedPlain ? 1 : 0; index < shown.size(); index++) {
+            tooltip.add(Component.literal("    ").append(shown.get(index)));
         }
         if (report.isEmpty() && !reportBoard() && bath.isEmpty()) {
             tooltip.add(Component.literal("    ").append(Component.translatable(KEY + "no_bath", RANGE).withStyle(ChatFormatting.GRAY)));

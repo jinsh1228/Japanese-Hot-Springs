@@ -43,7 +43,7 @@ public final class ShowerPonderScenes {
             .pointAt(util.vector().centerOf(new BlockPos(3, 3, 0))).placeNearTarget().attachKeyFrame();
         scene.idle(110);
         scene.world().modifyBlockEntity(outlet, NozzleEntity.class, spout -> spout.preview(316, 80, SURFACE));
-        scene.overlay().showText(110).text("It pours up to 16 mB a tick in a broad sheet that stops at the bath's surface. It holds 500 mB, and the water keeps its temperature and minerals.")
+        scene.overlay().showText(110).text("It pours up to 16 mB per tick in a broad sheet that stops at the bath's surface. It holds 500 mB, and the water keeps its temperature and minerals.")
             .pointAt(util.vector().centerOf(outlet.below())).placeNearTarget().attachKeyFrame();
         scene.idle(120);
         scene.world().hideSection(util.select().position(3, 3, 0), Direction.NORTH);
@@ -83,16 +83,16 @@ public final class ShowerPonderScenes {
         scene.idle(10);
         scene.world().showSection(util.select().position(FLUME_SPOUT), Direction.SOUTH);
         scene.idle(10);
-        scene.overlay().showText(100).text("Set a Waterfall Spout against the end of a flume. It is a narrow open-topped wooden channel that points away from the flume, cut off square at the front.")
+        scene.overlay().showText(90).text("Attach a Waterfall Spout to the end of a flume, facing away from it.")
             .pointAt(util.vector().centerOf(FLUME_SPOUT)).placeNearTarget().attachKeyFrame();
-        scene.idle(110);
+        scene.idle(100);
 
         scene.world().modifyBlockEntity(new BlockPos(3, 4, 7), ChannelEntity.class, part -> part.preview(318, 15, 0, -1, -1));
         scene.world().modifyBlockEntity(new BlockPos(3, 4, 6), ChannelEntity.class, part -> part.preview(318, 15, 0, -1, -1, 1));
         scene.world().modifyBlockEntity(FLUME_SPOUT, NozzleEntity.class, spout -> spout.preview(316, 15, SURFACE));
-        scene.overlay().showText(110).text("A thin stream shoots out of the end and arcs down into the bath. It carries a fifth of what a flume does, and cools a little on the way. Anyone standing in the stream gets Lightness II for ten minutes.")
+        scene.overlay().showText(165).text("A thin stream shoots out of the end and arcs down into the bath. It carries a fifth of what a flume does, and cools a little on the way. Anyone standing in the stream gets Lightness II for ten minutes.")
             .pointAt(util.vector().centerOf(FLUME_SPOUT.below())).placeNearTarget().attachKeyFrame();
-        scene.idle(120);
+        scene.idle(175);
 
         scene.world().showSection(util.select().fromTo(3, 4, 0, 3, 4, 1), Direction.SOUTH);
         scene.idle(8);
@@ -103,9 +103,9 @@ public final class ShowerPonderScenes {
             .pointAt(util.vector().centerOf(PIPE_SPOUT)).placeNearTarget().attachKeyFrame();
         scene.idle(120);
 
-        scene.overlay().showText(110).text("Line up spouts for a row of streams. Each holds 200 mB and fills from the back. With spring acoustics on, you can hear the stream above a low wall.")
+        scene.overlay().showText(100).text("Line up spouts for a row of streams. Each holds 200 mB and fills from the back.")
             .pointAt(util.vector().topOf(PIPE_SPOUT)).placeNearTarget().attachKeyFrame();
-        scene.idle(120);
+        scene.idle(110);
         scene.markAsFinished();
     }
 }

@@ -76,16 +76,16 @@ public final class SaunaPonderScenes {
         scene.overlay().showText(100).text("Close in a room and put a sauna stove inside. The smaller the room, the hotter it gets. Wooden walls hold the heat; stone and glass let it out.")
             .pointAt(util.vector().centerOf(STOVE)).placeNearTarget().attachKeyFrame();
         scene.idle(110);
-        scene.overlay().showControls(util.vector().topOf(STOVE), Pointing.DOWN, 50).withItem(new ItemStack(Items.COAL));
+        scene.overlay().showControls(util.vector().topOf(STOVE), Pointing.DOWN, 50).rightClick().withItem(new ItemStack(Items.COAL));
         scene.idle(10);
         reading(scene, 1, true, 0);
-        scene.overlay().showText(100).text("Feed it any fuel, by hand or with a hopper. The fire heats the stones and the stones heat the room. From 60 °C it is a sauna.")
+        scene.overlay().showText(120).text("Feed it solid fuel such as coal or wood, by hand or with a hopper (no bucket fuels). The fire heats the stones and the stones heat the room. From 60 °C it is a sauna.")
             .pointAt(util.vector().centerOf(STOVE)).placeNearTarget().attachKeyFrame();
         scene.idle(30);
         reading(scene, 4, true, 1);
-        scene.idle(35);
-        reading(scene, 7, true, 2);
         scene.idle(45);
+        reading(scene, 7, true, 2);
+        scene.idle(55);
         scene.overlay().showText(90).text("The sauna thermometer on the wall shows the heat of the room. Use it to read the exact temperature and humidity.")
             .pointAt(util.vector().centerOf(THERMOMETER)).placeNearTarget().attachKeyFrame();
         scene.idle(100);
@@ -93,18 +93,18 @@ public final class SaunaPonderScenes {
             .text("Sit on a sauna bench to sweat more. Hot air rises, so the upper bench is the hottest place.")
             .pointAt(util.vector().topOf(HIGH_BENCH)).placeNearTarget().attachKeyFrame();
         scene.idle(110);
-        scene.overlay().showControls(util.vector().topOf(STOVE), Pointing.DOWN, 50).withItem(new ItemStack(HSItems.SAUNA_LADLE.get()));
+        scene.overlay().showControls(util.vector().topOf(STOVE), Pointing.DOWN, 50).rightClick().withItem(net.createhotsprings.sauna.SaunaLadleItem.holding(net.createhotsprings.sauna.SaunaLadleItem.CAPACITY));
         scene.idle(10);
         steam(scene, util);
-        scene.overlay().showText(110).text("Pour water on the hot stones with a ladle for löyly. A cloud of steam bursts up: it raises the humidity and the heat you feel, but too much water cools the stones.")
+        scene.overlay().showText(130).text("Pour water on the hot stones with a ladle for löyly, the steam of a Finnish sauna. A cloud of steam bursts up: it raises the humidity and the heat you feel, but too much water cools the stones.")
             .pointAt(util.vector().topOf(STOVE)).placeNearTarget().attachKeyFrame();
-        scene.idle(120);
+        scene.idle(140);
         scene.world().showSection(util.select().position(LADLE), Direction.DOWN);
         scene.idle(10);
         scene.overlay().showText(80).text("The ladle can be set down on a block. An empty hand picks it up again.")
             .pointAt(util.vector().centerOf(LADLE)).placeNearTarget().attachKeyFrame();
         scene.idle(90);
-        scene.overlay().showControls(util.vector().topOf(LOW_BENCH), Pointing.DOWN, 60).withItem(new ItemStack(HSItems.TOWEL.get()));
+        scene.overlay().showControls(util.vector().topOf(LOW_BENCH), Pointing.DOWN, 60).rightClick().withItem(new ItemStack(HSItems.TOWEL.get()));
         scene.idle(10);
         scene.effects().emitParticles(util.vector().centerOf(4, 2, 3), scene.effects().simpleParticleEmitter(ParticleTypes.CLOUD, new Vec3(-.12, .02, 0)), 3, 12);
         scene.overlay().showText(100).text("Swing a dry towel in the steam to fan it: for thirty seconds everybody in the room gets warm faster.")
@@ -147,9 +147,9 @@ public final class SaunaPonderScenes {
         scene.overlay().showText(110).text("Sit in a rest chair under the open sky for fifteen seconds. Standing does not count.")
             .pointAt(util.vector().centerOf(CHAIR)).placeNearTarget().attachKeyFrame();
         scene.idle(120);
-        scene.overlay().showText(110).text("Totonou! You heal slowly and move a little faster for five minutes or more. A thorough sauna and water below 10 °C make it last longer.")
+        scene.overlay().showText(130).text("Totonou is the deep calm after a sauna and a cold bath. You heal slowly and move a little faster for five minutes or more. A thorough sauna and water below 10 °C make it last longer.")
             .pointAt(util.vector().topOf(CHAIR)).placeNearTarget().attachKeyFrame();
-        scene.idle(120);
+        scene.idle(140);
         scene.overlay().showText(110).text("Go round again within twenty minutes for a second and a third set. Each one makes the effect stronger.")
             .pointAt(util.vector().topOf(STOVE)).placeNearTarget().attachKeyFrame();
         scene.idle(120);

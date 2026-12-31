@@ -92,10 +92,10 @@ public final class HydrothermalVentPonderScenes {
         for (double x = 4.5; x < 7; x++) {
             scene.effects().emitParticles(new Vec3(x, 1.95, 6.9), spray, 2, 400);
         }
-        scene.overlay().showText(120)
-            .text("At least one hot spring lake lies above every valley, higher than its edge. Its water falls over the edge and runs along the floor as a hot river.")
+        scene.overlay().showText(175)
+            .text("At least one hot spring lake lies above every valley, higher than its edge. Its water falls over the edge and runs along the floor as a hot river. Some valleys also have a lake on the floor that the river runs into.")
             .pointAt(util.vector().blockSurface(new BlockPos(5, 5, 7), Direction.NORTH)).placeNearTarget().attachKeyFrame();
-        scene.idle(130);
+        scene.idle(185);
         scene.overlay().showText(120)
             .text("The ponds are natural baths, but their water is close to boiling. Fumaroles hiss without pause, and geysers erupt from time to time.")
             .pointAt(util.vector().topOf(new BlockPos(8, 1, 3))).placeNearTarget().attachKeyFrame();
@@ -120,12 +120,13 @@ public final class HydrothermalVentPonderScenes {
         var steam = scene.effects().simpleParticleEmitter(ParticleTypes.CLOUD, new Vec3(0, .45, 0));
         scene.effects().emitParticles(outlet, steam, 3, 100);
         scene.overlay().showText(100)
-            .text("Keep two blocks away from the scalding jet. It can throw you into the air.")
+            .text("Keep two blocks away from the scalding jet. It scalds you and can throw you into the air.")
             .independent(20).attachKeyFrame();
         scene.idle(110);
         scene.overlay().showText(115)
             .text("Place a flume next to the vent facing away from it to collect hot water during eruptions.")
             .pointAt(util.vector().topOf(new BlockPos(3, 1, 3))).placeNearTarget().attachKeyFrame();
         scene.idle(125);
+        scene.markAsFinished();
     }
 }

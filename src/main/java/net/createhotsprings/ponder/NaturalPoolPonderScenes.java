@@ -68,30 +68,30 @@ public final class NaturalPoolPonderScenes {
         stain(scene);
         scene.world().showSection(util.select().fromTo(1, 1, 1, 5, 1, 5), Direction.DOWN);
         scene.idle(15);
-        scene.overlay().showText(130)
-            .text("Look high in the mountains for rare hot spring lakes. Hot springs in freezing air can disappear behind thick steam.")
+        scene.overlay().showText(150)
+            .text("Rare hot spring lakes lie high on mountains, in craters and in valleys between mountains. No two have the same shape, and some have islands. Hot springs in freezing air can disappear behind thick steam.")
             .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
-        scene.idle(140);
+        scene.idle(160);
         for (int step = 1; step <= 6; step++) {
             pour(scene, 1500, SULFUR.sourceKelvin());
             scene.idle(6);
         }
-        scene.overlay().showText(130)
-            .text("Even a small natural pool immediately replaces any water drawn. If something has broken a natural basin before it ever filled, the vent closes the holes first.")
+        scene.overlay().showText(100)
+            .text("Even a small natural pool immediately replaces any water drawn from it.")
             .pointAt(util.vector().blockSurface(VENT, Direction.EAST)).placeNearTarget().attachKeyFrame();
-        scene.idle(140);
+        scene.idle(110);
         scene.overlay().showText(150)
             .text("The pool always stays at its local spring's source temperature. Different springs can have different temperatures. Goggles on the vent show the source temperature.")
             .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
         scene.idle(160);
         scene.overlay().showText(150)
-            .text("As much runs over the rim as wells up, so the pool is source flowing. You can bathe in it, add water to dilute the minerals, or set a drain in its floor.")
+            .text("As much runs over the rim as wells up, so it counts as free-flowing spring water. You can bathe in it, add water to dilute the minerals, or set a drain in its floor.")
             .pointAt(util.vector().topOf(new BlockPos(5, 1, 3))).placeNearTarget().attachKeyFrame();
         scene.idle(160);
-        scene.overlay().showText(140)
+        scene.overlay().showText(175)
             .text("Its water has run over these stones since ancient times, so natural pools and hot spring lakes are found with the heaviest mineral deposits on their rims: yellow, reddish brown or white, by what the spring carries.")
             .pointAt(util.vector().topOf(new BlockPos(3, 1, 5))).placeNearTarget().attachKeyFrame();
-        scene.idle(150);
+        scene.idle(185);
         scene.world().showSection(util.select().position(SHORE.north()), Direction.DOWN);
         for (var dug : new BlockPos[] { SHORE, SHORE.below().north() }) {
             scene.world().destroyBlock(dug);

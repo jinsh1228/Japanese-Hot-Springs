@@ -88,17 +88,20 @@ public final class BathPonderScenes {
             b.refreshShape();
             b.pour(WaterTemperature.with(hotSpringWater(9000), 313.15), IFluidHandler.FluidAction.EXECUTE);
         });
-        scene.overlay().showText(65).text("Right-click ripe leaves to harvest yuzu.").pointAt(util.vector().centerOf(7, 3, 6));
-        scene.idle(72);
-        scene.overlay().showText(85).text("Right-click comfortable water to float one fruit at a time.").pointAt(util.vector().centerOf(3, 3, 3));
+        scene.overlay().showText(85).text("Right-click ripe leaves to harvest yuzu.")
+            .pointAt(util.vector().centerOf(7, 3, 6)).placeNearTarget().attachKeyFrame();
+        scene.idle(95);
+        scene.overlay().showText(100).text("Right-click water from 38 °C to under 42 °C to float one fruit at a time.")
+            .pointAt(util.vector().centerOf(3, 3, 3)).placeNearTarget().attachKeyFrame();
         for (int i = 0; i < 9; i++) {
             var p = new net.minecraft.world.phys.Vec3(2.6 + .78 * (i % 3), 3, 2.6 + .78 * (i / 3));
             scene.world().modifyBlockEntity(inlet, BathSpoutBlockEntity.class, b -> b.floatYuzu(p));
             scene.idle(8);
         }
-        scene.idle(18);
-        scene.overlay().showText(80).text("Even one fruit gives bathers Fragrance.");
-        scene.idle(90);
+        scene.idle(38);
+        scene.overlay().showText(90).text("Even one fruit gives bathers Fragrance after a short soak.")
+            .pointAt(util.vector().centerOf(3, 3, 3)).placeNearTarget().attachKeyFrame();
+        scene.idle(100);
         scene.markAsFinished();
     }
 
@@ -113,7 +116,7 @@ public final class BathPonderScenes {
         scene.world().showSection(util.select().fromTo(1, 2, 1, 5, 2, 5).substract(util.select().position(SPOUT)), Direction.DOWN);
         scene.idle(10);
         scene.overlay().showText(110)
-            .text("Wall a bath in with bath walls: stone, bricks, planks, logs and the like. The inside is 2×2 to 16×16, and one or two blocks deep all over.")
+            .text("Wall a bath with stone, bricks, planks, logs or similar blocks. The inside must be 2×2 to 16×16 and uniformly 1 or 2 blocks deep.")
             .pointAt(util.vector().topOf(CENTRE.below())).placeNearTarget().attachKeyFrame();
         scene.idle(120);
 
@@ -137,7 +140,7 @@ public final class BathPonderScenes {
         scene.idle(130);
         scene.world().setKineticSpeed(util.select().fromTo(0, 2, 2, 0, 2, 3), 0);
         scene.overlay().showText(100)
-            .text("The water stands in the bath without any fluid blocks. Goggles on the spout show the water, its temperature and where it goes.")
+            .text("Water fills the enclosed basin automatically. Goggles on the spout show the water, its temperature and where it goes.")
             .pointAt(util.vector().blockSurface(SPOUT, Direction.UP)).placeNearTarget().attachKeyFrame();
         scene.idle(110);
 
@@ -256,22 +259,22 @@ public final class BathPonderScenes {
             pour(scene, 200);
             scene.idle(10);
         }
-        scene.overlay().showText(140)
+        scene.overlay().showText(175)
             .text("Or let spring water flow through it: what a full bath overflows leaves by an overflow drain or the rim, and takes dirt and bacteria with it. Untreated spring water flowing through lengthens the effects by a quarter.")
             .pointAt(util.vector().centerOf(PUMP)).placeNearTarget().attachKeyFrame();
-        scene.idle(150);
+        scene.idle(185);
         scene.world().setKineticSpeed(util.select().fromTo(0, 2, 2, 0, 2, 3), 0);
 
-        scene.overlay().showText(140)
-            .text("Leave one solid block under the spout, then light a campfire or Blaze Burner below it. With Create, a Bath Heater on a boiler works there too, and stops at the temperature it is set to. More water takes longer to heat. For bathing, stop at 38–42 °C.")
+        scene.overlay().showText(200)
+            .text("Leave one wall block under the spout, then light a campfire or Blaze Burner below it. With Create, a Bath Heater on a boiler works there too, and stops at the temperature it is set to. More water takes longer to heat. For bathing, stop at 38–42 °C.")
             .pointAt(util.vector().blockSurface(SPOUT, Direction.UP)).placeNearTarget().attachKeyFrame();
-        scene.idle(150);
+        scene.idle(210);
         scene.overlay().showText(130)
             .text("Or heat it: water at 60 °C or more holds no live bacteria. Draw it from the drain, heat it and pour it back, or warm the whole bath past 60 °C for a minute.")
             .pointAt(util.vector().topOf(DRAIN)).placeNearTarget().attachKeyFrame();
         scene.idle(140);
         scene.overlay().showText(130)
-            .text("Goggles on the spout show the state of the water, its residual chlorine and the notice: spring water flowing through, water added, heated, circulated, disinfected.")
+            .text("Goggles on the spout show the state of the water, its residual chlorine and the notice: free-flowing spring water, water added, heated, circulated, disinfected.")
             .pointAt(util.vector().blockSurface(SPOUT, Direction.UP)).placeNearTarget().attachKeyFrame();
         scene.idle(140);
         scene.overlay().showText(120)
@@ -289,17 +292,17 @@ public final class BathPonderScenes {
         scene.world().showSection(util.select().fromTo(0, 1, 0, 6, 3, 6), Direction.DOWN);
         pour(scene, 9000);
         scene.idle(20);
-        scene.overlay().showText(100)
-            .text("Leaving a bath leaves you Wet for two minutes: your hair, skin and clothes glisten and dry little by little. Left to dry on its own, you cool down and catch a cold with a 10 %% chance.")
+        scene.overlay().showText(130)
+            .text("Leaving a bath makes you Wet for two minutes as you slowly dry. Letting yourself air-dry chills you with a 10%% chance of catching a cold.")
             .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
-        scene.idle(110);
+        scene.idle(140);
         scene.overlay().showControls(util.vector().topOf(CENTRE), Pointing.DOWN, 60).rightClick()
             .withItem(new ItemStack(HSItems.TOWEL.get()));
         scene.overlay().showText(110)
             .text("Use a Towel to wipe yourself dry and the Wet effect ends at once. Three white carpets in a row make one.")
             .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
         scene.idle(120);
-        scene.overlay().showControls(util.vector().topOf(CENTRE), Pointing.DOWN, 60).rightClick()
+        scene.overlay().showControls(util.vector().topOf(CENTRE), Pointing.DOWN, 60)
             .withItem(new ItemStack(HSItems.WET_TOWEL.get()));
         scene.overlay().showText(130)
             .text("The towel is wet afterwards. Carry it outdoors in the daytime, or beside a campfire, furnace or sauna stove, and it dries in a minute (half that by a fire).")
@@ -362,12 +365,12 @@ public final class BathPonderScenes {
         scene.world().showSection(util.select().fromTo(0, 1, 0, 6, 3, 6), Direction.DOWN);
         pour(scene, 9000);
         scene.idle(20);
-        scene.overlay().showText(90)
-            .text("Stand in at least half a block of water to soak. Step in for a gentle slosh or jump in for a big splash. Getting in clears harmful effects, except a cold, overheating and the nausea and weakness it leaves. In deep water you sink and swim as in any other: sneak to dive, jump to rise.")
+        scene.overlay().showText(150)
+            .text("Stand in at least half a block of water to soak. Entering clears harmful effects except a cold, overheating and their nausea or weakness. In deep water, sneak to dive and jump to rise.")
             .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
-        scene.idle(100);
+        scene.idle(160);
         scene.overlay().showText(130)
-            .text("Only therapeutic water from 38 °C to below 42 °C grants Regeneration. Afterglow and spring effects can still last after bathing.")
+            .text("Only therapeutic water from 38 °C to below 42 °C grants Regeneration. Afterglow and spring-type effects are still gained outside that range.")
             .pointAt(util.vector().topOf(CENTRE)).placeNearTarget().attachKeyFrame();
         scene.idle(140);
         scene.overlay().showText(100)
@@ -379,7 +382,7 @@ public final class BathPonderScenes {
             .independent(20).attachKeyFrame();
         scene.idle(150);
         scene.overlay().showText(200)
-            .text("At 40 °C in a non-hypertonic bath, 6 min brings Slowness, Weakness and Mining Fatigue. Nausea starts at 9 min. At 12 min you lose half a heart every 2 seconds. Get out to stop the damage.")
+            .text("At 40 °C, 6 min brings Slowness, Weakness and Mining Fatigue, 9 min brings Nausea, and 12 min deals half a heart every 2 seconds (sooner in hypertonic springs). Leave the bath to stop the damage.")
             .independent(20).attachKeyFrame();
         scene.idle(210);
         scene.overlay().showControls(util.vector().blockSurface(SPOUT, Direction.UP), Pointing.DOWN, 60).rightClick()
@@ -391,7 +394,7 @@ public final class BathPonderScenes {
         scene.overlay().showControls(util.vector().blockSurface(SPOUT, Direction.UP), Pointing.DOWN, 60).rightClick()
             .withItem(new ItemStack(net.minecraft.world.item.Items.GLASS_BOTTLE));
         scene.overlay().showText(200)
-            .text("A Glass Bottle used on the spout fills a Bottle of Hot Spring Water you can drink. Fresh water gives the spring's effects for a shorter time. Slightly dirty water may cause Nausea, dirty water always causes Nausea and Poison, and rotten water poisons for longer.")
+            .text("A Glass Bottle used on the spout fills a Bottle of Hot Spring Water you can drink. Fresh water gives the spring's effects for a shorter time. Slightly dirty water may cause Nausea, dirty water always causes Nausea and Poison, and rotten water causes Nausea and longer Poison.")
             .pointAt(util.vector().blockSurface(SPOUT, Direction.UP)).placeNearTarget().attachKeyFrame();
         scene.idle(210);
         // Last, so the numbers of the texts above stay the same without Cold Sweat.
@@ -445,13 +448,14 @@ public final class BathPonderScenes {
             .text("So it blends into the rim round it. Glass and the boulders of an open-air bath work too.")
             .pointAt(top).placeNearTarget().attachKeyFrame();
         scene.idle(110);
-        scene.overlay().showControls(top, Pointing.DOWN, 50).rightClick().withItem(com.simibubi.create.AllItems.WRENCH.asStack());
+        var front = util.vector().blockSurface(SPOUT, Direction.EAST);
+        scene.overlay().showControls(front, Pointing.UP, 50).rightClick().withItem(com.simibubi.create.AllItems.WRENCH.asStack());
         scene.idle(10);
         scene.world().modifyBlockEntity(SPOUT, BathSpoutBlockEntity.class, spout -> spout.setLook(null, ItemStack.EMPTY));
-        scene.overlay().showText(80)
+        scene.overlay().showText(90)
             .text("A wrench or a Flume Wrench, used on a side without the mouth, takes the block off again and gives it back.")
-            .pointAt(top).placeNearTarget().attachKeyFrame();
-        scene.idle(90);
+            .pointAt(front).placeNearTarget().attachKeyFrame();
+        scene.idle(100);
         look(scene, boulder);
         scene.world().setBlock(SPOUT.above(), boulder.defaultBlockState(), false);
         scene.world().showSection(util.select().position(SPOUT.above()), Direction.DOWN);

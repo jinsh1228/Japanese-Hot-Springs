@@ -58,22 +58,21 @@ public final class HotRiverPonderScenes {
         scene.idle(15);
         scene.addInstruction(ponder -> ponder.addElement(StreamFilmElement.falls(new BoundingBox(0, 0, 3, 5, 5, 8), new BoundingBox(0, 0, 0, 5, 5, 8))));
         scene.effects().emitParticles(new Vec3(4.5, 1.95, 4.9), spray, 3, 560);
-        scene.overlay().showText(140)
-            .text("Hot rivers follow the land. At a drop they churn the pool below. Taller falls spread wider. "
-                + "With spring acoustics on, you can still hear the exposed part above a wall. Turning keeps the same range. Caves echo.")
+        scene.overlay().showText(110)
+            .text("Hot rivers follow the land and churn the pool at each drop; taller falls spread wider. Caves echo.")
             .pointAt(util.vector().blockSurface(FALL, Direction.NORTH)).placeNearTarget().attachKeyFrame();
-        scene.idle(150);
+        scene.idle(120);
         scene.overlay().showControls(util.vector().topOf(LOWER), Pointing.DOWN, 90)
             .withItem(new ItemStack(HSItems.THERMOMETER.get()));
-        scene.overlay().showText(120)
-            .text("The water cools on its way, so scalding springs turn into comfortable baths downstream. Check with a thermometer before stepping in.")
+        scene.overlay().showText(130)
+            .text("The water cools on its way, but the more of it there is, the farther it stays hot. Look for a comfortable bath downstream, and check with a thermometer before stepping in.")
             .pointAt(util.vector().topOf(LOWER)).placeNearTarget().attachKeyFrame();
-        scene.idle(130);
+        scene.idle(140);
         scene.world().showSection(util.select().fromTo(6, 1, 0, 8, 5, 2), Direction.WEST);
         scene.idle(20);
         scene.addInstruction(ponder -> ponder.addElement(StreamFilmElement.falls(new BoundingBox(6, 0, 0, 8, 5, 2))));
         scene.overlay().showText(120)
-            .text("Where streams from different springs meet, heat and minerals mix by flow. The spring type, effects, colour and cloudiness can change.")
+            .text("Where streams from different springs meet, heat and minerals mix by flow. The spring type, effects, color and cloudiness can change.")
             .pointAt(util.vector().topOf(TRIBUTARY)).placeNearTarget().attachKeyFrame();
         scene.idle(130);
         for (int z = 7; z >= 0; z--) {

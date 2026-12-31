@@ -29,7 +29,7 @@ public class HotSpringsDisplaySource extends SingleLineDisplaySource {
 
     public enum Target {
         BATH(List.of("temperature", "type", "amount", "band", "quality", "chlorine", "labels")),
-        WELLHEAD(List.of("temperature", "rate", "water_level")),
+        WELLHEAD(List.of("temperature", "rate")),
         FILTER(List.of("clogging", "held")),
         HEATER(List.of("temperature", "flow", "steam"));
 
@@ -68,7 +68,7 @@ public class HotSpringsDisplaySource extends SingleLineDisplaySource {
             return switch (metric) {
                 case "temperature" -> heater.hot().isEmpty() ? Component.literal("--")
                     : Component.literal(format(WaterTemperature.kelvin(heater.hot()) - 273.15) + " °C");
-                case "flow" -> Component.literal(format(heater.flow()) + " mB/t");
+                case "flow" -> Component.literal(format(heater.flow()) + " mB/tick");
                 default -> Component.translatable(KEY + "heater.level", format(heater.power()));
             };
         }
@@ -115,8 +115,7 @@ public class HotSpringsDisplaySource extends SingleLineDisplaySource {
         }
         return switch (metric) {
             case "temperature" -> Component.literal(format(wellhead.shownOutletKelvin() - 273.15) + " °C");
-            case "rate" -> Component.literal(format(wellhead.shownRate()) + " mB/t");
-            case "water_level" -> Component.literal(Math.round((1 - wellhead.shownDrawdown()) * 100) + "%");
+            case "rate" -> Component.literal(format(wellhead.shownRate()) + " mB/tick");
             default -> Component.literal("--");
         };
     }
